@@ -36,11 +36,11 @@ html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-
 @media (max-width:900px){#start{background-image:url(shared/home_m.jpg)}}
 #start p{font:600 15px Inter,sans-serif;margin-top:18px;color:#fff;opacity:.92;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 #start>div{position:relative}
-#start .spin{position:absolute;left:50%;bottom:calc(100% + 14px);width:26px;height:26px;margin-left:-13px;opacity:0;transition:opacity .3s;pointer-events:none}#start.busy .spin{opacity:.9}#start .spin svg{width:100%;height:100%;animation:spin 1.1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 #start.busy .load,#start .load:empty{display:none}#start.resume>div>p:not(.load){display:none}#start.resume{cursor:default}
-#titlePills{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(calc(92vw - 40px),520px);margin-top:18px}
+#titlePills{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(calc(92vw - 40px),520px);margin-top:18px}#titlePills[data-k=begin]{grid-template-columns:1fr;width:calc((min(calc(92vw - 40px),520px) - 12px)/2);margin-left:auto;margin-right:auto}
+#start>div>p:not(.load){display:none}#start{cursor:default}
 #titlePills button{width:100%;padding:10px 12px;border-radius:999px;font:600 14px system-ui,-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;cursor:pointer;border:1px solid rgba(0,0,0,.15);background:#f0f0f0;color:#000}
-#titlePills .go{background:#000;color:#fff;border-color:rgba(255,255,255,.22)}#titlePills .go:hover{background:#222}#titlePills .new:hover{background:#fff}
+#titlePills .go{background:#000;color:#fff;border-color:rgba(255,255,255,.22)}#titlePills .go:hover{background:#222}#titlePills .new:hover{background:#fff}#titlePills .begin{background:#fff}#titlePills .begin:hover{background:#f0f0f0}
 #start .load{font-weight:500;font-size:13px;opacity:.6;margin-top:6px}
 #rst{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(15,12,10,.5);backdrop-filter:blur(6px);color:#fff;font:600 14px Inter,sans-serif;z-index:4}
 #rst:focus-visible,#loading{position:fixed;inset:0;background:#000;display:none;z-index:8}
@@ -65,7 +65,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 <div id="fade"></div>
 <div id="cut"><video id="vid" playsinline preload="auto"></video><button id="skip" type="button">Skip</button></div>
 <div id="start"><div><p>Tap to start</p><p class="load" id="load">Loading…</p></div></div>
-<div id="loading"><div id="hold"><img src="shared/loading_image.jpg" alt="Loading"><span id="holdTxt" hidden></span></div></div>
+<div id="loading"><div id="hold"><img src="shared/loading_v2.jpg" alt="Loading"><span id="holdTxt" hidden></span></div></div>
 <button id="rst" type="button">Restart</button>
 
 
@@ -74,7 +74,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796076772";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796078136";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -557,22 +557,22 @@ function siteNav(){
   #navTray a::before{content:"";position:absolute;inset:1px 8px;border-radius:8px;background:rgba(0,0,0,.06);opacity:0;transition:opacity .15s;z-index:-1}#navTray a:hover::before{opacity:1}
   #acct{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
     font-family:'PPMori',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;color:#000;user-select:none;-webkit-user-select:none;animation:ptzIn .25s ease}
-  #acct .card{width:min(92vw,400px);background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;overflow:hidden;box-shadow:0 4px 40px rgba(0,0,0,.14)}
+  #acct .card{width:min(92vw,400px);height:var(--ch,auto);background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;overflow:hidden;box-shadow:0 4px 40px rgba(0,0,0,.14)}
   #acct .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 16px 0}
   #acct .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:30px}
   #acct .x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#000;flex:none}#acct .x svg{width:14px;height:14px}
   #acct .pg{padding:4px 16px 16px;font-size:14px;color:rgba(0,0,0,.55);line-height:1.4}
   #acct .items{padding:4px 8px 10px}
-  #acct .items button{position:relative;display:block;width:100%;text-align:left;padding:9px 8px;background:none;border:0;border-top:1px solid rgba(0,0,0,.08);color:#000;font:14px inherit;cursor:pointer;z-index:0}#acct .items button:first-child{border-top:0}
+  #acct .items button{position:relative;display:block;width:100%;text-align:left;padding:9px 8px;background:none;border:0;color:#000;font-size:14px;font-family:inherit;cursor:pointer;z-index:0}
   #acct .items button::before{content:"";position:absolute;inset:2px 0;border-radius:8px;background:rgba(0,0,0,.05);opacity:0;transition:opacity .15s;z-index:-1}#acct .items button:hover::before{opacity:1}
   #acct .pg b{color:#000;font-weight:500;word-break:break-word}#acct .pg p{margin-bottom:12px}#acct .pg p:last-child{margin-bottom:0}
   #acct .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid rgba(0,0,0,.08)}#acct .row:first-of-type{border-top:0}#acct .row span:last-child{color:#000;text-align:right}
-  #acct input{width:100%;padding:10px 14px;border-radius:999px;border:1px solid rgba(0,0,0,.2);background:#f5f5f5;color:#000;font:14px inherit;outline:none;margin-bottom:10px;user-select:text;-webkit-user-select:text}#acct input:focus{border-color:#000;background:#fff}
-  #acct .wide{width:100%;padding:10px 12px;border-radius:999px;border:1px solid #000;background:#000;color:#fff;font:500 14px/1 inherit;cursor:pointer}#acct .wide.soft{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.15);color:#000}
+  #acct input{width:100%;padding:10px 14px;border-radius:999px;border:1px solid rgba(0,0,0,.2);background:#f5f5f5;color:#000;font-size:14px;font-family:inherit;outline:none;margin-bottom:10px;user-select:text;-webkit-user-select:text}#acct input:focus{border-color:#000;background:#fff}
+  #acct .wide{width:100%;padding:10px 12px;border-radius:999px;border:1px solid #000;background:#000;color:#fff;font-weight:500;font-size:14px;line-height:1;font-family:inherit;cursor:pointer}#acct .wide.soft{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.15);color:#000}
   #acct .err{font-size:12px;color:#c00;min-height:16px;margin-top:8px}
   #acct .ft{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 16px}
   #acct .dots{display:flex;gap:6px}#acct .dots i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.35);transition:background .2s}#acct .dots i.on{background:#000;border-color:#000}
-  #acct .btns{display:flex;gap:8px}#acct button.pill{background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:8px 16px;font:500 13px/1 inherit;color:#000;cursor:pointer}
+  #acct .btns{display:flex;gap:8px}#acct button.pill{background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:8px 16px;font-weight:500;font-size:13px;line-height:1;font-family:inherit;color:#000;cursor:pointer}
   #acct button.pill.go{background:#000;border-color:#000;color:#fff}#acct button.pill[hidden]{display:none}`;document.head.appendChild(st)}
   const stop=el=>['pointerdown','touchstart','mousedown','wheel','click'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));
   const mk=(id,html,label)=>{const e=document.createElement('button');e.id=id;e.className='snav';e.type='button';e.setAttribute('aria-label',label);e.innerHTML=html;stop(e);document.body.appendChild(e);return e};
@@ -613,6 +613,13 @@ function openAccount(){if(document.getElementById('acct'))return;uiSound('open')
       const signedIn=email=>{pg.innerHTML='<p>You’re signed in as<br><b></b></p><button class="wide soft out">Log out</button>';pg.querySelector('b').textContent=email;
         pg.querySelector('.out').onclick=async()=>{try{await (await supa()).auth.signOut()}catch(e){}signedOut()}};
       supa().then(c=>c.auth.getUser()).then(({data})=>data&&data.user?signedIn(data.user.email||''):signedOut()).catch(()=>{pg.innerHTML='<p>Can’t reach sign-in right now.</p>'})}};
+  // every card the same height (the tallest of them), so moving between them doesn't jump
+  {const m=document.createElement('div');m.style.cssText='position:absolute;visibility:hidden;left:0;top:0';root.appendChild(m);let h=0;
+    for(const html of ['<div class="hd"><div class="t1">M</div><button class="x"></button></div><div class="items"><button>a</button><button>b</button><button>c</button></div>',
+      '<div class="hd"><div class="t1">A</div><button class="x"></button></div><div class="pg"><p>Sign in to save your progress and carry on where you left off.</p><input><button class="wide">x</button><div class="err"></div></div>',
+      '<div class="hd"><div class="t1">C</div><button class="x"></button></div><div class="pg">'+ctl.map(()=>'<div class="row"><span>a</span><span>b</span></div>').join('')+'</div>',
+      '<div class="hd"><div class="t1">R</div><button class="x"></button></div><div class="pg"><p>Start again from the first level. Any songs collected on this playthrough will be lost.</p><button class="wide">x</button></div>']){m.innerHTML='<div class="card">'+html+'</div>';h=Math.max(h,m.firstChild.offsetHeight)}
+    m.remove();root.style.setProperty('--ch',h+'px')}
   menu()}
 // ============================================================================
 // SAVED PROGRESS — signed-in players: the level they reached and the songs they had when they entered it are kept on their
@@ -625,13 +632,14 @@ function progSave(i){try{if(!localStorage.getItem('sb-srdwkfjterotzjwzoauj-auth-
 let RESUME=null;
 function titleGo(){holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume();begin()}
 function progTitle(){const st=$('start'),box=st.firstElementChild;let row=document.getElementById('titlePills');
-  if(!box.querySelector('.spin')){const sp=document.createElement('div');sp.className='spin';sp.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.1 4.6"/></svg>';box.prepend(sp)}
-  const on=!!(RESUME&&RESUME.level>0);st.classList.toggle('resume',on);
-  if(on&&!row){row=document.createElement('div');row.id='titlePills';row.innerHTML='<button type="button" class="go">Continue</button><button type="button" class="new">New Game</button>';box.querySelector('p').after(row);
-    row.addEventListener('click',e=>e.stopPropagation());
-    row.querySelector('.go').onclick=()=>{if(state.mode==='title')titleGo()};
-    row.querySelector('.new').onclick=()=>{if(state.mode!=='title')return;RESUME=null;START=0;COLL._m=[];progTitle();preloadFirst();titleGo()}}
-  if(!on&&row)row.remove()}
+  const on=!!(RESUME&&RESUME.level>0),want=on?'resume':'begin';
+  if(row&&row.dataset.k!==want){row.remove();row=null}
+  if(!row){row=document.createElement('div');row.id='titlePills';row.dataset.k=want;
+    row.innerHTML=on?'<button type="button" class="go">Continue</button><button type="button" class="new">New Game</button>':'<button type="button" class="begin">Begin</button>';
+    box.querySelector('p').after(row);row.addEventListener('click',e=>e.stopPropagation());
+    if(on){row.querySelector('.go').onclick=()=>{if(state.mode==='title')titleGo()};
+      row.querySelector('.new').onclick=()=>{if(state.mode!=='title')return;RESUME=null;START=0;COLL._m=[];progTitle();preloadFirst();titleGo()}}
+    else row.querySelector('.begin').onclick=()=>{if(state.mode==='title')titleGo()}}}
 function progInit(){const p=progLocal();if(p&&p.level>0&&p.level<LEVELS.length){RESUME=p;START=p.level;COLL._m=[...(p.songs||[])]}progTitle();
   // check the account itself (progress may have moved on from another device, or the player may have signed out elsewhere)
   supa().then(c=>c.auth.getUser()).then(({data})=>{if(state.mode!=='title')return;const q=data&&data.user?(data.user.user_metadata||{})[PROG_KEY]:null;
@@ -667,7 +675,7 @@ function showGuide(onDone){ouchCSS();
   #guide .pic{position:relative}#guide .pic img,#guide .pic canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
   #guide .ft{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 16px}
   #guide .dots{display:flex;gap:6px}#guide .dots i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.35);transition:background .2s}#guide .dots i.on{background:#000;border-color:#000}
-  #guide .btns{display:flex;gap:8px}#guide button.pill{background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:8px 16px;font:500 13px/1 inherit;color:#000;cursor:pointer}
+  #guide .btns{display:flex;gap:8px}#guide button.pill{background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:8px 16px;font-weight:500;font-size:13px;line-height:1;font-family:inherit;color:#000;cursor:pointer}
   #guide button.pill.go{background:#000;border-color:#000;color:#fff}#guide button.pill[hidden]{display:none}`;document.head.appendChild(st)}
   const P=[{t1:'Welcome to Broken Spirit',t2:'Collect all 12 songs and deliver them to Rás.',obj:'card'},
     {t1:'Collecting Songs',t2:'The singles can be collected by completing environmental puzzles on the five main levels.',img:'shared/guide_puzzle.jpg'},
@@ -1768,7 +1776,13 @@ function finale(){unloadLevel();state.mode='end'}
 let START=0,JUMP=null;
 let preload=null;
 function preloadFirst(){$('load').textContent='Loading…';$('start').classList.add('busy');const me=preload=loadLevel(START).then(L=>{if(preload===me){$('load').textContent='';$('start').classList.remove('busy')}return L}).catch(e=>{console.error(e);if(preload===me){$('load').textContent='Could not load';$('start').classList.remove('busy')}throw e});}
-async function begin(){state.mode='loading';try{const L=await preload;$('start').classList.add('hide');startLevel(START,L)}catch(e){state.mode='title'}}
+async function begin(){state.mode='loading';const st=$('start');fade.style.transition='none';fade.style.opacity=1;
+  st.style.transition='opacity .8s';st.style.opacity=0;await wait(820);st.classList.add('hide');st.style.transition='';st.style.opacity='';
+  loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;
+  let L=null;try{L=await preload}catch(e){$('holdTxt').hidden=false;$('holdTxt').textContent='Could not load';return}
+  try{renderer.compile(L.sc,camera)}catch(e){}
+  const playing=LEVELS[START].intro?new Promise(res=>{const on=()=>{vid.removeEventListener('playing',on);res()};vid.addEventListener('playing',on);setTimeout(res,8000)}):wait(300);
+  startLevel(START,L);await playing;holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none'}
 
 // ============================================================================
 // input
@@ -1803,7 +1817,7 @@ $('rst').addEventListener('click',restart);
 let keepAlive=null;
 function holdPlayback(){try{if(navigator.audioSession){navigator.audioSession.type='playback';return}}catch(e){}
   if(!keepAlive){keepAlive=new Audio(V('shared/silence.mp3'));keepAlive.loop=true;keepAlive.setAttribute('playsinline','')}keepAlive.play().catch(()=>{})}
-$('start').addEventListener('click',()=>{if(state.mode!=='title'||$('load').textContent||$('start').classList.contains('resume'))return;holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume();
+$('start').addEventListener('click',()=>{return;holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume();
   begin()});
 
 // ============================================================================
