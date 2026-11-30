@@ -35,6 +35,7 @@ html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-
 @media (orientation:portrait){#start{background-position:center;padding-bottom:max(13vh,calc(env(safe-area-inset-bottom) + 64px))}}
 @media (max-width:900px){#start{background-image:url(shared/home_m.jpg)}}
 #start p{font:600 15px Inter,sans-serif;margin-top:18px;color:#fff;opacity:.92;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+#newGame{margin-top:14px;min-height:36px;padding:0 16px;border-radius:18px;border:1px solid rgba(255,255,255,.45);background:rgba(15,12,10,.45);backdrop-filter:blur(6px);color:#fff;font:500 13px Inter,sans-serif;cursor:pointer}
 #start .load{font-weight:500;font-size:13px;opacity:.6;margin-top:6px}
 #rst{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(15,12,10,.5);backdrop-filter:blur(6px);color:#fff;font:600 14px Inter,sans-serif;z-index:4}
 #rst:focus-visible,#loading{position:fixed;inset:0;background:#000;display:none;z-index:8}
@@ -47,7 +48,7 @@ html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-
   @media (orientation:landscape){#subs{bottom:calc(var(--gap) + 74px);width:calc(100vw - 2*(var(--stick) + 48px));max-width:560px}}}
 :root{--stick:76px}
 .hide{display:none!important}
-html:not(.dev) #skip,html:not(.dev) #rst{display:none!important} /* the live game has no Skip or Restart button: Restart lives in the account pages */
+html:not(.dev) #rst{display:none!important} /* the live game has no Restart button: it lives in the account menu. Skip stays for now */
 </style>
 </head>
 <body>
@@ -68,7 +69,7 @@ html:not(.dev) #skip,html:not(.dev) #rst{display:none!important} /* the live gam
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796071910";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796073651";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -537,7 +538,7 @@ let _supa=null;function supa(){return _supa||(_supa=new Promise((ok,no)=>{if(win
   const sc=document.createElement('script');sc.src='https://unpkg.com/@supabase/supabase-js@2';sc.onload=()=>ok(window.supabase.createClient(SUPA_URL,SUPA_KEY));sc.onerror=()=>{_supa=null;no(new Error('offline'))};document.head.appendChild(sc)}))}
 // coming back from a login link: same handling as the home page
 if(location.hash.includes('access_token')){const h=new URLSearchParams(location.hash.slice(1)),at=h.get('access_token'),rt=h.get('refresh_token');history.replaceState({},'',location.pathname+location.search);
-  if(at&&rt)supa().then(c=>c.auth.setSession({access_token:at,refresh_token:rt})).catch(e=>console.error('[auth]',e))}
+  if(at&&rt)supa().then(c=>c.auth.setSession({access_token:at,refresh_token:rt})).then(r=>{if(r&&r.error)console.error('[auth]',r.error.message);location.replace(location.pathname+location.search)}).catch(e=>console.error('[auth]',e))}
 function siteNav(){
   if(!document.getElementById('nav-css')){const st=document.createElement('style');st.id='nav-css';st.textContent=`
   .snav{position:fixed;top:max(20px,env(safe-area-inset-top));width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;z-index:9;color:#000;transition:border-color .2s,background .2s}
@@ -555,8 +556,10 @@ function siteNav(){
   #acct .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 16px 0}
   #acct .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:30px}
   #acct .x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#000;flex:none}#acct .x svg{width:14px;height:14px}
-  #acct .pages{display:grid;padding:4px 16px 0}#acct .pg{grid-area:1/1;font-size:14px;color:rgba(0,0,0,.55);line-height:1.4}#acct .pg.off{visibility:hidden}
-  #acct .pg b{color:#000;font-weight:500;word-break:break-word}#acct .pg p{margin-bottom:12px}
+  #acct .pg{padding:4px 16px 16px;font-size:14px;color:rgba(0,0,0,.55);line-height:1.4}
+  #acct .tray{width:155px;background:rgba(255,255,255,.97);border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:10px 0;box-shadow:0 4px 24px rgba(0,0,0,.10)}
+  #acct .tray button{position:relative;display:block;width:100%;text-align:left;padding:6px 15px;background:none;border:0;color:#000;font:14px inherit;cursor:pointer}#acct .tray button::before{content:"";position:absolute;inset:1px 8px;border-radius:8px;background:rgba(0,0,0,.06);opacity:0;transition:opacity .15s}#acct .tray button:hover::before{opacity:1}
+  #acct .pg b{color:#000;font-weight:500;word-break:break-word}#acct .pg p{margin-bottom:12px}#acct .pg p:last-child{margin-bottom:0}
   #acct .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid rgba(0,0,0,.08)}#acct .row:first-of-type{border-top:0}#acct .row span:last-child{color:#000;text-align:right}
   #acct input{width:100%;padding:10px 14px;border-radius:999px;border:1px solid rgba(0,0,0,.2);background:#f5f5f5;color:#000;font:14px inherit;outline:none;margin-bottom:10px;user-select:text;-webkit-user-select:text}#acct input:focus{border-color:#000;background:#fff}
   #acct .wide{width:100%;padding:10px 12px;border-radius:999px;border:1px solid #000;background:#000;color:#fff;font:500 14px/1 inherit;cursor:pointer}#acct .wide.soft{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.15);color:#000}
@@ -578,34 +581,50 @@ function openAccount(){if(document.getElementById('acct'))return;uiSound('open')
   const prev=state.mode;if(prev==='play')state.mode='menu';
   const touch=matchMedia('(pointer:coarse)').matches;
   const ctl=touch?[['Walk','Left stick'],['Look around','Right stick'],['Interact','Tap the hand button']]:[['Walk','W A S D or arrow keys'],['Look around','Click and drag'],['Interact','E']];
-  const P=[{t:'Account'},{t:'Controls'},{t:'Restart'}];
-  const root=document.createElement('div');root.id='acct';
-  root.innerHTML=`<div class="card"><div class="hd"><div class="t1"></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="pages"><div class="pg" data-p="0"><p>Loading…</p></div>
-      <div class="pg" data-p="1">${ctl.map(([a,b])=>`<div class="row"><span>${a}</span><span>${b}</span></div>`).join('')}</div>
-      <div class="pg" data-p="2"><p>Start again from the first level. Any songs collected on this playthrough will be lost.</p><button class="wide rst">Restart</button></div></div>
-    <div class="ft"><div class="dots">${'<i></i>'.repeat(P.length)}</div><div class="btns"><button class="pill back">Back</button><button class="pill go">Next</button></div></div></div>`;
-  document.body.appendChild(root);
-  const q=c=>root.querySelector(c),pgs=[...root.querySelectorAll('.pg')],dots=[...root.querySelectorAll('.dots i')];let k=0;
-  const show=()=>{q('.t1').textContent=P[k].t;pgs.forEach((e,i)=>e.classList.toggle('off',i!==k));dots.forEach((d,i)=>d.classList.toggle('on',i===k));q('.back').hidden=k===0;q('.go').hidden=k===P.length-1};
+  const root=document.createElement('div');root.id='acct';document.body.appendChild(root);
   const key=e=>{if(e.code==='Escape')close();e.stopPropagation()};addEventListener('keydown',key,true);addEventListener('keyup',key,true);
   const close=()=>{removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);root.remove();if(state.mode==='menu')state.mode=prev};
-  q('.x').onclick=()=>{uiSound('close');close()};root.addEventListener('pointerdown',e=>{if(e.target===root){uiSound('close');close()}});
-  q('.go').onclick=()=>{uiSound('open');if(k<P.length-1){k++;show()}};q('.back').onclick=()=>{uiSound('close');if(k>0){k--;show()}};
-  q('.rst').onclick=()=>{close();restart()};
+  root.addEventListener('pointerdown',e=>{if(e.target===root){uiSound('close');close()}});
   ['pointerdown','touchstart','mousedown','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
-  // page 1: the site's account — signed in shows the email and Log out; signed out sends a login link back to this page
-  const acc=pgs[0];
-  const signedOut=()=>{acc.innerHTML=`<input type="email" placeholder="Email" autocomplete="email"><button class="wide send">Send login link</button><div class="err"></div>`;
-    const inp=acc.querySelector('input'),btn=acc.querySelector('.send'),err=acc.querySelector('.err');
-    btn.onclick=async()=>{const email=inp.value.trim();if(!email){err.textContent='Enter your email';return}btn.disabled=true;btn.textContent='Sending…';err.textContent='';
-      try{const c=await supa();const {error}=await c.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
-        acc.innerHTML='<p>We sent a login link to <b></b>.</p>';acc.querySelector('b').textContent=email}
-      catch(e){err.textContent=e.message==='offline'?'Can’t reach sign-in right now':e.message;btn.disabled=false;btn.textContent='Send login link'}}};
-  const signedIn=email=>{acc.innerHTML='<p>You’re signed in as<br><b></b></p><button class="wide soft out">Log out</button>';acc.querySelector('b').textContent=email;
-    acc.querySelector('.out').onclick=async()=>{try{await (await supa()).auth.signOut()}catch(e){}signedOut()}};
-  supa().then(c=>c.auth.getUser()).then(({data})=>data&&data.user?signedIn(data.user.email||''):signedOut()).catch(()=>{acc.innerHTML='<p>Can’t reach sign-in right now.</p>'});
-  show()}
+  // the menu: the site's tray, in the middle of the white screen
+  const menu=()=>{root.innerHTML='<div class="tray"><button data-c="account">Account</button><button data-c="controls">Controls</button><button data-c="restart">Restart</button></div>';
+    root.querySelectorAll('.tray button').forEach(b=>b.onclick=()=>{uiSound('open');card(b.dataset.c)})};
+  // a card: X goes back to the menu
+  const card=c=>{const T={account:'Account',controls:'Controls',restart:'Restart'}[c];
+    root.innerHTML=`<div class="card"><div class="hd"><div class="t1">${T}</div><button class="x" aria-label="Back to menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pg"></div></div>`;
+    root.querySelector('.x').onclick=()=>{uiSound('close');menu()};const pg=root.querySelector('.pg');
+    if(c==='controls')pg.innerHTML=ctl.map(([a,b])=>`<div class="row"><span>${a}</span><span>${b}</span></div>`).join('');
+    if(c==='restart'){pg.innerHTML='<p>Start again from the first level. Any songs collected on this playthrough will be lost.</p><button class="wide rst">Restart</button>';pg.querySelector('.rst').onclick=()=>{close();restart()}}
+    if(c==='account'){pg.innerHTML='<p>Loading…</p>';
+      const signedOut=()=>{pg.innerHTML=`<p>Sign in to save your progress and carry on where you left off.</p><input type="email" placeholder="Email" autocomplete="email"><button class="wide send">Send login link</button><div class="err"></div>`;
+        const inp=pg.querySelector('input'),btn=pg.querySelector('.send'),err=pg.querySelector('.err');
+        btn.onclick=async()=>{const email=inp.value.trim();if(!email){err.textContent='Enter your email';return}btn.disabled=true;btn.textContent='Sending…';err.textContent='';
+          try{const c=await supa();const {error}=await c.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+            pg.innerHTML='<p>We sent a login link to <b></b>. Open it on this device to sign in.</p>';pg.querySelector('b').textContent=email}
+          catch(e){err.textContent=e.message==='offline'?'Can’t reach sign-in right now':e.message;btn.disabled=false;btn.textContent='Send login link'}}};
+      const signedIn=email=>{pg.innerHTML='<p>You’re signed in as<br><b></b></p><button class="wide soft out">Log out</button>';pg.querySelector('b').textContent=email;
+        pg.querySelector('.out').onclick=async()=>{try{await (await supa()).auth.signOut()}catch(e){}signedOut()}};
+      supa().then(c=>c.auth.getUser()).then(({data})=>data&&data.user?signedIn(data.user.email||''):signedOut()).catch(()=>{pg.innerHTML='<p>Can’t reach sign-in right now.</p>'})}};
+  menu()}
+// ============================================================================
+// SAVED PROGRESS — signed-in players: the level they reached and the songs they had when they entered it are kept on their
+// account (Supabase user metadata, no extra table). The title screen then offers Continue, or a new game.
+// ============================================================================
+const PROG_KEY='bs_game';
+function progLocal(){try{const t=JSON.parse(localStorage.getItem('sb-srdwkfjterotzjwzoauj-auth-token')||'null');return t&&t.user?(t.user.user_metadata||{})[PROG_KEY]||null:null}catch(e){return null}}
+function progSave(i){try{if(!localStorage.getItem('sb-srdwkfjterotzjwzoauj-auth-token'))return}catch(e){return}
+  supa().then(c=>c.auth.updateUser({data:{[PROG_KEY]:{level:i,songs:[...COLL._m],at:new Date().toISOString()}}})).then(r=>{if(r&&r.error)console.warn('[progress]',r.error.message)}).catch(()=>{})}
+let RESUME=null;
+function progTitle(){const p=$('start').querySelector('p');let nb=document.getElementById('newGame');
+  if(RESUME&&RESUME.level>0){p.textContent='Tap to continue';
+    if(!nb){nb=document.createElement('button');nb.id='newGame';nb.type='button';nb.textContent='New game';$('start').firstElementChild.appendChild(nb);
+      nb.addEventListener('click',e=>{e.stopPropagation();RESUME=null;START=0;COLL._m=[];progTitle();preloadFirst()})}}
+  else{p.textContent='Tap to start';if(nb)nb.remove()}}
+function progInit(){const p=progLocal();if(p&&p.level>0&&p.level<LEVELS.length){RESUME=p;START=p.level;COLL._m=[...(p.songs||[])]}progTitle();
+  // check the account itself (progress may have moved on from another device, or the player may have signed out elsewhere)
+  supa().then(c=>c.auth.getUser()).then(({data})=>{if(state.mode!=='title')return;const q=data&&data.user?(data.user.user_metadata||{})[PROG_KEY]:null;
+    const lv=q&&q.level>0&&q.level<LEVELS.length?q.level:0,was=RESUME?RESUME.level:0;RESUME=lv?q:null;COLL._m=lv?[...(q.songs||[])]:[];progTitle();
+    if(lv!==was){START=lv;preloadFirst()}}).catch(()=>{})}
 // THE SONG WIN — every mini-game ends with this: collect sound, the game card folds up into a pill (top fixed),
 // the Songs menu grows down out of it, the padlock opens on the collect chime (1.18 s in) and the song appears
 // root: the mini-game overlay (its .card folds; its .ft footer fades), song: the title to collect, close: removes the mini-game
@@ -1706,7 +1725,7 @@ function fitStart(){if(!LV||!LV.camFix&&!LV.clampCam)return 0;let moved=0;
     if(_fc.distanceTo(_ft)>=want*.93)break;
     const x=player.pos.x,z=player.pos.z;LV.move(R,player.pos,-_fd.x/Math.hypot(_fd.x,_fd.z)*.1,-_fd.z/Math.hypot(_fd.x,_fd.z)*.1);if(Math.hypot(player.pos.x-x,player.pos.z-z)<.05)break;moved+=.1}
   camDist=LV.camera(R,_ft,_fd);return moved}
-function startLevel(i,L){LV=L.lv;R=L.r;scene=L.sc;state.level=i;amb.volume=LV.ambVol||.55;
+function startLevel(i,L){LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i);amb.volume=LV.ambVol||.55;
   renderer.toneMapping=LV.render.tone;renderer.toneMappingExposure=Number(Q.get('exp'))||LV.render.exp;
   if(AU.world)AU.world.gain.value=LV.world;wall=R.wall||null;
   INTERACT=LV.interactions(R);said={};
@@ -1764,8 +1783,8 @@ const SFX={prev:{}};const _fp=new THREE.Vector3();
 function footsteps(){if(!model||walkW<.4||!R)return;for(const f of ['ball_l','ball_r']){const b=bones[f];if(!b)continue;b.getWorldPosition(_fp);const y=_fp.y-player.pos.y;const p=SFX.prev[f];
   if(p!==undefined&&p>.04&&y<=.04){const kind=LV.footKind(player.pos),l=R.steps[kind];if(l&&l.length){const s=playBuf(l[Math.floor(Math.random()*l.length)],(Number(Q.get('steps'))||1)*LV.stepGain[kind]*(.85+Math.random()*.3));if(s)s.playbackRate.value=.93+Math.random()*.14}}SFX.prev[f]=y}}
 const FLOOR_SINK=Number(Q.get('sink'))||.018; // soles sit slightly into the floor
-function restart(){if(typeof COLL!=='undefined'){COLL._m=[];try{localStorage.removeItem(COLL.key)}catch(e){}stopSongs()}vid.pause();vid.onended=null;cut.style.display='none';loadEl.style.display='none';holdEl.style.display='none';$('holdTxt').hidden=true;amb.pause();unloadLevel();
-  state.mode='title';state.level=-1;subs.textContent='';subT=0;fade.style.transition='none';fade.style.opacity=0;$('start').classList.remove('hide');preloadFirst()}
+function restart(){START=0;RESUME=null;if(typeof COLL!=='undefined'){COLL._m=[];try{localStorage.removeItem(COLL.key)}catch(e){}stopSongs()}vid.pause();vid.onended=null;cut.style.display='none';loadEl.style.display='none';holdEl.style.display='none';$('holdTxt').hidden=true;amb.pause();unloadLevel();
+  state.mode='title';state.level=-1;subs.textContent='';subT=0;fade.style.transition='none';fade.style.opacity=0;$('start').classList.remove('hide');progTitle();preloadFirst()}
 $('rst').addEventListener('click',restart);
 // iPhone: game sound (Web Audio) follows the silent switch and goes quiet whenever a cutscene video stops, unless the page asks for
 // 'playback' audio like a music or video app. Newer iOS: ask directly; older iOS: keep a silent loop playing to hold the same mode.
@@ -1819,7 +1838,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   renderer.render(scene,camera)}
 function lerpAng(a,b,k){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*k}
 setTimeout(()=>{fade.style.opacity=0},50);
-initAudio();preloadFirst();
+initAudio();progInit();preloadFirst();
 loop();
 window.__g={THREE,levelMove:(p,dx,dz)=>LV.move(R,p,dx,dz),AU,amb,state,player,get INTERACT(){return INTERACT},act,setCam:(y,p)=>{camYaw=y;camPitch=p},get camYaw(){return camYaw},keys,cam:camera,R:renderer,get S(){return scene},get lvl(){return R},nextLevel,begin,MIX,mixG,mixKey,playBuf,vid,get level(){return LV&&LV.name},get levelIndex(){return state.level}};
 </script>
