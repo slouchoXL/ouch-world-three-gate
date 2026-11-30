@@ -67,7 +67,7 @@ html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796066847";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796068169";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -138,6 +138,7 @@ const amb={want:false,volume:.55,
   play(){this.want=true;const c=AU.ctx;if(!c)return;if(c.state!=='running')c.resume().catch(()=>{});if(AU.bufs.amb&&!AU.amb){const s=AU.amb=c.createBufferSource();s.buffer=AU.bufs.amb;s.loop=true;s.connect(AU.ambGain);s.start()}
     AU.ambGain.gain.cancelScheduledValues(c.currentTime);AU.ambGain.gain.setTargetAtTime(this.volume*mixG(AU.src.amb),c.currentTime,.4)},
   pause(){this.want=false;const c=AU.ctx;if(!c)return;AU.ambGain.gain.cancelScheduledValues(c.currentTime);AU.ambGain.gain.setTargetAtTime(0,c.currentTime,.15)},
+  fadeOut(s){this.want=false;const c=AU.ctx;if(!c)return;const g=AU.ambGain.gain;g.cancelScheduledValues(c.currentTime);g.setValueAtTime(g.value,c.currentTime);g.linearRampToValueAtTime(0,c.currentTime+s)},
   stop(){if(AU.amb){try{AU.amb.stop()}catch(e){}AU.amb.disconnect();AU.amb=null}}};
 
 // ---------- UI, subtitles, cutscenes ----------
@@ -170,7 +171,7 @@ const fadeTo=(o,s=.9)=>{fade.style.transition=`opacity ${s}s`;fade.style.opacity
 const player={pos:new THREE.Vector3(),face:0};
 let camYaw=0,camPitch=.18;
 let rig=null,model=null,mixer=null,bones={},walkW=0,idleA=null,walkA=null,shoeMeshes=[],mirrorPairs=[];
-const WALK_SPEED=2.1; // m/s
+const WALK_SPEED=2.4; // m/s
 const WALK_FOOT_SPEED=2.35; // m/s the walk clip's feet travel at timeScale 1
 function loopBlend(clip,B){const d=clip.duration,q0=new THREE.Quaternion(),q=new THREE.Quaternion();
   clip.tracks.forEach(tr=>{const n=tr.getValueSize(),v=tr.values,t=tr.times;const first=Array.from(v.slice(0,n));const quat=tr.ValueTypeName==='quaternion';
@@ -537,7 +538,7 @@ function showGuide(onDone){ouchCSS();
   @keyframes ptzIn{from{opacity:0}to{opacity:1}}
   #guide .card{width:min(92vw,460px);background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.10)}
   #guide .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px}
-  #guide .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:1}#guide .t2{font-size:14px;color:rgba(0,0,0,.55);margin-top:8px;line-height:1.35;min-height:2.7em}
+  #guide .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:1}#guide .t2{font-size:14px;color:rgba(0,0,0,.55);margin-top:8px;line-height:1.35;min-height:5.4em}
   #guide .x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#000;flex:none}#guide .x svg{width:14px;height:14px}
   #guide .pic{margin:0 16px;border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:#f2f2f2;display:flex;align-items:center;justify-content:center}
   #guide .pic{position:relative}#guide .pic img,#guide .pic canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -546,8 +547,8 @@ function showGuide(onDone){ouchCSS();
   #guide .btns{display:flex;gap:8px}#guide button.pill{background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:8px 16px;font:500 13px/1 inherit;color:#000;cursor:pointer}
   #guide button.pill.go{background:#000;border-color:#000;color:#fff}#guide button.pill[hidden]{display:none}`;document.head.appendChild(st)}
   const P=[{t1:'Welcome to Broken Spirit',t2:'Collect all 12 songs and deliver them to Rás.',obj:'card'},
-    {t1:'Info',t2:'Some songs can be found through environmental puzzles.',img:'shared/guide_puzzle.jpg'},
-    {t1:'Info',t2:'Other songs can be found through completing mini games.',obj:'tok'}];
+    {t1:'Collecting Songs',t2:'The singles can be collected by completing environmental puzzles on the five main levels.',img:'shared/guide_puzzle.jpg'},
+    {t1:'Collecting Songs',t2:'The remaining songs can be collected by completing mini games which are dotted throughout the game. Keep your eyes peeled, once you complete a level you can’t go back.',obj:'tok'}];
   P.forEach(p=>{if(p.img){const i=new Image();i.src=V(p.img)}});
   // pages 1 and 3: the real Broken Spirit card (as in Pack an Order) and the real pink token, turning slowly and bobbing
   const gl=new THREE.WebGLRenderer({antialias:true,alpha:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.toneMapping=THREE.NoToneMapping;
@@ -562,8 +563,8 @@ function showGuide(onDone){ouchCSS();
   const loop=()=>{raf=requestAnimationFrame(loop);const p=P[k];if(!p.obj)return;const cv=gl.domElement,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
     if(cv.width!==Math.round(w*gl.getPixelRatio()))gl.setSize(w,h,false),cam.aspect=w/h,cam.updateProjectionMatrix();
     const t=(performance.now()-t0)/1000;objs.card.visible=p.obj==='card';objs.tok.visible=p.obj==='tok';
-    objs.card.rotation.y=t*.6;objs.card.position.y=Math.sin(t*1.6)*.012;
-    if(objs.tok.userData.tick)objs.tok.userData.tick(t)
+    objs.card.rotation.y=Math.sin(t*.9)*.12;objs.card.rotation.x=Math.sin(t*.7)*.04;objs.card.position.y=Math.sin(t*1.4)*.005;
+    if(objs.tok.userData.tick){objs.tok.userData.tick(t);objs.tok.children[0].position.y=Math.sin(t*1.4)*.008}
     gl.render(sc,cam)};
   const root=document.createElement('div');root.id='guide';root.className='ow';
   root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1"></div><div class="t2"></div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -1604,6 +1605,14 @@ function unloadLevel(){if(!scene)return;if(LV&&LV.unload)LV.unload(R);
   amb.stop();for(const k of Object.keys(AU.bufs))delete AU.bufs[k];
   scene=null;R=null;LV=null;rig=null;model=null;mixer=null;bones={};shoeMeshes=[];mirrorPairs=[];INTERACT=[];
   renderer.renderLists.dispose();renderer.info.reset()}
+// every level starts with the camera its full distance behind Sloucho: if a wall or rail behind him would pull it in, he starts a little further forward
+const _ft=new THREE.Vector3(),_fc=new THREE.Vector3(),_fd=new THREE.Vector3();
+function fitStart(){if(!LV||!LV.camFix&&!LV.clampCam)return 0;let moved=0;
+  for(let n=0;n<40;n++){_ft.set(player.pos.x,player.pos.y+1.45,player.pos.z);_fd.set(Math.sin(camYaw)*Math.cos(camPitch),Math.sin(camPitch),Math.cos(camYaw)*Math.cos(camPitch));
+    const want=LV.camera(R,_ft,_fd);_fc.copy(_ft).addScaledVector(_fd,want);R.camK=undefined;if(LV.clampCam)LV.clampCam(_fc);if(LV.camFix)LV.camFix(R,_ft,_fc,1);R.camK=undefined;
+    if(_fc.distanceTo(_ft)>=want*.93)break;
+    const x=player.pos.x,z=player.pos.z;LV.move(R,player.pos,-_fd.x/Math.hypot(_fd.x,_fd.z)*.1,-_fd.z/Math.hypot(_fd.x,_fd.z)*.1);if(Math.hypot(player.pos.x-x,player.pos.z-z)<.05)break;moved+=.1}
+  camDist=LV.camera(R,_ft,_fd);return moved}
 function startLevel(i,L){LV=L.lv;R=L.r;scene=L.sc;state.level=i;amb.volume=LV.ambVol||.55;
   renderer.toneMapping=LV.render.tone;renderer.toneMappingExposure=Number(Q.get('exp'))||LV.render.exp;
   if(AU.world)AU.world.gain.value=LV.world;wall=R.wall||null;
@@ -1611,13 +1620,14 @@ function startLevel(i,L){LV=L.lv;R=L.r;scene=L.sc;state.level=i;amb.volume=LV.am
   const s=(JUMP&&LV.jumps&&LV.jumps[JUMP])||LV.spawn;player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;camPitch=.18;walkW=0;SFX.prev={};
   if(wall){wall.play().catch(()=>{})}
   shoulderOn=!LV.entryCentred;shoulder=shoulderOn?.35:0;
-  if(LV.intro)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
+  fitStart();
+  if(LV.intro)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;fitStart();if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
   else{state.mode='play';amb.play();fade.style.transition='none';fade.style.opacity=0}}
 let said={};
 // the loading screen: the still image (masked figure, "Loading...") fades in and holds until the next part's intro is playing
 const loadEl=$('loading'),holdEl=$('hold');
 async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').classList.remove('on');subs.textContent='';
-  await fadeTo(1,.9);amb.pause();if(cut.style.display==='block'){vid.pause();vid.ontimeupdate=null;cut.style.display='none';$('skip').style.display=''}
+  amb.fadeOut(.9);await fadeTo(1,.9);amb.pause();if(cut.style.display==='block'){vid.pause();vid.ontimeupdate=null;cut.style.display='none';$('skip').style.display=''}
   if(i>=LEVELS.length){finale();return}
   unloadLevel();
   loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;
