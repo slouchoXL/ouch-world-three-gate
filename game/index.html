@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796079055";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796079806";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -563,7 +563,7 @@ function siteNav(){
   #acct .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:30px}
   #acct .x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#000;flex:none}#acct .x svg{width:14px;height:14px}
   #acct .pg{flex:1;display:flex;flex-direction:column;padding:4px 16px var(--gap,23px);font-size:14px;color:rgba(0,0,0,.55);line-height:1.4}
-  #acct .items{padding:4px 8px 10px}
+  #acct .items{padding:4px 8px 10px;display:grid;justify-content:start;align-content:start}
   #acct .items button{position:relative;display:block;width:100%;text-align:left;padding:9px 8px;background:none;border:0;color:#000;font-size:14px;font-family:inherit;cursor:pointer;z-index:0}
   #acct .items button::before{content:"";position:absolute;inset:2px 0;border-radius:8px;background:rgba(0,0,0,.05);opacity:0;transition:opacity .15s;z-index:-1}#acct .items button:hover::before{opacity:1}
   #acct .pg b{color:#000;font-weight:500;word-break:break-word}#acct .pg p{margin-bottom:12px}#acct .pg p:last-child{margin-bottom:0}
@@ -613,7 +613,7 @@ function openAccount(){if(document.getElementById('acct'))return;uiSound('open')
         const inp=pg.querySelector('input'),btn=pg.querySelector('.send'),err=pg.querySelector('.err');
         btn.onclick=async()=>{const email=inp.value.trim();if(!email){err.textContent='Enter your email';return}btn.disabled=true;btn.textContent='Sending…';err.textContent='';
           try{const c=await supa();const {error}=await c.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
-            pg.innerHTML='<p>We sent a login link to <b></b>. Open it on this device to sign in.</p>';pg.querySelector('b').textContent=email}
+            pg.innerHTML='<p>We sent a login link to <b></b>.<br>Open it on this device to sign in.</p>';pg.querySelector('b').textContent=email}
           catch(e){err.textContent=e.message==='offline'?'Can’t reach sign-in right now':e.message;btn.disabled=false;btn.textContent='Send login link'}}};
       const signedIn=email=>{pg.innerHTML='<p>You’re signed in as<br><b></b></p><div class="bot"><button class="wide soft out">Log out</button></div>';pg.querySelector('b').textContent=email;
         pg.querySelector('.out').onclick=async()=>{try{await (await supa()).auth.signOut()}catch(e){}signedOut()}};
@@ -686,7 +686,7 @@ function showGuide(onDone){ouchCSS();
   #guide .ft{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 16px}
   #guide .dots{display:flex;gap:6px}#guide .dots i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.35);transition:background .2s}#guide .dots i.on{background:#000;border-color:#000}
   #guide .btns{display:flex;gap:8px}#guide button.pill{background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:8px 16px;font-weight:500;font-size:13px;line-height:1;font-family:inherit;color:#000;cursor:pointer}
-  #guide button.pill.go{background:#000;border-color:#000;color:#fff}#guide button.pill[hidden]{display:none}`;document.head.appendChild(st)}
+  #guide button.pill.go{background:#000;border-color:#000;color:#fff;width:70px;text-align:center}#guide button.pill[hidden]{display:none}`;document.head.appendChild(st)}
   const P=[{t1:'Welcome to Broken Spirit',t2:'Collect all 12 songs and deliver them to Rás.',obj:'card'},
     {t1:'Collecting Songs',t2:'The singles can be collected by completing environmental puzzles on the five main levels.',img:'shared/guide_puzzle.jpg'},
     {t1:'Collecting Songs',t2:'The remaining songs can be collected by completing mini games which are dotted throughout the game. Keep your eyes peeled, once you complete a level you can’t go back.',obj:'tok'}];
