@@ -67,7 +67,7 @@ html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796054205";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796066847";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -108,7 +108,9 @@ function eyeTex(){const c=document.createElement('canvas');c.width=c.height=256;
 
 // ---------- audio: one context; world sounds go through a per-level gain ----------
 const AU={ctx:null,world:null,bufs:{},amb:null};
-function initAudio(){if(AU.ctx)return;try{const c=AU.ctx=new (window.AudioContext||window.webkitAudioContext)();AU.world=c.createGain();AU.world.connect(c.destination);
+const GAME_DB=14;   // the game's level against the songs: Co's mix sat 14 dB under the songs, so the game comes up 14 and the songs play as on the website
+function initAudio(){if(AU.ctx)return;try{const c=AU.ctx=new (window.AudioContext||window.webkitAudioContext)();AU.master=c.createGain();AU.master.gain.value=Math.pow(10,GAME_DB/20);const lim=c.createDynamicsCompressor();lim.threshold.value=-1.5;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;AU.master.connect(lim).connect(c.destination);
+  AU.world=c.createGain();AU.world.connect(AU.master);
   AU.ambGain=c.createGain();AU.ambGain.gain.value=0;AU.ambGain.connect(AU.world)}catch(e){}}
 const VO_GAIN=Number(Q.get('vo'))||.75; // all in-game voice lines (Vincent and Sloucho)
 // mixing: per-file level offsets in dB, set from the mixer (index.mix.html, never deployed); everywhere else MIX.db is empty and every gain is 1
@@ -116,7 +118,7 @@ const MIX={db:{},live:{},on:false,kinds:{}};const mixKey=f=>String(f||'').split(
 const mixG=f=>{const d=MIX.db[mixKey(f)];return d?Math.pow(10,d/20):1};
 const mixReg=(f,g,base,s)=>{if(!MIX.on)return;f=mixKey(f);const L=MIX.live[f]||(MIX.live[f]=new Set()),e={g,base};L.add(e);if(s)s.addEventListener('ended',()=>L.delete(e))};
 AU.src={};
-if(Q.has('mix')){MIX.on=true;try{MIX.db=JSON.parse(localStorage.getItem('ouch_mix_db')||'{}')}catch(e){}}
+if(Q.has('mix')){MIX.on=true;try{MIX.db=JSON.parse(localStorage.getItem('ouch_mix_db2')||'{}')}catch(e){}}   // db2: after the first mix was printed into the files
 const loadBuf=(k,f)=>{const c=AU.ctx;if(!c)return Promise.resolve();AU.src[k]=mixKey(f);return fetch(f).then(r=>r.arrayBuffer()).then(a=>c.decodeAudioData(a)).then(b=>{AU.bufs[k]=b}).catch(()=>{})};
 // if the phone has paused audio, wake it and play the sound only if it comes back straight away (nothing piles up and plays all at once later)
 function playBuf(k,gain=1){const c=AU.ctx,b=AU.bufs[k];if(!c||!b)return;
@@ -145,7 +147,10 @@ const vid=$('vid'),cut=$('cut'),fade=$('fade');
 const state={mode:'title',level:-1};
 let wall=null; // the level's looping video wall, if it has one
 // a song's cutscene has ended: the collect chime, and the Songs button gives a shake so you know where it went
-function songGot(){uiSound('collect');const b=document.getElementById('songsBtn');if(!b)return;b.animate([{transform:'rotate(0)'},{transform:'rotate(-14deg)'},{transform:'rotate(12deg)'},{transform:'rotate(-9deg)'},{transform:'rotate(6deg)'},{transform:'rotate(-3deg)'},{transform:'rotate(0)'}],{duration:700,delay:250,easing:'ease-out'})}
+function songGot(){uiSound('collect');setTimeout(songNudge,1100)}
+function songNudge(){const b=document.getElementById('songsBtn');if(!b)return;   // once the picture is back: the whole button shakes and flashes pink
+  b.animate([{transform:'scale(1) rotate(0)'},{transform:'scale(1.18) rotate(-14deg)'},{transform:'scale(1.18) rotate(12deg)'},{transform:'scale(1.14) rotate(-9deg)'},{transform:'scale(1.1) rotate(6deg)'},{transform:'scale(1.05) rotate(-3deg)'},{transform:'scale(1) rotate(0)'}],{duration:900,easing:'ease-out'});
+  b.animate([{boxShadow:'0 0 0 0 rgba(255,45,155,.9)',background:'#ff2d9b',color:'#fff'},{boxShadow:'0 0 0 14px rgba(255,45,155,0)',background:'#ff2d9b',color:'#fff',offset:.6},{boxShadow:'0 0 0 0 rgba(255,45,155,0)'}],{duration:1600,easing:'ease-out'})}
 // a short note on screen (white pill under the top buttons)
 function toast(text,secs=4.5){const t=document.createElement('div');t.className='toast';t.textContent=text;document.body.appendChild(t);
   t.animate([{opacity:0,transform:'translate(-50%,-6px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:350,easing:'ease-out',fill:'forwards'});
@@ -153,7 +158,7 @@ function toast(text,secs=4.5){const t=document.createElement('div');t.className=
 function playCut(src,onEnd,{skippable=true,hold=false}={}){ // hold: stay on black when it ends (the end of a level)
 if(typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src])COLL.add(SONG_CUTS[src]);state.mode='cut';cut.style.display='block';$('subs').textContent='';$('skip').style.display=skippable?'':'none';vid.src=V(src);vid.currentTime=0;MIX.cut=src;if(MIX.vidGain)MIX.vidGain.gain.value=mixG(src);else vid.volume=Math.min(1,mixG(src));amb.pause();if(wall)wall.pause();
   const done=()=>{vid.onended=null;$('skip').onclick=null;vid.pause();
-    [0,250,800,1600].forEach(ms=>setTimeout(wakeAudio,ms));fade.style.transition='none';fade.style.opacity=1;const song=typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src];if(song)songGot();
+    [0,250,800,1600].forEach(ms=>setTimeout(wakeAudio,ms));fade.style.transition='none';fade.style.opacity=1;const song=typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src];if(song&&!hold)songGot();
     if(hold){vid.ontimeupdate=null;$('skip').style.display='none';onEnd();return}   // the end of a level: the video's black last frame stays up, nothing of the game shows again
     cut.style.display='none';onEnd();requestAnimationFrame(()=>{fade.style.transition='opacity .9s';fade.style.opacity=0});amb.play();if(wall)wall.play().catch(()=>{})};
   vid.ontimeupdate=hold?()=>{if(vid.duration&&vid.currentTime>vid.duration-.4){fade.style.transition='none';fade.style.opacity=1}}:null;
@@ -438,6 +443,10 @@ function ouchCSS(){if(document.getElementById('ouch-css'))return;const st=docume
   @keyframes owSong{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}`;document.head.appendChild(st)}
 // one player for every pill
 const owAudio=new Audio();owAudio.preload='none';let owCur=null,owT=null;
+const SONG_DB=0;let owGain=null;   // the songs' level in the game (from the mix)
+function songLevel(src){const g=Math.pow(10,SONG_DB/20)*mixG('songs');
+  try{if(!owGain&&AU.ctx&&new URL(src,location.href).origin===location.origin){const n=AU.ctx.createMediaElementSource(owAudio);owGain=AU.ctx.createGain();n.connect(owGain).connect(AU.ctx.destination)}}catch(e){}
+  if(owGain){owGain.gain.value=g;owAudio.volume=1}else owAudio.volume=Math.min(1,g)}
 // the now-playing bar at the foot of the Songs menu (as on /brokenspirit): play/pause, title, waveform scrubber, time
 const NP_BARS=80,npCache={};const npBars=i=>{if(npCache[i])return npCache[i];let s=(i+1)*2654435761;const r=()=>{s^=s<<13;s^=s>>17;s^=s<<5;return (s>>>0)/0xffffffff};
   const raw=Array.from({length:NP_BARS},()=>.15+r()*.85);return npCache[i]=raw.map((v,k)=>(raw[k-1]??v)*.25+v*.5+(raw[k+1]??v)*.25)};
@@ -470,7 +479,7 @@ function songPill(t,locked){const d=document.createElement('div');
     <button class="circ-btn info-btn" aria-label="More"><span class="info-icon">i</span></button></div>
     <div class="pill-expanded"><div class="pill-expanded-inner"><div class="pill-stats"><div class="pill-stat"><span class="stat-label">BPM</span><span class="stat-value">${t.bpm}</span></div><div class="pill-stat"><span class="stat-label">Duration</span><span class="stat-value">${t.duration}</span></div></div><p class="pill-desc">${t.desc}</p></div></div>`;
   const play=()=>{if(owCur===d){if(owAudio.paused){owAudio.play().catch(()=>{});d.classList.add('playing')}else{owAudio.pause();d.classList.remove('playing')}return}
-    if(owCur)owCur.classList.remove('playing');owCur=d;owT=t;owAudio.src=t.src;owAudio.volume=Math.min(1,mixG('songs'));owAudio.play().catch(()=>{});d.classList.add('playing')};
+    if(owCur)owCur.classList.remove('playing');owCur=d;owT=t;owAudio.src=t.src;songLevel(t.src);owAudio.play().catch(()=>{});d.classList.add('playing')};
   d.querySelector('.pill-row').onclick=e=>{if(e.target.closest('a'))return;play()};
   d.querySelector('.play-btn').onclick=e=>{e.stopPropagation();play()};
   d.querySelector('.info-btn').onclick=e=>{e.stopPropagation();const p=d.querySelector('.pill-expanded'),open=!p.classList.contains('open');
@@ -518,6 +527,58 @@ function plumbob(scene,x,y,z){const g=new THREE.Group(),tx=new THREE.TextureLoad
   for(let k=0;k<N;k++){const edge=k>0&&k<N-1,m=new THREE.MeshBasicMaterial({map:tx,alphaTest:.5,side:THREE.DoubleSide,color:edge?0xb8126a:0xff2d9b,toneMapped:false});const p=new THREE.Mesh(geo,m);p.position.z=(k/(N-1)-.5)*D;g.add(p)}
   g.position.set(x,y,z);g.userData.y=y;scene.add(g);g.userData.tick=t=>{g.rotation.y=t*.7;g.position.y=g.userData.y+Math.sin(t*1.6)*.05};return g}
 
+// ============================================================================
+// HOW TO PLAY — three pages in the mini-game card style, after Ras's intro in the office
+// ============================================================================
+function showGuide(onDone){ouchCSS();
+  if(!document.getElementById('guide-css')){const st=document.createElement('style');st.id='guide-css';st.textContent=`
+  #guide{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding-top:calc(max(12px,env(safe-area-inset-top)) + 54px);background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    font-family:'PPMori',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;color:#000;user-select:none;-webkit-user-select:none;animation:ptzIn .25s ease}
+  @keyframes ptzIn{from{opacity:0}to{opacity:1}}
+  #guide .card{width:min(92vw,460px);background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.10)}
+  #guide .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px}
+  #guide .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:1}#guide .t2{font-size:14px;color:rgba(0,0,0,.55);margin-top:8px;line-height:1.35;min-height:2.7em}
+  #guide .x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#000;flex:none}#guide .x svg{width:14px;height:14px}
+  #guide .pic{margin:0 16px;border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:#f2f2f2;display:flex;align-items:center;justify-content:center}
+  #guide .pic{position:relative}#guide .pic img,#guide .pic canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  #guide .ft{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 16px}
+  #guide .dots{display:flex;gap:6px}#guide .dots i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.35);transition:background .2s}#guide .dots i.on{background:#000;border-color:#000}
+  #guide .btns{display:flex;gap:8px}#guide button.pill{background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:8px 16px;font:500 13px/1 inherit;color:#000;cursor:pointer}
+  #guide button.pill.go{background:#000;border-color:#000;color:#fff}#guide button.pill[hidden]{display:none}`;document.head.appendChild(st)}
+  const P=[{t1:'Welcome to Broken Spirit',t2:'Collect all 12 songs and deliver them to Rás.',obj:'card'},
+    {t1:'Info',t2:'Some songs can be found through environmental puzzles.',img:'shared/guide_puzzle.jpg'},
+    {t1:'Info',t2:'Other songs can be found through completing mini games.',obj:'tok'}];
+  P.forEach(p=>{if(p.img){const i=new Image();i.src=V(p.img)}});
+  // pages 1 and 3: the real Broken Spirit card (as in Pack an Order) and the real pink token, turning slowly and bobbing
+  const gl=new THREE.WebGLRenderer({antialias:true,alpha:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.toneMapping=THREE.NoToneMapping;
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,16/9,.05,20);cam.position.set(0,0,1.15);
+  sc.add(new THREE.HemisphereLight(0xffffff,0x9a9a9a,1.6));{const dl=new THREE.DirectionalLight(0xffffff,1.4);dl.position.set(.4,1,1.2);sc.add(dl)}
+  const objs={card:new THREE.Group(),tok:new THREE.Group()};sc.add(objs.card,objs.tok);
+  glb('l3/card.b64.txt').then(g=>{const card=g.scene;const bb=new THREE.Box3().setFromObject(card),c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());card.position.sub(c);
+    card.traverse(o=>{if(o.isMesh){const m=o.material;o.material=new THREE.MeshStandardMaterial({map:m.map,roughness:.45,metalness:0,alphaTest:.33,side:THREE.DoubleSide})}});
+    const k=.42/Math.max(sz.x,sz.y);card.scale.setScalar(k);card.position.multiplyScalar(k);objs.card.add(card)}).catch(()=>{});
+  {const tk=plumbob(objs.tok,0,0,0);tk.scale.setScalar(.55);objs.tok.userData.tick=tk.userData.tick}
+  let raf=0,t0=performance.now();
+  const loop=()=>{raf=requestAnimationFrame(loop);const p=P[k];if(!p.obj)return;const cv=gl.domElement,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+    if(cv.width!==Math.round(w*gl.getPixelRatio()))gl.setSize(w,h,false),cam.aspect=w/h,cam.updateProjectionMatrix();
+    const t=(performance.now()-t0)/1000;objs.card.visible=p.obj==='card';objs.tok.visible=p.obj==='tok';
+    objs.card.rotation.y=t*.6;objs.card.position.y=Math.sin(t*1.6)*.012;
+    if(objs.tok.userData.tick)objs.tok.userData.tick(t)
+    gl.render(sc,cam)};
+  const root=document.createElement('div');root.id='guide';root.className='ow';
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1"></div><div class="t2"></div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="pic"></div><div class="ft"><div class="dots">${'<i></i>'.repeat(P.length)}</div><div class="btns"><button class="pill back">Back</button><button class="pill go">Next</button></div></div></div>`;
+  document.body.appendChild(root);
+  const q=c=>root.querySelector(c),dots=[...root.querySelectorAll('.dots i')];let k=0;
+  const pic=q('.pic');pic.appendChild(gl.domElement);const im=new Image();im.alt='';pic.appendChild(im);loop();
+  const show=()=>{const p=P[k];q('.t1').textContent=p.t1;q('.t2').textContent=p.t2;gl.domElement.style.display=p.obj?'':'none';im.style.display=p.img?'':'none';if(p.img)im.src=V(p.img);
+    dots.forEach((d,i)=>d.classList.toggle('on',i===k));q('.back').hidden=k===0;q('.go').textContent=k===P.length-1?'Start':'Next'};
+  const close=()=>{root.animate([{opacity:1},{opacity:0}],{duration:220}).finished.then(()=>{cancelAnimationFrame(raf);gl.dispose();gl.forceContextLoss();root.remove();onDone&&onDone()})};
+  q('.go').onclick=e=>{e.stopPropagation();uiSound('open');if(k<P.length-1){k++;show()}else close()};
+  q('.back').onclick=e=>{e.stopPropagation();uiSound('close');if(k>0){k--;show()}};
+  q('.x').onclick=e=>{e.stopPropagation();uiSound('close');close()};
+  ['pointerdown','touchstart','mousedown','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
+  show()}
 // ============================================================================
 // PACK AN ORDER — a 2D overlay in the style of ouch.world: flick the Broken Spirit NFC card into the box, 5 in a row wins a song
 // ============================================================================
@@ -1460,10 +1521,10 @@ const L9={
   steps:{carpet:[1,2,3,4,5]},stepDir:'l1/steps/',stepGain:{carpet:.13}, // carpet tiles: the office's carpet steps at the office's level
   intro:null,
   FY:3.01, // the export's floor height: the level is lowered by this so the floor sits at 0
-  LMS:1.45,
+  LMS:1.7,
   async load(scene,R){const d=this.dir;
-    const LM=Number(Q.get('lm'))||L9.LMS,TINT=(Q.get('tint')||'.84,1.02,1.17').split(',').map(Number).map(x=>x.toFixed(3)).join(',');   // TINT: Unreal's cool blue-grey
-    const grade=m=>{if(!m.lightMap)return m;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>',`gl_FragColor.rgb*=vec3(${TINT});
+    const LM=Number(Q.get('lm'))||L9.LMS,TINT=(Q.get('tint')||'.8,1.06,1.06').split(',').map(Number).map(x=>x.toFixed(3)).join(','),SAT=Number(Q.get('sat'))||1.4;   // TINT: Unreal's cool blue-grey; SAT: and its richer colour
+    const grade=m=>{if(!m.lightMap)return m;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>',`{vec3 c=gl_FragColor.rgb*vec3(${TINT});float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor.rgb=max(mix(vec3(l),c,${SAT.toFixed(3)}),0.);}
 #include <tonemapping_fragment>`)};m.customProgramCacheKey=()=>'l9grade';return m};
     const gz=f=>fetch(V(f)).then(r=>{if(!r.ok)throw new Error(f);return r.text()}).then(t=>new Response(new Blob([b64buf(t)]).stream().pipeThrough(new DecompressionStream('gzip'))).json());
     const [stat,lm,grid]=await Promise.all([glb(d+'fin_static.b64.txt'),tex(d+'fin_lm.jpg'),gz(d+'fin_grid.b64.txt')]);
@@ -1550,13 +1611,13 @@ function startLevel(i,L){LV=L.lv;R=L.r;scene=L.sc;state.level=i;amb.volume=LV.am
   const s=(JUMP&&LV.jumps&&LV.jumps[JUMP])||LV.spawn;player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;camPitch=.18;walkW=0;SFX.prev={};
   if(wall){wall.play().catch(()=>{})}
   shoulderOn=!LV.entryCentred;shoulder=shoulderOn?.35:0;
-  if(LV.intro)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;state.mode='play';if(i===0)setTimeout(()=>toast('Collect the pink tokens'),1200)});
+  if(LV.intro)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
   else{state.mode='play';amb.play();fade.style.transition='none';fade.style.opacity=0}}
 let said={};
 // the loading screen: the still image (masked figure, "Loading...") fades in and holds until the next part's intro is playing
 const loadEl=$('loading'),holdEl=$('hold');
 async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').classList.remove('on');subs.textContent='';
-  await fadeTo(1,.9);amb.pause();
+  await fadeTo(1,.9);amb.pause();if(cut.style.display==='block'){vid.pause();vid.ontimeupdate=null;cut.style.display='none';$('skip').style.display=''}
   if(i>=LEVELS.length){finale();return}
   unloadLevel();
   loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;

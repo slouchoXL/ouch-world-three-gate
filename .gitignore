@@ -4,3 +4,4 @@
 # local mixing tool (never deployed)
 game/index.mix.html
 game/mix.command
+game/mixserve.py
