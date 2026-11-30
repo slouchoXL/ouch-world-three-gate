@@ -67,7 +67,7 @@ html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1795992730";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796004814";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -132,9 +132,12 @@ function say(text,secs=3.2){subs.textContent=text;subT=secs}
 const vid=$('vid'),cut=$('cut'),fade=$('fade');
 const state={mode:'title',level:-1};
 let wall=null; // the level's looping video wall, if it has one
-function playCut(src,onEnd,{skippable=true}={}){if(typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src])COLL.add(SONG_CUTS[src]);state.mode='cut';cut.style.display='block';$('skip').style.display=skippable?'':'none';vid.src=V(src);vid.currentTime=0;amb.pause();if(wall)wall.pause();
+function playCut(src,onEnd,{skippable=true,hold=false}={}){ // hold: stay on black when it ends (the end of a level)
+if(typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src])COLL.add(SONG_CUTS[src]);state.mode='cut';cut.style.display='block';$('subs').textContent='';$('skip').style.display=skippable?'':'none';vid.src=V(src);vid.currentTime=0;amb.pause();if(wall)wall.pause();
   const done=()=>{vid.onended=null;$('skip').onclick=null;vid.pause();
-    [0,250,800,1600].forEach(ms=>setTimeout(wakeAudio,ms));fade.style.transition='none';fade.style.opacity=1;cut.style.display='none';onEnd();requestAnimationFrame(()=>{fade.style.transition='opacity .9s';fade.style.opacity=0});amb.play();if(wall)wall.play().catch(()=>{})};
+    [0,250,800,1600].forEach(ms=>setTimeout(wakeAudio,ms));fade.style.transition='none';fade.style.opacity=1;if(hold){vid.ontimeupdate=null;$('skip').style.display='none';onEnd();return}   // the end of a level: the video's black last frame stays up, nothing of the game shows again
+    cut.style.display='none';onEnd();requestAnimationFrame(()=>{fade.style.transition='opacity .9s';fade.style.opacity=0});amb.play();if(wall)wall.play().catch(()=>{})};
+  vid.ontimeupdate=hold?()=>{if(vid.duration&&vid.currentTime>vid.duration-.4){fade.style.transition='none';fade.style.opacity=1}}:null;
   vid.onended=done;$('skip').onclick=skippable?done:null;vid.play().catch(()=>{})}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const fadeTo=(o,s=.9)=>{fade.style.transition=`opacity ${s}s`;fade.style.opacity=o;return wait(s*1000)};
@@ -143,7 +146,7 @@ const fadeTo=(o,s=.9)=>{fade.style.transition=`opacity ${s}s`;fade.style.opacity
 const player={pos:new THREE.Vector3(),face:0};
 let camYaw=0,camPitch=.18;
 let rig=null,model=null,mixer=null,bones={},walkW=0,idleA=null,walkA=null,shoeMeshes=[],mirrorPairs=[];
-const WALK_SPEED=2.1; // m/s  TESTING ONLY: x3 for quick test runs - set back to 2.1 before going live
+const WALK_SPEED=2.1; // m/s
 const WALK_FOOT_SPEED=2.35; // m/s the walk clip's feet travel at timeScale 1
 function loopBlend(clip,B){const d=clip.duration,q0=new THREE.Quaternion(),q=new THREE.Quaternion();
   clip.tracks.forEach(tr=>{const n=tr.getValueSize(),v=tr.values,t=tr.times;const first=Array.from(v.slice(0,n));const quat=tr.ValueTypeName==='quaternion';
@@ -278,7 +281,7 @@ const L1={tokens:[[9.6,15.3,101.3]], // placeholder: above the lounge table to t
 // ============================================================================
 // LEVEL 2 — the Kibo room (Sloucho): video wall, terminal gives the song, west door out
 // ============================================================================
-const L2={tokens:[[61.0,6.0,2.0]], // placeholder: on the lab equipment on the right, up the first flight of stairs
+const L2={tokens:[[59.5,5.6,1.9]], // placeholder: on the lab equipment on the right, up the first flight of stairs
   name:'kibo',char:'sloucho',dir:'l2/',
   spawn:{x:55.6,y:3.0,z:24.6,face:Math.PI,yaw:0},entryCentred:true,
   render:{tone:THREE.ACESFilmicToneMapping,exp:.5,env:.25,bg:0x050506},
@@ -360,7 +363,7 @@ const L2={tokens:[[61.0,6.0,2.0]], // placeholder: on the lab equipment on the r
 // the 12 Broken Spirit tracks, in the home page's order, with the /portal page's details (audio from ouch.world)
 const SONGS=[{"title": "fall4me", "feat": null, "featInstagram": null, "bpm": "90", "duration": "1:55", "desc": "Created in Dublin in February 2025. This song began the journey of Broken Spirit, I had tried to create a classical string and piano song in D Major because I listen to Lyric FM a lot when im driving. I quickly realized I had no idea what I was doing so I just started hurling effects at everything and destroying it. Eventually I reached out to my friend Chloe Fitzgerald who re-recorded the string parts I wrote, and from those recordings I created a new arrangement for the intro, and harmonies to support my voice in the second section of the track. I don’t know why I kept singing fall4me, usually I just put on the headphones and hum melodies until somethings feels right, then I try and match that melody with syllables, I’m kinda lazy so once I found that phrase I just sang it as many ways as possible before pitching it up and resampling it until it sounded very non-human, just the way I like it…", "src": "https://ouch.world/assets/bsalbum/Sloucho - fall4me.mp3"}, {"title": "Nothing Like Me", "feat": "Jaydonclover", "featInstagram": "https://instagram.com/jaydonclover", "bpm": "120", "duration": "2:58", "desc": "Created in London in June 2026. I’ve been a fan of Jaydon’s music for a long time, I sampled her voice on ‘Make it Work’ from my 2024 album NPC and since then held out hope that one day I would get to work with her for real. In the end I just DM’d her before a writing trip to London and she was down to link up. She ended up being late to the studio and I had nothing prepared so I speed ran a beat in 30 minutes, played it for her and she wrote the whole song in like 2 hours. We talked about relationships, losing confidence, perseverance, and just staying true to your values. A big part of the collaboration process for me is just being able to speak to people who are striving towards the same thing, music can be extremely isolating, and it’s rare that people truly understand what you’re going through. The instrumental is a patchwork of samples, adlibs, and scrappy bits of poorly stem extracted piano, with the bass sound being the only VST on the whole song. I wanted this whole album to feel like it had sounded pristine at one point like an immaculate digital conception, but was degraded, eroded and ruined by human error.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Nothing Like Me (ft. Jaydonclover).mp3"}, {"title": "Angel", "feat": null, "featInstagram": null, "bpm": "130", "duration": "3:52", "desc": "Created in Mexico in March 2025, I played two shows in CDMX and met Mensik, Pearla, Lapi and the whole Furia gang. The time difference had me waking up at 7am every day and just hearing city come to life from my apartment. I recorded the sounds of the street from the balcony and resampled them into FX and other little ear candy moment across the song. I didn’t have a microphone so I just recorded intro vocal with the Voice Memo app which gave it this really weird crackly texture that I loved. In January 2026 I visited IceMorph in Brighton and made another similar track with more or less the same process, then while in London got Alex Gough to record the lead vocal and from there I made a mashup of both songs hence the second title in the name.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Angel.mp3"}, {"title": "Something Else", "feat": "Kibo", "featInstagram": "https://instagram.com/kibo_69_", "bpm": "124", "duration": "1:57", "desc": "Created in London in July 2025. I met Kibo at Clash of the Quays in 2025 and turns out Rory had shown him my music and he was a fan. I wanted to make something for him that would sound really different to what he had released, so I chopped up loads of samples in bed one night and made the first half of the instrumental. When we linked up in London it was like 30 degrees and we were in a studio with zero air conditioning so we only recorded half the verse before we succumbed to heat stroke. A year later we recorded the second half and put the final touches on it. This song has 3 beat switches and still comes in under 2 minutes, the hallmark of a good Sloucho song imo.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Something Else (ft. Kibo).mp3"}, {"title": "Goodbye", "feat": null, "featInstagram": null, "bpm": "150", "duration": "4:22", "desc": "Created in Sligo in September 2024. Rory had a residency in The Regional Cultural Centre in Letterkenny so we pulled up for a few days and made a bunch of music. We also made 150K in that same week, inspired by the drag race festival that had shut down the whole town, we could hear the engines reving from the studio and tried to make something that people could blast out of their speakers while diffin. I’ve been playing this track in my live show since then and it always goes down well but I never found a place for it until the album really started to take shape. Rory has always been an inspiration for me because of his fearlessness and I think we are very aligned in what we think music ‘should be’.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Goodbye.mp3"}, {"title": "Wiggidy Woo", "feat": null, "featInstagram": null, "bpm": "160", "duration": "4:05", "desc": "Created in Dublin in February 2025. Tommy Holohan hit me up to do a session and we locked in for few hours. We talked a lot about the state of the industry and how difficult it can be to try and make artistic statements in a world that favors genre consistency, immediate understanding, and playing by the rules. We tried a bunch of stuff that sounded terrible for a while but out of nowhere we kind of just realized we had a weapon on our hands. Very proud of the Wiggidy Woo sample, I was deep in a YouTube rabbit hole and managed to pull an adlib from a grime song from 2010 that gave the song this clear identity that we could build the rest of the song around.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Wiggidy Woo.mp3"}, {"title": "Don’t Panic!", "feat": null, "featInstagram": null, "bpm": "140", "duration": "3:43", "desc": "Created in Dublin in September 2026. Coming to the end of this album phase I started to get the itch for dance music again, it had been a while since i just locked in on a club track, i said to myself don’t panic it'll all come back to you, and it did, I made the song start to finish in 2 days. Part of what I love about dance music is the simplicity and with a lot of the Sloucho music it tends to be quite complicated, I think this track was a reminder to me that drums and bass is sometimes all you need, and maybe two chords just to get you from one section to the next.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Dont Panic!.mp3"}, {"title": "All Night", "feat": null, "featInstagram": null, "bpm": "180", "duration": "2:38", "desc": "Created in Dublin in September 2026. I just had another person flake on me after announcing the record and I was determined for the project to have 12 songs. The original All Night that I released last year didn’t really fit the track list anymore, so I speed ran this beat with the OG vocal and made probably my favorite song on the whole record. I think this process is a testament to why I decided to approach the rollout in the way I did, nothing is fixed, the album can change and morph over time, using the NFC Cards as the home for the project means that if tomorrow I make a better song I can just include it in the track list, a privilege you aren’t afforded when pressing music to vinyl.", "src": "https://ouch.world/assets/bsalbum/Sloucho - All Night.mp3"}, {"title": "Catfished V2", "feat": "Crutch", "featInstagram": "https://instagram.com/crutchinn", "bpm": "92", "duration": "2:44", "desc": "Created in Dublin in April 2025. Crutch is a Dublin cult figure, if you know you know. I heard the original that he released produced by New Machine and I really wanted to take it and bring a musicality to it to support his vocal. Something I love in rap music is a no drum, euphoric sound that re-contextualises the lyrics in a way you cant really achieve with a loop. We finally linked up after a year of trying and made a bunch more music which we’re still working on, but I got the all clear for this edit and put it in on the album.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Catfished V2 (ft. Crutch).mp3"}, {"title": "Fake", "feat": "Gemma Dunleavy", "featInstagram": "https://instagram.com/gemmadunleavy_", "bpm": "133", "duration": "3:24", "desc": "Created in Dublin in September 2025. I made the instrumental from my bed a few weeks prior (one of the best places to produce btw) and sent it to Gemma to write to. The concept of the track was the juxtaposition of the vulnerability of songwriting and the hyper-produced, industry ready product that comes out on the other side. Marketing your emotions feels so foreign and can be quite disingenuous and we wanted to explore that with the arrangement and lyrics. The verses reflect the more inward facing processing of emotions, and the choruses reflect the loud and abrasive way in which you need to market yourself to make people listen. The bridge serves as a meta reflection on this dichotomy, eventually ending the song with one last attempt to connect.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Fake (ft. Gemma Dunleavy).mp3"}, {"title": "Love is Fear", "feat": null, "featInstagram": null, "bpm": "150", "duration": "3:29", "desc": "Created in Wicklow in January 2025. This track was one of the worst demos I had made, it sounded so bad for so long, but there was always something interesting about it that I felt compelled to pursue it. It started by trying to recreate Archangel by Burial and mixing that with an up-tempo Hudson Mohawke track. The song really is about the fear that comes with allowing yourself love somebody, you cannot have one without the other. I wanted the song to feel like a David Lynch film where there is no grand resolution to the conflict, just an exploration of the emotions and themes. Hence the repetition of the phrase in the second half, and the balance of melancholic instrumentation with abrasive drums and bass. Check out the music video directed by Elius Grace.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Love is Fear.mp3"}, {"title": "Weightless", "feat": null, "featInstagram": null, "bpm": "155", "duration": "2:56", "desc": "Created in Dublin in January 2025. There was a rough storm for a few days, so I just locked myself in the studio and made a bunch of the early Broken Spirit demos. The idea for this track came from a song I heard Stella and the Dreaming perform at the National Concert Hall. I fell in love with the word Weightless and built the song around the uncertainty of allowing yourself feel new emotions, and eventual liberation that comes with that.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Weightless.mp3"}];
 // the song cutscenes: each one collects its single
-const SONG_CUTS={'l2/terminal.mp4':'Something Else','l5/cutscene.mp4':'Angel','l4/mirror.mp4':'Catfished V2','l6/cutscene.mp4':'Fake'};
+const SONG_CUTS={'l2/terminal.mp4':'Something Else','l5/cutscene.mp4':'Angel','l4/mirror.mp4':'Catfished V2','l6/cutscene.mp4':'Fake','l8/cutscene.mp4':'Love is Fear'};
 const COLL={key:'ouch_songs',get(){try{return JSON.parse(localStorage.getItem(this.key)||'[]')}catch(e){return this._m||[]}},
   add(t){const a=this.get();if(a.includes(t))return;a.push(t);this._m=a;try{localStorage.setItem(this.key,JSON.stringify(a))}catch(e){}},has(t){return this.get().includes(t)}};
 function ouchCSS(){if(document.getElementById('ouch-css'))return;const st=document.createElement('style');st.id='ouch-css';st.textContent=`
@@ -532,7 +535,7 @@ function packOrder({need=5,song,onSolve,onClose}){ouchCSS();
   const P=(x,y,z)=>{const d=z-CAM.z,F=SW()*1.05;return [W/2+x/d*F,H*HZ()-(y-CAM.y)/d*F,F/d]};
   let ball,streak=0,wind=0,done=false,flash=0,msg='',shut=0,shutGo=false;
   const newWind=()=>{wind=streak===0?0:(Math.random()*2-1)*(.4+streak*.2);windEl.textContent=wind===0?'No wind':`Wind ${wind<0?'←':'→'} ${Math.abs(wind).toFixed(1)}`};
-  const reset=()=>{ball={x:0,y:.95,z:0,vx:0,vy:0,vz:0,fly:false,rest:false,inBox:false,t:0,spin:0,thud:false}};reset();newWind(); // testing only: ?autowin starts one throw from the win
+  const reset=()=>{ball={x:0,y:.95,z:0,vx:0,vy:0,vz:0,fly:false,rest:false,inBox:false,t:0,spin:0,thud:false}};reset();newWind();
   // flick: how fast and how far you swipe up sets the throw; sideways drift aims it
   let st=null;
   cv.addEventListener('pointerdown',e=>{e.stopPropagation();if(ball.fly||done)return;cv.setPointerCapture(e.pointerId);st={x:e.clientX,y:e.clientY,t:performance.now(),pts:[]}});
@@ -1281,7 +1284,146 @@ const L7={tokens:[[.6,1.7,-14.65],[-.2,1.6,16.5]], // placeholders: the middle o
     const lift=Math.max(0,.9-R.camK*L)*.45;
     c.set(tgt.x+dx*R.camK,Math.min(2.4,tgt.y+dy*R.camK+lift),tgt.z+dz*R.camK)}
 };
-const LEVELS=[L1,L2,L3,L5,L4,L6,L7]; // the studio comes between the warehouse and the server maze; Snowbell after the maze; the unfinished building after Snowbell
+// ============================================================================
+// LEVEL 8: the Ruins (Unreal's Ruins). Open-air ruins in rain and fog. The Protector blocks the way on until you
+// bring him his three LostForms; then you meet Super Maramu 2000 (Love is Fear) and leave for the skies.
+// ============================================================================
+const L8={
+  name:'ruins',char:'sloucho',dir:'l8/',
+  spawn:{x:17.2,y:1.08,z:-14.5,face:0,yaw:Math.PI}, // just in through the door from the Unfinished Building, facing into the ruins
+  entryCentred:true,
+  render:{tone:THREE.ACESFilmicToneMapping,exp:.62,env:.2,bg:0x1b2234},
+  ambVol:1.0,world:.25, // Unreal's weather: medium rain and whistling wind, looped
+
+  steps:{concrete:[1,2,3,4,5,6,7,8]},stepDir:'l3/steps/',stepGain:{concrete:.36}, // stone underfoot: the warehouse's concrete steps
+  intro:'l8/intro.mp4', // the Protector: "You cannot find what you have not yet lost…"
+  LMS:1.0,
+  async load(scene,R){const d=this.dir;
+    const LM=Number(Q.get('lm'))||L8.LMS,SAT=Number(Q.get('sat'))||1.05,TINT=(Q.get('tint')||'.8,.93,1.25').split(',').map(Number).map(x=>x.toFixed(3)).join(',');   // TINT: the blue grade of Unreal's playthrough
+    const gz=f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.text()}).then(t=>new Response(new Blob([b64buf(t)]).stream().pipeThrough(new DecompressionStream('gzip'))).json());
+    const [stat,dyn,mar,lfm,fol,inst,lm,grid]=await Promise.all([glb(d+'ruins_static.b64.txt'),glb(d+'ruins_dyn.b64.txt'),glb(d+'ruins_maramu.b64.txt'),glb(d+'ruins_lostform.b64.txt'),glb(d+'ruins_fol.b64.txt'),fetch(V(d+'ruins_fol.json')).then(r=>r.json()),tex(d+'ruins_lm.jpg'),gz(d+'ruins_grid.b64.txt')]);
+    lm.flipY=false;lm.colorSpace=THREE.SRGBColorSpace;lm.channel=1;
+    // fog and sky: the Unreal weather's blue night haze
+    const FOGC=new THREE.Color(Number(Q.get('fogc'))||0x24345c);scene.fog=new THREE.FogExp2(FOGC,Number(Q.get('fog'))||.052);scene.background=FOGC.clone().multiplyScalar(.85);
+    const grade=m=>{m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>',`{vec3 c=gl_FragColor.rgb;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,${SAT.toFixed(3)})*vec3(${TINT});gl_FragColor.rgb=max(c,0.);}
+#include <tonemapping_fragment>`)};m.customProgramCacheKey=()=>'l8grade';return m};
+    const HIDE=new THREE.MeshBasicMaterial({visible:false});
+    const basic=m=>/CubeCollission|PrototypeGrid/.test(m.name)?HIDE
+      :grade(new THREE.MeshBasicMaterial({map:m.map||null,color:m.color,lightMap:lm,lightMapIntensity:LM,alphaTest:m.alphaTest||(m.transparent?.5:0),side:m.alphaTest||m.transparent?THREE.DoubleSide:m.side,name:m.name}));
+    const half=t=>{if(!MOBILE||!t||!t.image||!t.image.width||t.image.width<=128||t.userData.half)return;const c=document.createElement('canvas');c.width=t.image.width>>1;c.height=t.image.height>>1;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);if(t.image.close)t.image.close();t.image=c;t.userData.half=true;t.needsUpdate=true};
+    // the things that aren't baked are lit with one cool moonlight tint
+    const MOON=new THREE.Color(Number(Q.get('moon'))||0x6f7fa6);
+    const unbaked=(m,extra={})=>grade(new THREE.MeshBasicMaterial({map:m.map||null,color:(m.color||new THREE.Color(1,1,1)).clone().multiply(MOON),alphaTest:m.alphaTest||(m.transparent?.5:0),side:m.alphaTest||m.transparent?THREE.DoubleSide:THREE.FrontSide,name:m.name,...extra}));
+    // the Protector, and the wall of bricks in the archway behind him; both go when he has his LostForms
+    R.prot=[];R.doorway=[];
+    dyn.scene.traverse(o=>{if(!o.isMesh)return;const src=[].concat(o.material);src.forEach(m=>half(m.map));
+      const mk=m=>/Material_007/.test(m.name)?new THREE.MeshBasicMaterial({color:new THREE.Color(1,.15,1).multiplyScalar(1.6),name:m.name,transparent:true,fog:false}):unbaked(m,{transparent:true});
+      o.material=Array.isArray(o.material)?src.map(mk):mk(src[0]);(/PROTECTOR_/.test(o.name)||/PROTECTOR_/.test(o.parent&&o.parent.name)?R.prot:R.doorway).push(o)});
+    stat.scene.traverse(o=>{if(!o.isMesh)return;const src=[].concat(o.material);src.forEach(m=>half(m.map));const f=o.geometry.attributes.uv1?basic:m=>/CubeCollission|PrototypeGrid/.test(m.name)?HIDE:unbaked(m);o.material=Array.isArray(o.material)?src.map(f):f(src[0])});
+    scene.add(stat.scene);camera.near=.1;camera.far=400;camera.updateProjectionMatrix();
+    {const A=renderer.capabilities.getMaxAnisotropy();stat.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.map&&m.map.anisotropy!==A){m.map.anisotropy=Math.min(A,MOBILE?4:8);m.map.needsUpdate=true}})}
+    scene.add(dyn.scene);
+    // Super Maramu 2000, waiting at the far end of the hall (glowing where Unreal's material glows)
+    const marMeshes=[];mar.scene.traverse(o=>{if(o.isMesh)marMeshes.push(o)});   // (collected first: the glow layers added below are meshes too)
+    marMeshes.forEach(o=>{const m=o.material;half(m.map);o.material=unbaked(m);
+      // the neck chain and the head spiral glow (Unreal's emissive); two thin shells around them stand in for the bloom, so the glow hugs the lines
+      if(m.emissiveMap)for(const [k,c,off] of [[4,new THREE.Color(1,.42,.95),0],[1.4,new THREE.Color(1,.1,.75),.015],[.6,new THREE.Color(.9,.05,.7),.035]]){
+        let g=o.geometry;if(off){g=g.clone();const P=g.attributes.position,N=g.attributes.normal;for(let n=0;n<P.count;n++)P.setXYZ(n,P.getX(n)+N.getX(n)*off,P.getY(n)+N.getY(n)*off,P.getZ(n)+N.getZ(n)*off)}
+        const e=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:m.emissiveMap,color:c.multiplyScalar(k),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,polygonOffset:!off,polygonOffsetFactor:-1}));e.renderOrder=2;o.add(e)}});
+    scene.add(mar.scene);
+    // foliage: grass, stones, bushes and trees, as instances (grass thinned on phones)
+    const meshes={};fol.scene.traverse(o=>{if(o.isMesh){const k=o.parent&&o.parent.name&&inst[o.parent.name]?o.parent.name:o.name;(meshes[k]=meshes[k]||[]).push(o)}});
+    const M4=new THREE.Matrix4();
+    for(const [k,list] of Object.entries(inst)){const parts=meshes[k];if(!parts)continue;
+      let L=list.filter(m=>m[12]>-14&&m[12]<52&&m[14]>-28&&m[14]<92);if(/Grass/.test(k)&&MOBILE)L=L.filter((m,i)=>i%2===0);
+      for(const p of parts){const src=[].concat(p.material);src.forEach(m=>half(m.map));const mat=Array.isArray(p.material)?src.map(m=>unbaked(m)):unbaked(src[0]);
+        const im=new THREE.InstancedMesh(p.geometry,mat,L.length);L.forEach((m,i)=>{M4.fromArray(m);im.setMatrixAt(i,M4)});im.frustumCulled=false;scene.add(im)}}
+    // rain: streaks falling in a box that follows the camera
+    {const N=MOBILE?900:1800,pos=new Float32Array(N*6),sp=new Float32Array(N);for(let i=0;i<N;i++){const x=(Math.random()-.5)*24,y=Math.random()*14,z=(Math.random()-.5)*24;pos.set([x,y,z,x+.04,y-.45,z],i*6);sp[i]=11+Math.random()*5}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+      R.rain=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x9fb2d8,transparent:true,opacity:.35,fog:false}));R.rain.frustumCulled=false;R.rainSp=sp;scene.add(R.rain)}
+    // lightning: a short flicker that lights everything up
+    R.flash=0;R.nextFlash=6+Math.random()*8;R.baseLM=LM;R.lmMats=[];scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.lightMap)R.lmMats.push(m)});
+    scene.add(new THREE.HemisphereLight(0x9fb0d8,0x0c0f18,Number(Q.get('hemi'))||.8));
+    const key=new THREE.DirectionalLight(0xb8c6f0,Number(Q.get('key'))||.45);key.position.set(5,10,-4);key.target.position.set(0,0,0);scene.add(key,key.target);
+    // the LostForms: Co's LostForm_v1
+    let lfMesh=null;lfm.scene.traverse(o=>{if(o.isMesh&&!lfMesh)lfMesh=o});lfMesh.updateWorldMatrix(true,false);
+    const lfGeo=lfMesh.geometry.clone().applyMatrix4(lfMesh.matrixWorld).rotateY(-Math.PI/2).scale(.7,.7,.7).translate(0,.1,0);   // its face looks down +x in Unreal; turn it to +z
+    const lm0=lfMesh.material;const gm=new THREE.MeshStandardMaterial({map:lm0.map,normalMap:lm0.normalMap||null,color:new THREE.Color(.8,.8,.95),roughness:.45,metalness:0,emissive:0xffffff,emissiveMap:lm0.emissiveMap,emissiveIntensity:1.4,fog:false});   // Co's LostMat textures: deep blue body, amber eyes
+    R.ghosts=this.lost.map(([x,y,z,snd])=>{const g=new THREE.Group();g.add(new THREE.Mesh(lfGeo,gm));
+      const l=new THREE.PointLight(0x3348ff,.6,2.5);l.position.y=.1;g.add(l);g.position.set(x,y,z);scene.add(g);return {g,home:new THREE.Vector3(x,y,z),snd,got:false,ph:Math.random()*6}});
+    // the walk grid: where you can walk, how high the ground is there, how tall the walls are
+    const g=R.grid=grid;const N=g.w*g.h;const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+    const wb=bin(g.walk);R.walk=new Uint8Array(N);for(let i=0;i<N;i++)R.walk[i]=(wb[i>>3]>>(7-(i&7)))&1;
+    R.hgt=new Uint16Array(bin(g.hgt).buffer);R.top=bin(g.top);
+    R.said={};R.cool={};R.timers=[];R.found=0;R.open=false;
+    await Promise.all([...['woah','lostform','maybe','threes','hastobe','maramu','notfound'].map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),
+      ...['lost1','lost2','thunder1','thunder2','thunder3'].map(k=>loadBuf(k,d+'sfx_'+k+'.mp3')),loadBuf('cantgoback','l6/vo_cantgoback.mp3'),loadBuf('eject','l6/sfx_eject.mp3')])},
+  // Unreal's BP_LostForm2/5/6: where each one waits, and the sound it makes when you take it
+  lost:[[34.92,2.97,1.74,'lost1'],[22.28,2.04,25.78,'lost2'],[5.41,4.11,34.63,'lost1']],
+  unload(R){(R.timers||[]).forEach(clearTimeout);camera.near=.05;camera.far=200;camera.updateProjectionMatrix();R.flashEl&&R.flashEl.remove()},
+  footKind:()=>'concrete',
+  cellOf(R,x,z){const g=R.grid,i=Math.floor((x-g.x0)/g.c),j=Math.floor((z-g.z0)/g.c);return i<0||j<0||i>=g.w||j>=g.h?-1:j*g.w+i},
+  hAt(R,k){return R.hgt[k]*.02-.5},
+  // until he has his LostForms, the Protector and the bricked-up archway behind him are in the way
+  blocked(R,x,z){return !R.open&&((x>15.75&&x<18.45&&z>18.55&&z<21.15)||(x>13.7&&x<21.6&&z>27.5&&z<29.6))},
+  move(R,p,dx,dz){const ok=(x,z)=>{const k=this.cellOf(R,x,z);if(k<0||R.walk[k]!==1||this.blocked(R,x,z))return -99;const h=this.hAt(R,k);return Math.abs(h-p.y)<.5?h:-99};
+    for(const [mx,mz] of [[dx,dz],[dx,0],[0,dz]]){if(!mx&&!mz)continue;const nx=p.x+mx,nz=p.z+mz,h=ok(nx,nz);if(h>-50){p.x=nx;p.z=nz;p.y=h;return}}},
+  interactions(R){const FY=(x,z)=>{const k=this.cellOf(R,x,z);return k<0?0:this.hAt(R,k)}; // the ground height under a spot (interactions only show at your own height)
+    const SUB={cantgoback:[['Sloucho: Damn, I can’t go back',2.7]],woah:[['Sloucho: Woah, what is this place',2.3]],lostform:[['Sloucho: Oh, it’s a LostForm',2.6]],
+      maybe:[['Sloucho: Maybe in here?',1.6]],threes:[['Sloucho: These things usually come in threes',2.4]],hastobe:[['Sloucho: Has to be one in here',1.9]],
+      maramu:[['Sloucho: Woah, it’s Super Maramu 2000',3.3]],notfound:[['The Protector: You have not found them all',2.8]]};
+    R.sub=lines=>{(R.subT||[]).forEach(clearTimeout);let t=0;R.subT=lines.map(([txt,s])=>{const h=setTimeout(()=>say(txt,s),t*1000);t+=s;return h})};
+    R.vo=k=>{playBuf(k,VO_GAIN);R.sub(SUB[k])};
+    return [
+      // Unreal's BP_DoorFromRuins: the way back, won't open
+      {id:'back',p:new THREE.Vector3(17.2,FY(17.2,-15.6),-16.2),zone:{x:[16.3,18.1],z:[-16.6,-15.4]},label:'Open door',ok:()=>performance.now()>(R.cool.back||0),run(){R.cool.back=performance.now()+3500;R.vo('cantgoback')}},
+      // the LostForms: take one and it follows you
+      ...R.ghosts.map((G,i)=>({id:'lost'+i,p:new THREE.Vector3(G.home.x,FY(G.home.x,G.home.z+.8),G.home.z),zone:{x:[G.home.x-1.1,G.home.x+1.1],z:[G.home.z-1.1,G.home.z+1.1]},label:'Take',ok:()=>!G.got,
+        run(){G.got=true;R.found++;playBuf(G.snd,1);G.slot=L8.slots[R.found-1]}})),
+      // Unreal's BP_DoorToMaramu: talk to the Protector. Until all three LostForms are with him he sends you away; then his cutscene, and the way on is open
+      {id:'prot',p:new THREE.Vector3(17.1,FY(17.1,17.6),17.6),zone:{x:[15.6,18.6],z:[16.6,18.5]},label:'Talk',ok:()=>!R.open&&!R.inCut&&performance.now()>(R.cool.prot||0),
+        run(){if(R.found<3){R.cool.prot=performance.now()+3000;R.vo('notfound');return}
+          R.inCut=true;playCut('l8/protector.mp4',()=>{R.open=true;state.mode='play'});
+          // while it plays: the LostForms, the Protector and the bricked-up archway go
+          setTimeout(()=>{for(const G of R.ghosts){G.gone=true;G.g.visible=false}for(const o of [...R.prot,...R.doorway])o.visible=false},400)}}]},
+  // where the LostForms wait beside the Protector (as at the start of his cutscene): two on his left, one on his right
+  slots:[[18.4,3.0,19.5],[19.0,2.3,19.7],[15.6,2.4,19.5]],
+  // Unreal's audio trigger boxes: each plays once (centre x,z and half-sizes)
+  triggers:[['woah',17.12,-4.26,2.24,1.28],['lostform',30.53,5.64,4.6,4.6],['maybe',29.49,21.12,1.92,1.28],['threes',7.75,11.67,1.28,4.8],['hastobe',-1.03,28.39,1.92,1.28],['maramu',17.13,35.09,1.92,1.28]],
+  update(R,dt){const p=player.pos,t=performance.now()/1000;
+    // rain falls with the camera
+    if(R.rain){const a=R.rain.geometry.attributes.position.array,n=R.rainSp.length;R.rain.position.set(camera.position.x,camera.position.y-6,camera.position.z);
+      for(let i=0;i<n;i++){const k=i*6,dy=R.rainSp[i]*dt;a[k+1]-=dy;a[k+4]-=dy;if(a[k+1]<0){const y=12+Math.random()*2;a[k+1]=y;a[k+4]=y-.45}}R.rain.geometry.attributes.position.needsUpdate=true}
+    // lightning now and then
+    R.nextFlash-=dt;if(R.nextFlash<0){R.nextFlash=9+Math.random()*16;R.flash=.55;const close=Math.random()<.35;R.timers.push(setTimeout(()=>playBuf(close?'thunder1':Math.random()<.5?'thunder2':'thunder3',1),close?150:900+Math.random()*1500))} // Unreal's weather thunder: close cracks right away, distant rumbles a beat later
+    if(R.flash>0){R.flash=Math.max(0,R.flash-dt);const f=R.flash>.4?1.8:R.flash>.3?.4:R.flash>.18?1.2:R.flash*2;for(const m of R.lmMats)m.lightMapIntensity=R.baseLM*(1+f)}
+    // the LostForms bob where they wait; once taken they trail behind you
+    for(const G of R.ghosts){G.ph+=dt*2;if(G.gone)continue;
+      const look=Math.atan2(camera.position.x-G.g.position.x,camera.position.z-G.g.position.z);let want=look,turn=4;
+      if(G.slot){const [sx,sy,sz]=G.slot;if(!G.from){G.from=G.g.position.clone();G.wait=.9;G.dur=Math.max(4,Math.hypot(sx-G.from.x,sz-G.from.z)/2.6)}
+        const head=Math.atan2(sx-G.from.x,sz-G.from.z);
+        if(G.wait>0){G.wait-=dt;want=head;turn=5;G.g.position.y=G.from.y+Math.sin(G.ph)*.08}   // first it turns to look where it's going
+        else{G.flyT=Math.min(1,(G.flyT||0)+dt/G.dur);const w=G.flyT*G.flyT*(3-2*G.flyT);   // then drifts over to the Protector
+          G.g.position.set(G.from.x+(sx-G.from.x)*w,G.from.y+(sy-G.from.y)*w+Math.sin(w*Math.PI)*.8+Math.sin(G.ph)*.08,G.from.z+(sz-G.from.z)*w);
+          if(G.flyT<1)want=head;else turn=2}}
+      else G.g.position.y=G.home.y+Math.sin(G.ph)*.08;
+      G.yaw=G.yaw===undefined?look:lerpAng(G.yaw,want,Math.min(1,dt*turn));G.g.rotation.y=G.yaw}
+    if(state.mode!=='play')return;
+    for(const [k,x,z,ex,ez] of this.triggers)if(!R.said[k]&&Math.abs(p.x-x)<ex&&Math.abs(p.z-z)<ez){R.said[k]=true;R.vo(k)}
+    // Unreal's BP_CutTriggerLoveisFear: meet Super Maramu 2000, then on to the skies
+    if(R.open&&!R.lif&&Math.abs(p.x-17.06)<9.6&&Math.abs(p.z-53.95)<1.28){R.lif=true;state.mode='scripted';
+      playCut('l8/cutscene.mp4',()=>{state.mode='scripted';nextLevel()},{hold:true})}},   // the end of the level: no cut back to the ruins
+  scripted(R,dt){return [0,0,false]},
+  camera(){return 2.9},
+  // keep the camera out of the walls: pull in along the line from Sloucho if a wall is taller than the line there
+  camFix(R,tgt,c,dt){const dx=c.x-tgt.x,dy=c.y-tgt.y,dz=c.z-tgt.z;let k=1;const N=40,L=Math.hypot(dx,dy,dz)||1;
+    for(let i=1;i<=N;i++){const u=i/N,q=this.cellOf(R,tgt.x+dx*u,tgt.z+dz*u);const top=q<0?99:R.top[q]*.1-.5;if(top>tgt.y+dy*u-.12){k=Math.max(0,(i-1)/N-.15/L);break}}
+    k=Math.max(k,.3/L);
+    R.camK=R.camK===undefined?k:(k<R.camK?k:R.camK+(k-R.camK)*Math.min(1,dt*2.5));
+    c.set(tgt.x+dx*R.camK,tgt.y+dy*R.camK+Math.max(0,.9-R.camK*L)*.4,tgt.z+dz*R.camK)}
+};
+const LEVELS=[L1,L2,L3,L5,L4,L6,L7,L8]; // the studio comes between the warehouse and the server maze; Snowbell after the maze; the unfinished building after Snowbell
 
 // ============================================================================
 // level lifecycle: load, start, unload (frees GPU + memory), next
@@ -1332,15 +1474,7 @@ async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').c
 // after the last level: hold on black (no "complete" screen); Restart stays in the corner
 function finale(){unloadLevel();state.mode='end'}
 // the first part loads while the title screen shows; the tap starts it
-let START=location.hash==='#part7'?6:location.hash==='#part6'?5:location.hash==='#part5'?4:location.hash==='#part4'?3:location.hash==='#part3'?2:location.hash==='#part2'?1:0; // #part2-#part7 in the address start at that level (for testing)
-// TESTING ONLY - jump straight to a level from the title screen: keys 1-6 and 8 (level 7) on a computer, 7 = the mirror room; or tap the top-left corner three times on a phone (cycles through them)
-let JUMP=null; // testing only: 7 starts the server maze outside the mirror room
-function pickLevel(i){if(state.mode!=='title')return;const j=i===6?'mirror':null;if(i===6)i=4;else if(i===7)i=6;if((i===START&&j===JUMP)||i<0||i>=LEVELS.length)return;const same=i===START;START=i;JUMP=j;$('lvlTxt').textContent=j?'Level 5 · mirror room':i?'Level '+(i+1):'';if(!same)preloadFirst()}
-{const t=document.createElement('p');t.id='lvlTxt';t.className='load';$('start').firstElementChild.appendChild(t);
- const c=document.createElement('div');c.style.cssText='position:absolute;left:0;top:0;width:70px;height:70px;z-index:5';$('start').appendChild(c);
- let n=0,last=0;c.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const now=performance.now();n=now-last<600?n+1:1;last=now;if(n>=3){n=0;const cur=JUMP?6:START===6?7:START;pickLevel((cur+1)%8)}});
- c.addEventListener('click',e=>{e.stopPropagation();e.preventDefault()});
- addEventListener('keydown',e=>{if(/^Digit[1-9]$/.test(e.code))pickLevel(+e.code.slice(5)-1)});}
+let START=0,JUMP=null;
 let preload=null;
 function preloadFirst(){$('load').textContent='Loading…';preload=loadLevel(START).then(L=>{$('load').textContent='';return L}).catch(e=>{console.error(e);$('load').textContent='Could not load';throw e})}
 async function begin(){state.mode='loading';try{const L=await preload;$('start').classList.add('hide');startLevel(START,L)}catch(e){state.mode='title'}}
