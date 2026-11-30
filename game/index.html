@@ -35,7 +35,12 @@ html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-
 @media (orientation:portrait){#start{background-position:center;padding-bottom:max(13vh,calc(env(safe-area-inset-bottom) + 64px))}}
 @media (max-width:900px){#start{background-image:url(shared/home_m.jpg)}}
 #start p{font:600 15px Inter,sans-serif;margin-top:18px;color:#fff;opacity:.92;text-shadow:0 1px 4px rgba(0,0,0,.8)}
-#newGame{margin-top:14px;min-height:36px;padding:0 16px;border-radius:18px;border:1px solid rgba(255,255,255,.45);background:rgba(15,12,10,.45);backdrop-filter:blur(6px);color:#fff;font:500 13px Inter,sans-serif;cursor:pointer}
+#start>div{position:relative}
+#start .spin{position:absolute;left:50%;bottom:calc(100% + 14px);width:26px;height:26px;margin-left:-13px;opacity:0;transition:opacity .3s;pointer-events:none}#start.busy .spin{opacity:.9}#start .spin svg{width:100%;height:100%;animation:spin 1.1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#start.busy .load,#start .load:empty{display:none}#start.resume>div>p:not(.load){display:none}#start.resume{cursor:default}
+#titlePills{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(calc(92vw - 40px),520px);margin-top:18px}
+#titlePills button{width:100%;padding:10px 12px;border-radius:999px;font:600 14px system-ui,-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;cursor:pointer;border:1px solid rgba(0,0,0,.15);background:#f0f0f0;color:#000}
+#titlePills .go{background:#000;color:#fff;border-color:rgba(255,255,255,.22)}#titlePills .go:hover{background:#222}#titlePills .new:hover{background:#fff}
 #start .load{font-weight:500;font-size:13px;opacity:.6;margin-top:6px}
 #rst{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(15,12,10,.5);backdrop-filter:blur(6px);color:#fff;font:600 14px Inter,sans-serif;z-index:4}
 #rst:focus-visible,#loading{position:fixed;inset:0;background:#000;display:none;z-index:8}
@@ -69,7 +74,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796073651";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796076772";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -432,7 +437,7 @@ function ouchCSS(){if(document.getElementById('ouch-css'))return;const st=docume
   .ow .pill-desc{font-size:12px;line-height:1.3;color:var(--muted);margin-bottom:14px}
   .ow .x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#000;flex:none}.ow .x svg{width:14px;height:14px}
   .ow .x:hover{border-color:rgba(0,0,0,.3)}
-  #songsBtn{position:fixed;left:50%;transform:translateX(-50%);top:max(20px,env(safe-area-inset-top));width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#000;display:flex;align-items:center;justify-content:center;padding:0;z-index:4;cursor:pointer;transition:border-color .2s,background .2s}#songsBtn.open{z-index:75}#songsBtn:hover{border-color:rgba(0,0,0,.3);background:#fff}#songsBtn svg{width:14px;height:14px}
+  #songsBtn{position:fixed;left:calc(50% - 15px);top:max(20px,env(safe-area-inset-top));width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#000;display:flex;align-items:center;justify-content:center;padding:0;z-index:4;cursor:pointer;transition:border-color .2s,background .2s}#songsBtn.open{z-index:75}#songsBtn:hover{border-color:rgba(0,0,0,.3);background:#fff}#songsBtn svg{width:14px;height:14px}
   #songsMenu{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-start;justify-content:center;padding-top:calc(max(12px,env(safe-area-inset-top)) + 54px);background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:owIn .25s ease;touch-action:pan-y}
   #songsMenu .panel{width:min(94vw,520px);max-height:calc(100vh - 2*max(12px,env(safe-area-inset-top)) - 54px);max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - max(24px,env(safe-area-inset-bottom) + 16px));display:flex;flex-direction:column;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.10);overflow:hidden}
   #songsMenu .hd{text-align:center;padding:18px 16px 16px}
@@ -557,8 +562,9 @@ function siteNav(){
   #acct .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:30px}
   #acct .x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#000;flex:none}#acct .x svg{width:14px;height:14px}
   #acct .pg{padding:4px 16px 16px;font-size:14px;color:rgba(0,0,0,.55);line-height:1.4}
-  #acct .tray{width:155px;background:rgba(255,255,255,.97);border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:10px 0;box-shadow:0 4px 24px rgba(0,0,0,.10)}
-  #acct .tray button{position:relative;display:block;width:100%;text-align:left;padding:6px 15px;background:none;border:0;color:#000;font:14px inherit;cursor:pointer}#acct .tray button::before{content:"";position:absolute;inset:1px 8px;border-radius:8px;background:rgba(0,0,0,.06);opacity:0;transition:opacity .15s}#acct .tray button:hover::before{opacity:1}
+  #acct .items{padding:4px 8px 10px}
+  #acct .items button{position:relative;display:block;width:100%;text-align:left;padding:9px 8px;background:none;border:0;border-top:1px solid rgba(0,0,0,.08);color:#000;font:14px inherit;cursor:pointer;z-index:0}#acct .items button:first-child{border-top:0}
+  #acct .items button::before{content:"";position:absolute;inset:2px 0;border-radius:8px;background:rgba(0,0,0,.05);opacity:0;transition:opacity .15s;z-index:-1}#acct .items button:hover::before{opacity:1}
   #acct .pg b{color:#000;font-weight:500;word-break:break-word}#acct .pg p{margin-bottom:12px}#acct .pg p:last-child{margin-bottom:0}
   #acct .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid rgba(0,0,0,.08)}#acct .row:first-of-type{border-top:0}#acct .row span:last-child{color:#000;text-align:right}
   #acct input{width:100%;padding:10px 14px;border-radius:999px;border:1px solid rgba(0,0,0,.2);background:#f5f5f5;color:#000;font:14px inherit;outline:none;margin-bottom:10px;user-select:text;-webkit-user-select:text}#acct input:focus{border-color:#000;background:#fff}
@@ -587,8 +593,10 @@ function openAccount(){if(document.getElementById('acct'))return;uiSound('open')
   root.addEventListener('pointerdown',e=>{if(e.target===root){uiSound('close');close()}});
   ['pointerdown','touchstart','mousedown','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   // the menu: the site's tray, in the middle of the white screen
-  const menu=()=>{root.innerHTML='<div class="tray"><button data-c="account">Account</button><button data-c="controls">Controls</button><button data-c="restart">Restart</button></div>';
-    root.querySelectorAll('.tray button').forEach(b=>b.onclick=()=>{uiSound('open');card(b.dataset.c)})};
+  const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const menu=()=>{root.innerHTML=`<div class="card"><div class="hd"><div class="t1">Menu</div><button class="x" aria-label="Close">${X}</button></div><div class="items"><button data-c="account">Account</button><button data-c="controls">Controls</button><button data-c="restart">Restart</button></div></div>`;
+    root.querySelector('.x').onclick=()=>{uiSound('close');close()};
+    root.querySelectorAll('.items button').forEach(b=>b.onclick=()=>{uiSound('open');card(b.dataset.c)})};
   // a card: X goes back to the menu
   const card=c=>{const T={account:'Account',controls:'Controls',restart:'Restart'}[c];
     root.innerHTML=`<div class="card"><div class="hd"><div class="t1">${T}</div><button class="x" aria-label="Back to menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pg"></div></div>`;
@@ -615,11 +623,15 @@ function progLocal(){try{const t=JSON.parse(localStorage.getItem('sb-srdwkfjtero
 function progSave(i){try{if(!localStorage.getItem('sb-srdwkfjterotzjwzoauj-auth-token'))return}catch(e){return}
   supa().then(c=>c.auth.updateUser({data:{[PROG_KEY]:{level:i,songs:[...COLL._m],at:new Date().toISOString()}}})).then(r=>{if(r&&r.error)console.warn('[progress]',r.error.message)}).catch(()=>{})}
 let RESUME=null;
-function progTitle(){const p=$('start').querySelector('p');let nb=document.getElementById('newGame');
-  if(RESUME&&RESUME.level>0){p.textContent='Tap to continue';
-    if(!nb){nb=document.createElement('button');nb.id='newGame';nb.type='button';nb.textContent='New game';$('start').firstElementChild.appendChild(nb);
-      nb.addEventListener('click',e=>{e.stopPropagation();RESUME=null;START=0;COLL._m=[];progTitle();preloadFirst()})}}
-  else{p.textContent='Tap to start';if(nb)nb.remove()}}
+function titleGo(){holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume();begin()}
+function progTitle(){const st=$('start'),box=st.firstElementChild;let row=document.getElementById('titlePills');
+  if(!box.querySelector('.spin')){const sp=document.createElement('div');sp.className='spin';sp.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.1 4.6"/></svg>';box.prepend(sp)}
+  const on=!!(RESUME&&RESUME.level>0);st.classList.toggle('resume',on);
+  if(on&&!row){row=document.createElement('div');row.id='titlePills';row.innerHTML='<button type="button" class="go">Continue</button><button type="button" class="new">New Game</button>';box.querySelector('p').after(row);
+    row.addEventListener('click',e=>e.stopPropagation());
+    row.querySelector('.go').onclick=()=>{if(state.mode==='title')titleGo()};
+    row.querySelector('.new').onclick=()=>{if(state.mode!=='title')return;RESUME=null;START=0;COLL._m=[];progTitle();preloadFirst();titleGo()}}
+  if(!on&&row)row.remove()}
 function progInit(){const p=progLocal();if(p&&p.level>0&&p.level<LEVELS.length){RESUME=p;START=p.level;COLL._m=[...(p.songs||[])]}progTitle();
   // check the account itself (progress may have moved on from another device, or the player may have signed out elsewhere)
   supa().then(c=>c.auth.getUser()).then(({data})=>{if(state.mode!=='title')return;const q=data&&data.user?(data.user.user_metadata||{})[PROG_KEY]:null;
@@ -632,7 +644,7 @@ function songWin(root,song,close){COLL.add(song);
   setTimeout(()=>uiSound('collect'),450);const popAt=performance.now()+450+1180;const ft=root.querySelector('.ft');if(ft)ft.style.opacity=0;
   setTimeout(()=>{if(!root.isConnected)return;const c=root.querySelector('.card'),r=c.getBoundingClientRect();
     [...c.children].forEach(k=>k.animate([{opacity:getComputedStyle(k).opacity},{opacity:0}],{duration:200,fill:'forwards'}));
-    c.animate([{height:r.height+'px',width:r.width+'px'},{height:'58px',width:Math.min(innerWidth*.94,520)+'px'}],{duration:460,delay:140,easing:'cubic-bezier(.7,0,.3,1)',fill:'forwards'}).finished.then(()=>{openSongs({reveal:song,grow:true,popAt});close()})},220)}
+    c.animate([{height:r.height+'px',width:r.width+'px'},{height:'58px',width:Math.min(innerWidth*.94,520)+'px'}],{duration:460,delay:140,easing:'cubic-bezier(.7,0,.3,1)',fill:'forwards'}).finished.then(()=>{openSongs({reveal:song,grow:true,popAt});close();setTimeout(songNudge,Math.max(0,popAt-performance.now()))})},220)}
 // a Sims-style floating marker over something you can use: Co's black spiral, stacked cut-outs give it thickness
 function plumbob(scene,x,y,z){const g=new THREE.Group(),tx=new THREE.TextureLoader().load(V('l3/spiral.png'));tx.colorSpace=THREE.SRGBColorSpace;
   const S=.7,geo=new THREE.PlaneGeometry(S*509/512,S),N=10,D=.04;
@@ -1755,7 +1767,7 @@ function finale(){unloadLevel();state.mode='end'}
 // the first part loads while the title screen shows; the tap starts it
 let START=0,JUMP=null;
 let preload=null;
-function preloadFirst(){$('load').textContent='Loading…';preload=loadLevel(START).then(L=>{$('load').textContent='';return L}).catch(e=>{console.error(e);$('load').textContent='Could not load';throw e})}
+function preloadFirst(){$('load').textContent='Loading…';$('start').classList.add('busy');const me=preload=loadLevel(START).then(L=>{if(preload===me){$('load').textContent='';$('start').classList.remove('busy')}return L}).catch(e=>{console.error(e);if(preload===me){$('load').textContent='Could not load';$('start').classList.remove('busy')}throw e});}
 async function begin(){state.mode='loading';try{const L=await preload;$('start').classList.add('hide');startLevel(START,L)}catch(e){state.mode='title'}}
 
 // ============================================================================
@@ -1791,7 +1803,7 @@ $('rst').addEventListener('click',restart);
 let keepAlive=null;
 function holdPlayback(){try{if(navigator.audioSession){navigator.audioSession.type='playback';return}}catch(e){}
   if(!keepAlive){keepAlive=new Audio(V('shared/silence.mp3'));keepAlive.loop=true;keepAlive.setAttribute('playsinline','')}keepAlive.play().catch(()=>{})}
-$('start').addEventListener('click',()=>{if(state.mode!=='title'||$('load').textContent)return;holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume();
+$('start').addEventListener('click',()=>{if(state.mode!=='title'||$('load').textContent||$('start').classList.contains('resume'))return;holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume();
   begin()});
 
 // ============================================================================
