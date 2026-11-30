@@ -67,7 +67,7 @@ html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796014778";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796054205";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -111,18 +111,30 @@ const AU={ctx:null,world:null,bufs:{},amb:null};
 function initAudio(){if(AU.ctx)return;try{const c=AU.ctx=new (window.AudioContext||window.webkitAudioContext)();AU.world=c.createGain();AU.world.connect(c.destination);
   AU.ambGain=c.createGain();AU.ambGain.gain.value=0;AU.ambGain.connect(AU.world)}catch(e){}}
 const VO_GAIN=Number(Q.get('vo'))||.75; // all in-game voice lines (Vincent and Sloucho)
-const loadBuf=(k,f)=>{const c=AU.ctx;if(!c)return Promise.resolve();return fetch(f).then(r=>r.arrayBuffer()).then(a=>c.decodeAudioData(a)).then(b=>{AU.bufs[k]=b}).catch(()=>{})};
+// mixing: per-file level offsets in dB, set from the mixer (index.mix.html, never deployed); everywhere else MIX.db is empty and every gain is 1
+const MIX={db:{},live:{},on:false,kinds:{}};const mixKey=f=>String(f||'').split('?')[0].replace(/^\.\//,'');
+const mixG=f=>{const d=MIX.db[mixKey(f)];return d?Math.pow(10,d/20):1};
+const mixReg=(f,g,base,s)=>{if(!MIX.on)return;f=mixKey(f);const L=MIX.live[f]||(MIX.live[f]=new Set()),e={g,base};L.add(e);if(s)s.addEventListener('ended',()=>L.delete(e))};
+AU.src={};
+if(Q.has('mix')){MIX.on=true;try{MIX.db=JSON.parse(localStorage.getItem('ouch_mix_db')||'{}')}catch(e){}}
+const loadBuf=(k,f)=>{const c=AU.ctx;if(!c)return Promise.resolve();AU.src[k]=mixKey(f);return fetch(f).then(r=>r.arrayBuffer()).then(a=>c.decodeAudioData(a)).then(b=>{AU.bufs[k]=b}).catch(()=>{})};
 // if the phone has paused audio, wake it and play the sound only if it comes back straight away (nothing piles up and plays all at once later)
 function playBuf(k,gain=1){const c=AU.ctx,b=AU.bufs[k];if(!c||!b)return;
   if(c.state!=='running'){const t=performance.now();c.resume().then(()=>{if(performance.now()-t<600)playBuf(k,gain)}).catch(()=>{});return}
-  const s=c.createBufferSource();s.buffer=b;s.playbackRate.value=1;const g=c.createGain();g.gain.value=gain;s.connect(g).connect(AU.world);s.start();return s}
+  const s=c.createBufferSource();s.buffer=b;s.playbackRate.value=1;const g=c.createGain();g.gain.value=gain*mixG(AU.src[k]);mixReg(AU.src[k],g,gain,s);s.connect(g).connect(AU.world);s.start();return s}
 // ambience: Web Audio buffer loop (sample-accurate, no gap at the loop point)
-const wakeAudio=()=>{const c=AU.ctx;if(c&&c.state!=='running')c.resume().catch(()=>{});if(typeof keepAlive!=='undefined'&&keepAlive&&keepAlive.paused)keepAlive.play().catch(()=>{})};
-['pointerdown','touchstart','keydown'].forEach(t=>addEventListener(t,wakeAudio,{capture:true,passive:true}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeAudio()});
+let audioAway=false;
+const wakeAudio=()=>{const c=AU.ctx;if(!c)return;
+  if(audioAway&&c.state!=='closed'){audioAway=false;c.suspend().catch(()=>{}).then(()=>c.resume()).then(()=>{if(amb.want&&AU.amb){try{AU.amb.stop()}catch(e){}AU.amb.disconnect();AU.amb=null;amb.play()}}).catch(()=>{})}
+  else if(c.state!=='running')c.resume().catch(()=>{});
+  if(typeof keepAlive!=='undefined'&&keepAlive&&keepAlive.paused)keepAlive.play().catch(()=>{});
+  if(state.mode==='cut'&&vid.paused&&vid.src)vid.play().catch(()=>{})};
+['pointerdown','pointerup','touchstart','touchend','click','keydown'].forEach(t=>addEventListener(t,wakeAudio,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)audioAway=true;else wakeAudio()});
+addEventListener('pagehide',()=>{audioAway=true});addEventListener('pageshow',wakeAudio);addEventListener('focus',wakeAudio);
 const amb={want:false,volume:.55,
   play(){this.want=true;const c=AU.ctx;if(!c)return;if(c.state!=='running')c.resume().catch(()=>{});if(AU.bufs.amb&&!AU.amb){const s=AU.amb=c.createBufferSource();s.buffer=AU.bufs.amb;s.loop=true;s.connect(AU.ambGain);s.start()}
-    AU.ambGain.gain.cancelScheduledValues(c.currentTime);AU.ambGain.gain.setTargetAtTime(this.volume,c.currentTime,.4)},
+    AU.ambGain.gain.cancelScheduledValues(c.currentTime);AU.ambGain.gain.setTargetAtTime(this.volume*mixG(AU.src.amb),c.currentTime,.4)},
   pause(){this.want=false;const c=AU.ctx;if(!c)return;AU.ambGain.gain.cancelScheduledValues(c.currentTime);AU.ambGain.gain.setTargetAtTime(0,c.currentTime,.15)},
   stop(){if(AU.amb){try{AU.amb.stop()}catch(e){}AU.amb.disconnect();AU.amb=null}}};
 
@@ -132,10 +144,17 @@ function say(text,secs=3.2){subs.textContent=text;subT=secs}
 const vid=$('vid'),cut=$('cut'),fade=$('fade');
 const state={mode:'title',level:-1};
 let wall=null; // the level's looping video wall, if it has one
+// a song's cutscene has ended: the collect chime, and the Songs button gives a shake so you know where it went
+function songGot(){uiSound('collect');const b=document.getElementById('songsBtn');if(!b)return;b.animate([{transform:'rotate(0)'},{transform:'rotate(-14deg)'},{transform:'rotate(12deg)'},{transform:'rotate(-9deg)'},{transform:'rotate(6deg)'},{transform:'rotate(-3deg)'},{transform:'rotate(0)'}],{duration:700,delay:250,easing:'ease-out'})}
+// a short note on screen (white pill under the top buttons)
+function toast(text,secs=4.5){const t=document.createElement('div');t.className='toast';t.textContent=text;document.body.appendChild(t);
+  t.animate([{opacity:0,transform:'translate(-50%,-6px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:350,easing:'ease-out',fill:'forwards'});
+  setTimeout(()=>t.animate([{opacity:1},{opacity:0}],{duration:450,fill:'forwards'}).finished.then(()=>t.remove()),secs*1000)}
 function playCut(src,onEnd,{skippable=true,hold=false}={}){ // hold: stay on black when it ends (the end of a level)
-if(typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src])COLL.add(SONG_CUTS[src]);state.mode='cut';cut.style.display='block';$('subs').textContent='';$('skip').style.display=skippable?'':'none';vid.src=V(src);vid.currentTime=0;amb.pause();if(wall)wall.pause();
+if(typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src])COLL.add(SONG_CUTS[src]);state.mode='cut';cut.style.display='block';$('subs').textContent='';$('skip').style.display=skippable?'':'none';vid.src=V(src);vid.currentTime=0;MIX.cut=src;if(MIX.vidGain)MIX.vidGain.gain.value=mixG(src);else vid.volume=Math.min(1,mixG(src));amb.pause();if(wall)wall.pause();
   const done=()=>{vid.onended=null;$('skip').onclick=null;vid.pause();
-    [0,250,800,1600].forEach(ms=>setTimeout(wakeAudio,ms));fade.style.transition='none';fade.style.opacity=1;if(hold){vid.ontimeupdate=null;$('skip').style.display='none';onEnd();return}   // the end of a level: the video's black last frame stays up, nothing of the game shows again
+    [0,250,800,1600].forEach(ms=>setTimeout(wakeAudio,ms));fade.style.transition='none';fade.style.opacity=1;const song=typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src];if(song)songGot();
+    if(hold){vid.ontimeupdate=null;$('skip').style.display='none';onEnd();return}   // the end of a level: the video's black last frame stays up, nothing of the game shows again
     cut.style.display='none';onEnd();requestAnimationFrame(()=>{fade.style.transition='opacity .9s';fade.style.opacity=0});amb.play();if(wall)wall.play().catch(()=>{})};
   vid.ontimeupdate=hold?()=>{if(vid.duration&&vid.currentTime>vid.duration-.4){fade.style.transition='none';fade.style.opacity=1}}:null;
   vid.onended=done;$('skip').onclick=skippable?done:null;vid.play().catch(()=>{})}
@@ -396,7 +415,7 @@ function ouchCSS(){if(document.getElementById('ouch-css'))return;const st=docume
   .ow .x:hover{border-color:rgba(0,0,0,.3)}
   #songsBtn{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#000;display:flex;align-items:center;justify-content:center;padding:0;z-index:4;cursor:pointer;transition:border-color .2s,background .2s}#songsBtn.open{z-index:75}#songsBtn:hover{border-color:rgba(0,0,0,.3);background:#fff}#songsBtn svg{width:18px;height:18px}
   #songsMenu{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-start;justify-content:center;padding-top:calc(max(12px,env(safe-area-inset-top)) + 54px);background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:owIn .25s ease;touch-action:pan-y}
-  #songsMenu .panel{width:min(94vw,520px);max-height:calc(100vh - 2*max(12px,env(safe-area-inset-top)) - 54px);display:flex;flex-direction:column;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.10);overflow:hidden}
+  #songsMenu .panel{width:min(94vw,520px);max-height:calc(100vh - 2*max(12px,env(safe-area-inset-top)) - 54px);max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - max(24px,env(safe-area-inset-bottom) + 16px));display:flex;flex-direction:column;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.10);overflow:hidden}
   #songsMenu .hd{text-align:center;padding:18px 16px 16px}
   #songsMenu .a{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:1}#songsMenu .b{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:1;color:rgba(0,0,0,.45)}
   #songsMenu .c{font-size:13px;color:rgba(0,0,0,.45);margin-top:8px}
@@ -410,6 +429,7 @@ function ouchCSS(){if(document.getElementById('ouch-css'))return;const st=docume
 #songsMenu .np-time{font-size:11px;color:rgba(0,0,0,.45);white-space:nowrap;text-align:right;min-width:72px}
 @media (max-width:600px){#songsMenu .np{grid-template-columns:40px 1fr auto}#songsMenu .np-info{display:none}#songsMenu .np-time{min-width:60px;font-size:10px}}
 #songsMenu .pill-sub a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+  .toast{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 64px);transform:translate(-50%,0);z-index:60;background:#fff;color:#111;font:500 15px/1.2 PPMori,system-ui,sans-serif;padding:12px 20px;border-radius:999px;box-shadow:0 4px 24px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;opacity:0}
   @keyframes owIn{from{opacity:0}to{opacity:1}}
   .ow .track-pill.rv{border-color:rgba(0,0,0,.35)}.ow .track-pill{transition:border-color .5s ease}
   .ow .circ-btn.pop{animation:owPop .75s cubic-bezier(.45,0,.25,1);color:#000;border-color:rgba(0,0,0,.35)}
@@ -450,7 +470,7 @@ function songPill(t,locked){const d=document.createElement('div');
     <button class="circ-btn info-btn" aria-label="More"><span class="info-icon">i</span></button></div>
     <div class="pill-expanded"><div class="pill-expanded-inner"><div class="pill-stats"><div class="pill-stat"><span class="stat-label">BPM</span><span class="stat-value">${t.bpm}</span></div><div class="pill-stat"><span class="stat-label">Duration</span><span class="stat-value">${t.duration}</span></div></div><p class="pill-desc">${t.desc}</p></div></div>`;
   const play=()=>{if(owCur===d){if(owAudio.paused){owAudio.play().catch(()=>{});d.classList.add('playing')}else{owAudio.pause();d.classList.remove('playing')}return}
-    if(owCur)owCur.classList.remove('playing');owCur=d;owT=t;owAudio.src=t.src;owAudio.play().catch(()=>{});d.classList.add('playing')};
+    if(owCur)owCur.classList.remove('playing');owCur=d;owT=t;owAudio.src=t.src;owAudio.volume=Math.min(1,mixG('songs'));owAudio.play().catch(()=>{});d.classList.add('playing')};
   d.querySelector('.pill-row').onclick=e=>{if(e.target.closest('a'))return;play()};
   d.querySelector('.play-btn').onclick=e=>{e.stopPropagation();play()};
   d.querySelector('.info-btn').onclick=e=>{e.stopPropagation();const p=d.querySelector('.pill-expanded'),open=!p.classList.contains('open');
@@ -458,7 +478,7 @@ function songPill(t,locked){const d=document.createElement('div');
     p.classList.toggle('open',open);p.style.maxHeight=open?p.scrollHeight+'px':'0px';e.currentTarget.classList.toggle('active',open)};
   return d}
 // the Songs menu's open/close sounds: kept outside the level sound bank so they work everywhere
-const UIS={};function uiSound(k){const c=AU.ctx;if(!c)return;const go=b=>{const s=c.createBufferSource(),g=c.createGain();g.gain.value=.9;s.buffer=b;s.connect(g).connect(AU.world||c.destination);s.start()};
+const UIS={};function uiSound(k){const c=AU.ctx;if(!c)return;const go=b=>{const s=c.createBufferSource(),g=c.createGain();g.gain.value=.9*mixG('shared/sfx_'+k+'.mp3');mixReg('shared/sfx_'+k+'.mp3',g,.9,s);s.buffer=b;s.connect(g).connect(AU.world||c.destination);s.start()};
   if(UIS[k]instanceof AudioBuffer)return go(UIS[k]);uiPre();UIS[k].then&&UIS[k].then(b=>b&&go(b))}
 function uiPre(){const c=AU.ctx;if(!c)return;for(const k of ['open','close','collect'])if(!UIS[k])UIS[k]=fetch(`shared/sfx_${k}.mp3`).then(r=>r.arrayBuffer()).then(a=>c.decodeAudioData(a)).then(b=>{UIS[k]=b;return b}).catch(()=>{UIS[k]=null})}
 function stopSongs(){owAudio.pause();if(owCur)owCur.classList.remove('playing');owCur=null;owT=null}
@@ -723,7 +743,7 @@ const L5={tokens:[[.4,1.6,14.45]], // placeholder: in the storage room, over the
     R.mixRaw={};await Promise.all(['0k','1k','2k','0w','0d','0f','0c','1w','1d','1f','1c','2w','2d','2f','2c','3w','3d','3f','3c','3k'].map(k=>fetch(d+'mix_'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>{R.mixRaw[k]=a})))},
   // the mix plays from the control-room monitors and never stops: a change swaps to the new version at the same point in the loop
   playMix(R,k){const c=AU.ctx;if(!c||!R.mixRaw[k])return;const tok=R.mixTok=(R.mixTok||0)+1;
-    if(!R.mixBus){R.mixBus=c.createGain();R.mixBus.gain.value=MIXG;R.mixBus.connect(AU.world)}
+    if(!R.mixBus){R.mixBus=c.createGain();R.mixBus.gain.value=MIXG*mixG('l5/mix_*.mp3');mixReg('l5/mix_*.mp3',R.mixBus,MIXG);R.mixBus.connect(AU.world)}
     c.decodeAudioData(R.mixRaw[k].slice(0)).then(b=>{if(tok!==R.mixTok||!R.mixBus)return;const LOOP=Math.min(b.duration,36.936);
       const at=R.mixT0===undefined?0:((c.currentTime-R.mixT0)%LOOP+LOOP)%LOOP;if(R.mixT0===undefined)R.mixT0=c.currentTime;
       this.stopMix(R,.03);const s=c.createBufferSource();s.buffer=b;s.loop=true;s.loopEnd=LOOP;const g=c.createGain();g.gain.setValueAtTime(0,c.currentTime);g.gain.setTargetAtTime(1,c.currentTime,.03);s.connect(g).connect(R.mixBus);s.start(c.currentTime,at);R.mixSrc=[s,g]}).catch(()=>{})},
@@ -983,7 +1003,7 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
   // sounds that come from a place: louder as you get closer (portal hum, treadmill, the Lady's radio, the Lady and the guards talking)
   posSound(R,k,x,y,z,{gain=1,loop=false,max=12}={}){const c=AU.ctx,b=AU.bufs[k];if(!c||!b)return null;
     if(!R.bus){R.bus=c.createGain();R.bus.connect(AU.world)}
-    const s=c.createBufferSource();s.buffer=b;s.loop=loop;const g=c.createGain();g.gain.value=gain;const p=c.createPanner();p.panningModel='equalpower';p.distanceModel='linear';p.refDistance=1;p.maxDistance=max;p.rolloffFactor=1;
+    const s=c.createBufferSource();s.buffer=b;s.loop=loop;const g=c.createGain();g.gain.value=gain*mixG(AU.src[k]);mixReg(AU.src[k],g,gain,s);const p=c.createPanner();p.panningModel='equalpower';p.distanceModel='linear';p.refDistance=1;p.maxDistance=max;p.rolloffFactor=1;
     if(p.positionX){p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z}else p.setPosition(x,y,z);
     s.connect(g).connect(p).connect(R.bus);if(c.state==='running')s.start();else c.resume().then(()=>s.start()).catch(()=>{});(R.srcs||(R.srcs=[])).push(s);return s},
   startLoops(R){if(R.loopsOn)return;R.loopsOn=true;const y=FY4+1;
@@ -1081,7 +1101,7 @@ const L6={tokens:[[.27,1.7,41.5]], // placeholder: halfway down the corridor
   spawn:{x:.28,y:0,z:51.46,face:Math.PI,yaw:0}, // Unreal's PlayerStart2, the sideways corridor, facing the hall
   hall:{x:.18,y:0,z:27.2,face:Math.PI,yaw:0},     // PlayerStart7, just inside the hall door
   entryCentred:true,
-  render:{tone:THREE.ACESFilmicToneMapping,exp:.55,env:.25,bg:0x020302},
+  render:{tone:THREE.ACESFilmicToneMapping,exp:.7,env:.25,bg:0x020302},
   ambVol:1.0,world:.25, // warehouse ambience at the warehouse's loudness; same world level as the other levels
   steps:{carpet:[1,2,3,4,5]},stepDir:'l1/steps/',stepGain:{carpet:.13}, // carpet floor: the office's carpet steps at the office's level
   intro:null, // the corridor is a passage from the maze, not a new level: Snowbell's intro plays at the hall door instead
@@ -1097,7 +1117,7 @@ const L6={tokens:[[.27,1.7,41.5]], // placeholder: halfway down the corridor
     const basic=(m,L,I,far)=>/Glass/i.test(m.name)?new THREE.MeshBasicMaterial({color:0x223022,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide,name:m.name})
       :/CubeCollission|PrototypeGrid/.test(m.name)||/^Material(\.\d+)?$/.test(m.name)?HIDE
       :(!m.map&&m.emissive&&m.emissive.r+m.emissive.g+m.emissive.b>1.5)?new THREE.MeshBasicMaterial({color:m.emissive.clone(),side:m.side,name:m.name}) // the light panels: they are the light
-      :new THREE.MeshBasicMaterial({map:m.map&&!magenta(m.color)?m.map:null,color:magenta(m.color)?new THREE.Color(.35,.33,.31):far?m.color.clone().multiplyScalar(FAR):m.color,lightMap:far?null:L,lightMapIntensity:I,alphaTest:m.alphaTest||(m.transparent?.5:0),side:m.side,name:m.name,...(/Carpet|Capet|Decal|Sticker|Paper|Poster/i.test(m.name)?{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}:{})});
+      :new THREE.MeshBasicMaterial({map:m.map&&!magenta(m.color)?m.map:null,color:magenta(m.color)?new THREE.Color(.35,.33,.31):far?m.color.clone().multiplyScalar(FAR):m.color,lightMap:far?null:L,lightMapIntensity:I,alphaTest:m.alphaTest||(m.transparent?.5:0),side:m.side,name:m.name,...(/Carpet|Capet|Decal|Sticker|Paper|Poster/i.test(m.name)?{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8}:/MM_tile_03/.test(m.name)?{polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:8}:{})});
     const glow=m=>m.emissiveMap&&m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>.05&&!magenta(m.emissive)?new THREE.MeshBasicMaterial({map:m.emissiveMap,color:m.emissive.clone().multiplyScalar(EMI),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,name:m.name+'_glow'}):null;
     // grade: more saturation and contrast than the flat bake (Unreal's look is greener and punchier)
     const SAT=Number(Q.get('sat'))||1.45,CON=Number(Q.get('con'))||1.18;
@@ -1105,7 +1125,9 @@ const L6={tokens:[[.27,1.7,41.5]], // placeholder: halfway down the corridor
 #include <tonemapping_fragment>`)};m.customProgramCacheKey=()=>'l6grade';return m};
     const dress=(root,L,I)=>{const add=[];root.traverse(o=>{if(!o.isMesh)return;const far=o.name==='FAR'||(o.parent&&o.parent.name==='FAR');const src=[].concat(o.material);o.material=Array.isArray(o.material)?src.map(m=>grade(basic(m,L,I,far))):grade(basic(src[0],L,I,far));
       const g=src.map(glow);if(g.some(Boolean)){const e=new THREE.Mesh(o.geometry,Array.isArray(o.material)?g.map(x=>x||HIDE):g[0]);e.renderOrder=2;add.push([o,e])}});for(const [o,e] of add)o.add(e)};
-    if(MOBILE){const seen=new Set();for(const g of [stat,corr,d1,d2,d3,d4])g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const t of [m.map,m.emissiveMap]){if(!t||seen.has(t)||!t.image||!t.image.width||t.image.width<=64)continue;seen.add(t);
+    {let door=null;corr.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.name==='MI_DoorParts'&&m.map)door=m.map});
+      if(door){door.userData.keep=true;stat.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.name==='MI_DoorParts')m.map=door})}}
+    if(MOBILE){const seen=new Set();for(const g of [stat,corr,d1,d2,d3,d4])g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const t of [m.map,m.emissiveMap]){if(!t||seen.has(t)||t.userData.keep||!t.image||!t.image.width||t.image.width<=64)continue;seen.add(t);
       const c=document.createElement('canvas');c.width=t.image.width>>1;c.height=t.image.height>>1;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);if(t.image.close)t.image.close();t.image=c;t.needsUpdate=true}})}
     // drums 2-4 left out the textures drum 1 already has (same materials): take them from there by name
     const maps=new Map();for(const g of [d1,d2,d3,d4])g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(m.map&&!maps.has(m.name))maps.set(m.name,m.map);else if(!m.map&&m.userData.shareTex&&maps.has(m.name))m.map=maps.get(m.name)}});
@@ -1189,9 +1211,10 @@ const L6={tokens:[[.27,1.7,41.5]], // placeholder: halfway down the corridor
     const onFloor=(x,z)=>{for(const [ox,oz] of [[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]]){const q=this.cellOf(R,x+ox,z+oz);if(q>=0&&W[q])return true}return false};
     if(first>=0&&(tall||run*L/N>.45||!onFloor(c.x,c.z)))k=Math.max(0,(first-1)/N-.2/L);
     k=Math.max(k,.3/L);
+    if(tgt.z<-30.6){const F=Math.min(1,2.2/L);R.camK=F;c.set(tgt.x+dx*F,Math.min(1.7,tgt.y+dy*F),tgt.z+dz*F);return}   // the upside-down office: a fixed distance, so the flip never pushes in on Sloucho
     R.camK=R.camK===undefined?k:(k<R.camK?k:R.camK+(k-R.camK)*Math.min(1,dt*2.5));
     const lift=Math.max(0,.9-R.camK*L)*.45;
-    c.set(tgt.x+dx*R.camK,Math.min(tgt.z<-31?1.7:2.6,tgt.y+dy*R.camK+lift),tgt.z+dz*R.camK)},  // the office: under its hanging furniture
+    c.set(tgt.x+dx*R.camK,Math.min(2.6,tgt.y+dy*R.camK+lift),tgt.z+dz*R.camK)},
   // after the normal camera: blend to the aerial view in a booth, and roll it over in the upside-down office
   camPost(R,cam){if(R.aer>.001&&R.aerCam){const a=R.aerCam.pos,k=R.aer*R.aer*(3-2*R.aer);const P=_v6.set(a[0],a[1],a[2]);const Lk=_w6.set(a[0],a[1]-Math.sin(Math.PI/6)*20,a[2]-Math.cos(Math.PI/6)*20);
       const cl=_u6.copy(cam.position).add(_x6.set(0,0,-1).applyQuaternion(cam.quaternion).multiplyScalar(5));cam.position.lerp(P,k);cam.lookAt(cl.lerp(Lk,k))}
@@ -1349,7 +1372,7 @@ const L8={
     // the LostForms: Co's LostForm_v1
     let lfMesh=null;lfm.scene.traverse(o=>{if(o.isMesh&&!lfMesh)lfMesh=o});lfMesh.updateWorldMatrix(true,false);
     const lfGeo=lfMesh.geometry.clone().applyMatrix4(lfMesh.matrixWorld).rotateY(-Math.PI/2).scale(.7,.7,.7).translate(0,.1,0);   // its face looks down +x in Unreal; turn it to +z
-    const lm0=lfMesh.material;const gm=new THREE.MeshStandardMaterial({map:lm0.map,normalMap:lm0.normalMap||null,color:new THREE.Color(.8,.8,.95),roughness:.45,metalness:0,emissive:0xffffff,emissiveMap:lm0.emissiveMap,emissiveIntensity:1.4,fog:false});   // Co's LostMat textures: deep blue body, amber eyes
+    const lm0=lfMesh.material;const gm=new THREE.MeshStandardMaterial({map:lm0.map,normalMap:lm0.normalMap||null,color:new THREE.Color(.3,.36,1.25),roughness:.45,metalness:0,emissive:0xffffff,emissiveMap:lm0.emissiveMap,emissiveIntensity:1.4,fog:false});   // Co's LostMat textures: deep blue body, amber eyes
     R.ghosts=this.lost.map(([x,y,z,snd])=>{const g=new THREE.Group();g.add(new THREE.Mesh(lfGeo,gm));
       const l=new THREE.PointLight(0x3348ff,.6,2.5);l.position.y=.1;g.add(l);g.position.set(x,y,z);scene.add(g);return {g,home:new THREE.Vector3(x,y,z),snd,got:false,ph:Math.random()*6}});
     // the walk grid: where you can walk, how high the ground is there, how tall the walls are
@@ -1358,7 +1381,7 @@ const L8={
     R.hgt=new Uint16Array(bin(g.hgt).buffer);R.top=bin(g.top);
     R.said={};R.cool={};R.timers=[];R.found=0;R.open=false;
     await Promise.all([...['woah','lostform','maybe','threes','hastobe','maramu','notfound'].map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),
-      ...['lost1','lost2','thunder1','thunder2','thunder3'].map(k=>loadBuf(k,d+'sfx_'+k+'.mp3')),loadBuf('cantgoback','l6/vo_cantgoback.mp3'),loadBuf('eject','l6/sfx_eject.mp3')])},
+      loadBuf('woosh','l4/sfx_teleport.mp3'),...['lost1','lost2','thunder1','thunder2','thunder3'].map(k=>loadBuf(k,d+'sfx_'+k+'.mp3')),loadBuf('cantgoback','l6/vo_cantgoback.mp3'),loadBuf('eject','l6/sfx_eject.mp3')])},
   // Unreal's BP_LostForm2/5/6: where each one waits, and the sound it makes when you take it
   lost:[[34.92,2.97,1.74,'lost1'],[22.28,2.04,25.78,'lost2'],[5.41,4.11,34.63,'lost1']],
   unload(R){(R.timers||[]).forEach(clearTimeout);camera.near=.05;camera.far=200;camera.updateProjectionMatrix();R.flashEl&&R.flashEl.remove()},
@@ -1413,7 +1436,7 @@ const L8={
     for(const [k,x,z,ex,ez] of this.triggers)if(!R.said[k]&&Math.abs(p.x-x)<ex&&Math.abs(p.z-z)<ez){R.said[k]=true;R.vo(k)}
     // Unreal's BP_CutTriggerLoveisFear: meet Super Maramu 2000, then on to the skies
     if(R.open&&!R.lif&&Math.abs(p.x-17.06)<9.6&&Math.abs(p.z-53.95)<1.28){R.lif=true;state.mode='scripted';
-      playCut('l8/cutscene.mp4',()=>{state.mode='scripted';nextLevel()},{hold:true})}},   // the end of the level: no cut back to the ruins
+      playCut('l8/cutscene.mp4',()=>{state.mode='scripted';setTimeout(()=>playBuf('woosh',1),700);setTimeout(()=>nextLevel(),900)},{hold:true})}},   // the end of the level: no cut back to the ruins
   scripted(R,dt){return [0,0,false]},
   camera(){return 2.9},
   // keep the camera out of the walls: pull in along the line from Sloucho if a wall is taller than the line there
@@ -1423,7 +1446,80 @@ const L8={
     R.camK=R.camK===undefined?k:(k<R.camK?k:R.camK+(k-R.camK)*Math.min(1,dt*2.5));
     c.set(tgt.x+dx*R.camK,tgt.y+dy*R.camK+Math.max(0,.9-R.camK*L)*.4,tgt.z+dz*R.camK)}
 };
-const LEVELS=[L1,L2,L3,L5,L4,L6,L7,L8]; // the studio comes between the warehouse and the server maze; Snowbell after the maze; the unfinished building after Snowbell
+// ============================================================================
+// LEVEL 9: the end (Unreal's Showcase_Environment). A long walkway into the album room: Sloucho says he finally made it,
+// Ras's cutscene ("bring me the card… let us listen together"), then the album terminal opens the full Broken Spirit playlist.
+// Ras himself comes later with the MetaHuman pass.
+// ============================================================================
+const L9={
+  name:'final',char:'sloucho',dir:'l9/',
+  spawn:{x:-2.0,y:.1,z:3.3,face:Math.PI,yaw:0}, // the south end of the walkway, facing the album room
+  entryCentred:true,
+  render:{tone:THREE.ACESFilmicToneMapping,exp:.6,env:.15,bg:0x000000},
+  amb:'l6/ambience.wav',ambVol:1.0,world:.25, // Unreal's WarehouseAmbie1 (the same warehouse ambience) at the usual level
+  steps:{carpet:[1,2,3,4,5]},stepDir:'l1/steps/',stepGain:{carpet:.13}, // carpet tiles: the office's carpet steps at the office's level
+  intro:null,
+  FY:3.01, // the export's floor height: the level is lowered by this so the floor sits at 0
+  LMS:1.45,
+  async load(scene,R){const d=this.dir;
+    const LM=Number(Q.get('lm'))||L9.LMS,TINT=(Q.get('tint')||'.84,1.02,1.17').split(',').map(Number).map(x=>x.toFixed(3)).join(',');   // TINT: Unreal's cool blue-grey
+    const grade=m=>{if(!m.lightMap)return m;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>',`gl_FragColor.rgb*=vec3(${TINT});
+#include <tonemapping_fragment>`)};m.customProgramCacheKey=()=>'l9grade';return m};
+    const gz=f=>fetch(V(f)).then(r=>{if(!r.ok)throw new Error(f);return r.text()}).then(t=>new Response(new Blob([b64buf(t)]).stream().pipeThrough(new DecompressionStream('gzip'))).json());
+    const [stat,lm,grid]=await Promise.all([glb(d+'fin_static.b64.txt'),tex(d+'fin_lm.jpg'),gz(d+'fin_grid.b64.txt')]);
+    lm.flipY=false;lm.colorSpace=THREE.SRGBColorSpace;lm.channel=1;
+    const basic=m=>/EmissiveSnow/.test(m.name)?new THREE.MeshBasicMaterial({color:new THREE.Color(.97,1,.9).multiplyScalar(1.4),name:m.name})   // the ceiling light panels
+      :new THREE.MeshBasicMaterial({map:m.map||null,color:m.color,lightMap:lm,lightMapIntensity:LM,alphaTest:m.alphaTest||(m.transparent?.5:0),side:m.side,name:m.name});
+    // the glows: the monitors' and speakers' LEDs, and the terminal's screen
+    const glow=m=>m.emissiveMap?new THREE.MeshBasicMaterial({map:m.emissiveMap,color:new THREE.Color(1,1,1).multiplyScalar(/HoldingFinale/.test(m.name)?1:1.6),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,name:m.name+'_glow'}):null;
+    if(MOBILE){const seen=new Set();stat.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const t of [m.map,m.emissiveMap]){if(!t||seen.has(t)||!t.image||!t.image.width||t.image.width<=64)continue;seen.add(t);
+      const c=document.createElement('canvas');c.width=t.image.width>>1;c.height=t.image.height>>1;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);if(t.image.close)t.image.close();t.image=c;t.needsUpdate=true}})}
+    const meshes=[];stat.scene.traverse(o=>{if(o.isMesh)meshes.push(o)});
+    for(const o of meshes){const src=[].concat(o.material);o.material=Array.isArray(o.material)?src.map(m=>grade(basic(m))):grade(basic(src[0]));
+      const g=src.map(glow);if(g.some(Boolean)){const e=new THREE.Mesh(o.geometry,Array.isArray(o.material)?g.map(x=>x||new THREE.MeshBasicMaterial({visible:false})):g[0]);e.renderOrder=2;o.add(e)}}
+    {const A=renderer.capabilities.getMaxAnisotropy();for(const o of meshes)for(const m of [].concat(o.material))if(m.map){m.map.anisotropy=Math.min(A,MOBILE?4:8);m.map.needsUpdate=true}}
+    stat.scene.position.y=-L9.FY;scene.add(stat.scene);camera.near=.1;camera.updateProjectionMatrix();
+    // Sloucho is lit live: the cool white of the ceiling panels
+    scene.add(new THREE.HemisphereLight(0xdfe6f0,0x0a0b0d,Number(Q.get('hemi'))||.8));
+    const key=new THREE.DirectionalLight(0xeef2ff,Number(Q.get('key'))||.6);key.position.set(-2,6,2);key.target.position.set(-2,0,-6);scene.add(key,key.target);
+    const g=R.grid=grid;const N=g.w*g.h;
+    const bits=(s,n)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=(b[i>>3]>>(7-(i&7)))&1;return o};
+    const two=(s,n)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=(b[i>>2]>>(6-2*(i&3)))&3;return o};
+    R.walk=bits(g.walk,N);R.topS=two(g.top,N);
+    R.said={};R.cool={};R.timers=[];
+    await Promise.all([loadBuf('end',d+'vo_end.mp3')])},
+  unload(R){(R.timers||[]).forEach(clearTimeout);camera.near=.05;camera.updateProjectionMatrix()},
+  footKind:()=>'carpet',
+  cellOf(R,x,z){const g=R.grid,i=Math.floor((x-g.x0)/g.c),j=Math.floor((z-g.z0)/g.c);return i<0||j<0||i>=g.w||j>=g.h?-1:j*g.w+i},
+  topAt(R,q){return q<0?9:R.topS[q]},
+  move(R,p,dx,dz){const ok=(x,z)=>{const k=this.cellOf(R,x,z);return k>=0&&R.walk[k]===1};
+    for(const [mx,mz] of [[dx,dz],[dx,0],[0,dz]]){if(!mx&&!mz)continue;const nx=p.x+mx,nz=p.z+mz;if(ok(nx,nz)){p.x=nx;p.z=nz;p.y=.1;return}}},
+  interactions(R){const F=0;
+    const SUB={end:[['Sloucho: Finally made it to the end',2.0]]};
+    R.sub=lines=>{(R.subT||[]).forEach(clearTimeout);let t=0;R.subT=lines.map(([txt,s])=>{const h=setTimeout(()=>say(txt,s),t*1000);t+=s;return h})};
+    R.vo=k=>{playBuf(k,VO_GAIN);R.sub(SUB[k])};
+    return [
+      // Unreal's BP_AlbumTerminal: the whole Broken Spirit playlist, all twelve songs
+      {id:'term',p:new THREE.Vector3(-2.9,F,-17.7),zone:{x:[-4.0,-1.8],z:[-18.1,-16.9]},label:'Use terminal',ok:()=>R.seen&&!document.getElementById('songsMenu'),
+        run(){for(const t of SONGS)COLL.add(t.title);openSongs()}}]},
+  // Unreal's BP_AudioTriggerBox29 ("Finally made it to the end"), then the trigger for Ras's cutscene at the end of the walkway
+  triggers:[['end',-1.95,-2.95,2.24,.32]],
+  cutZone:{x:-2.0,z:-12.6,ex:2.3,ez:.5},
+  update(R,dt){if(state.mode!=='play')return;const p=player.pos;
+    for(const [k,x,z,ex,ez] of this.triggers)if(!R.said[k]&&Math.abs(p.x-x)<ex&&Math.abs(p.z-z)<ez){R.said[k]=true;R.vo(k)}
+    const c=this.cutZone;if(!R.seen&&Math.abs(p.x-c.x)<c.ex&&Math.abs(p.z-c.z)<c.ez){R.seen=true;const keep=keepPlayer();playCut('l9/final.mp4',()=>{restorePlayer(keep);state.mode='play'})}},
+  camera(){return 2.9},
+  camFix(R,tgt,c,dt){const dx=c.x-tgt.x,dy=c.y-tgt.y,dz=c.z-tgt.z,W=R.walk;let k=1;const N=48,L=Math.hypot(dx,dy,dz)||1;
+    const h=u=>this.topAt(R,this.cellOf(R,tgt.x+dx*u,tgt.z+dz*u));
+    let first=-1,run=0,tall=false;for(let i=1;i<=N;i++){const u=i/N,t=h(u);if(t>tgt.y+dy*u-.15){if(first<0)first=i;run++;if(t>2.3)tall=true}}
+    const onFloor=(x,z)=>{for(const [ox,oz] of [[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]]){const q=this.cellOf(R,x+ox,z+oz);if(q>=0&&W[q])return true}return false};
+    if(first>=0&&(tall||run*L/N>.45||!onFloor(c.x,c.z)))k=Math.max(0,(first-1)/N-.2/L);
+    k=Math.max(k,.3/L);
+    R.camK=R.camK===undefined?k:(k<R.camK?k:R.camK+(k-R.camK)*Math.min(1,dt*2.5));
+    const lift=Math.max(0,.9-R.camK*L)*.45;
+    c.set(tgt.x+dx*R.camK,Math.min(2.4,tgt.y+dy*R.camK+lift),tgt.z+dz*R.camK)}
+};
+const LEVELS=[L1,L2,L3,L5,L4,L6,L7,L8,L9]; // the studio comes between the warehouse and the server maze; Snowbell after the maze; the unfinished building after Snowbell
 
 // ============================================================================
 // level lifecycle: load, start, unload (frees GPU + memory), next
@@ -1454,7 +1550,7 @@ function startLevel(i,L){LV=L.lv;R=L.r;scene=L.sc;state.level=i;amb.volume=LV.am
   const s=(JUMP&&LV.jumps&&LV.jumps[JUMP])||LV.spawn;player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;camPitch=.18;walkW=0;SFX.prev={};
   if(wall){wall.play().catch(()=>{})}
   shoulderOn=!LV.entryCentred;shoulder=shoulderOn?.35:0;
-  if(LV.intro)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;state.mode='play'});
+  if(LV.intro)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;state.mode='play';if(i===0)setTimeout(()=>toast('Collect the pink tokens'),1200)});
   else{state.mode='play';amb.play();fade.style.transition='none';fade.style.opacity=0}}
 let said={};
 // the loading screen: the still image (masked figure, "Loading...") fades in and holds until the next part's intro is playing
@@ -1561,7 +1657,7 @@ function lerpAng(a,b,k){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 setTimeout(()=>{fade.style.opacity=0},50);
 initAudio();preloadFirst();
 loop();
-window.__g={THREE,levelMove:(p,dx,dz)=>LV.move(R,p,dx,dz),AU,amb,state,player,get INTERACT(){return INTERACT},act,setCam:(y,p)=>{camYaw=y;camPitch=p},get camYaw(){return camYaw},keys,cam:camera,R:renderer,get S(){return scene},get lvl(){return R},nextLevel,begin};
+window.__g={THREE,levelMove:(p,dx,dz)=>LV.move(R,p,dx,dz),AU,amb,state,player,get INTERACT(){return INTERACT},act,setCam:(y,p)=>{camYaw=y;camPitch=p},get camYaw(){return camYaw},keys,cam:camera,R:renderer,get S(){return scene},get lvl(){return R},nextLevel,begin,MIX,mixG,mixKey,playBuf,vid,get level(){return LV&&LV.name},get levelIndex(){return state.level}};
 </script>
 </body>
 </html>

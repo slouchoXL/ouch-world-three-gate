@@ -1,2 +1,6 @@
 *.zip
 !assets/epk/PressPhotos.zip
+
+# local mixing tool (never deployed)
+game/index.mix.html
+game/mix.command
