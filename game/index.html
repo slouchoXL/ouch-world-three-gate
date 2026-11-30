@@ -42,6 +42,7 @@ html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-
 #titlePills button{width:100%;padding:10px 12px;border-radius:999px;font:600 14px system-ui,-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;cursor:pointer;border:1px solid rgba(0,0,0,.15);background:#f0f0f0;color:#000}
 #titlePills .go{background:#000;color:#fff;border-color:rgba(255,255,255,.22)}#titlePills .go:hover{background:#222}#titlePills .new:hover{background:#fff}#titlePills .begin{background:#fff}#titlePills .begin:hover{background:#f0f0f0}
 #start .load{font-weight:500;font-size:13px;opacity:.6;margin-top:6px}
+#start .load{display:none}#start .load.err{display:block}
 #rst{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(15,12,10,.5);backdrop-filter:blur(6px);color:#fff;font:600 14px Inter,sans-serif;z-index:4}
 #rst:focus-visible,#loading{position:fixed;inset:0;background:#000;display:none;z-index:8}
 #loading video{width:100%;height:100%;object-fit:contain}
@@ -74,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796078136";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796079055";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -557,11 +558,11 @@ function siteNav(){
   #navTray a::before{content:"";position:absolute;inset:1px 8px;border-radius:8px;background:rgba(0,0,0,.06);opacity:0;transition:opacity .15s;z-index:-1}#navTray a:hover::before{opacity:1}
   #acct{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
     font-family:'PPMori',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;color:#000;user-select:none;-webkit-user-select:none;animation:ptzIn .25s ease}
-  #acct .card{width:min(92vw,400px);height:var(--ch,auto);background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;overflow:hidden;box-shadow:0 4px 40px rgba(0,0,0,.14)}
+  #acct .card{display:flex;flex-direction:column;width:min(92vw,400px);height:var(--ch,auto);background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;overflow:hidden;box-shadow:0 4px 40px rgba(0,0,0,.14)}
   #acct .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 16px 0}
   #acct .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:30px}
   #acct .x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#000;flex:none}#acct .x svg{width:14px;height:14px}
-  #acct .pg{padding:4px 16px 16px;font-size:14px;color:rgba(0,0,0,.55);line-height:1.4}
+  #acct .pg{flex:1;display:flex;flex-direction:column;padding:4px 16px var(--gap,23px);font-size:14px;color:rgba(0,0,0,.55);line-height:1.4}
   #acct .items{padding:4px 8px 10px}
   #acct .items button{position:relative;display:block;width:100%;text-align:left;padding:9px 8px;background:none;border:0;color:#000;font-size:14px;font-family:inherit;cursor:pointer;z-index:0}
   #acct .items button::before{content:"";position:absolute;inset:2px 0;border-radius:8px;background:rgba(0,0,0,.05);opacity:0;transition:opacity .15s;z-index:-1}#acct .items button:hover::before{opacity:1}
@@ -569,7 +570,10 @@ function siteNav(){
   #acct .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid rgba(0,0,0,.08)}#acct .row:first-of-type{border-top:0}#acct .row span:last-child{color:#000;text-align:right}
   #acct input{width:100%;padding:10px 14px;border-radius:999px;border:1px solid rgba(0,0,0,.2);background:#f5f5f5;color:#000;font-size:14px;font-family:inherit;outline:none;margin-bottom:10px;user-select:text;-webkit-user-select:text}#acct input:focus{border-color:#000;background:#fff}
   #acct .wide{width:100%;padding:10px 12px;border-radius:999px;border:1px solid #000;background:#000;color:#fff;font-weight:500;font-size:14px;line-height:1;font-family:inherit;cursor:pointer}#acct .wide.soft{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.15);color:#000}
-  #acct .err{font-size:12px;color:#c00;min-height:16px;margin-top:8px}
+  #acct .err{font-size:12px;color:#c00;min-height:16px;margin:0 0 8px}#acct .bot{margin-top:auto;padding-top:12px}
+  #acct .items{flex:1}#acct .foot{text-align:center;font-size:12px;color:rgba(0,0,0,.45);padding:0 16px var(--gap,23px)}
+  #acct .row.sl{align-items:center}#acct input[type=range]{-webkit-appearance:none;appearance:none;width:150px;height:4px;margin:0;padding:0;border:0;border-radius:2px;background:rgba(0,0,0,.12);outline:none;cursor:pointer}
+  #acct input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#000;border:0}#acct input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#000;border:0}
   #acct .ft{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 16px}
   #acct .dots{display:flex;gap:6px}#acct .dots i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.35);transition:background .2s}#acct .dots i.on{background:#000;border-color:#000}
   #acct .btns{display:flex;gap:8px}#acct button.pill{background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:8px 16px;font-weight:500;font-size:13px;line-height:1;font-family:inherit;color:#000;cursor:pointer}
@@ -594,31 +598,37 @@ function openAccount(){if(document.getElementById('acct'))return;uiSound('open')
   ['pointerdown','touchstart','mousedown','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   // the menu: the site's tray, in the middle of the white screen
   const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  const menu=()=>{root.innerHTML=`<div class="card"><div class="hd"><div class="t1">Menu</div><button class="x" aria-label="Close">${X}</button></div><div class="items"><button data-c="account">Account</button><button data-c="controls">Controls</button><button data-c="restart">Restart</button></div></div>`;
+  const menu=()=>{root.innerHTML=`<div class="card"><div class="hd"><div class="t1">Menu</div><button class="x" aria-label="Close">${X}</button></div><div class="items"><button data-c="account">Account</button><button data-c="controls">Controls</button><button data-c="restart">Restart</button></div><div class="foot">Broken Spirit © 2027 OUCH™</div></div>`;
     root.querySelector('.x').onclick=()=>{uiSound('close');close()};
     root.querySelectorAll('.items button').forEach(b=>b.onclick=()=>{uiSound('open');card(b.dataset.c)})};
   // a card: X goes back to the menu
   const card=c=>{const T={account:'Account',controls:'Controls',restart:'Restart'}[c];
     root.innerHTML=`<div class="card"><div class="hd"><div class="t1">${T}</div><button class="x" aria-label="Back to menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pg"></div></div>`;
     root.querySelector('.x').onclick=()=>{uiSound('close');menu()};const pg=root.querySelector('.pg');
-    if(c==='controls')pg.innerHTML=ctl.map(([a,b])=>`<div class="row"><span>${a}</span><span>${b}</span></div>`).join('');
-    if(c==='restart'){pg.innerHTML='<p>Start again from the first level. Any songs collected on this playthrough will be lost.</p><button class="wide rst">Restart</button>';pg.querySelector('.rst').onclick=()=>{close();restart()}}
+    if(c==='controls'){pg.innerHTML=ctl.map(([a,b])=>`<div class="row"><span>${a}</span><span>${b}</span></div>`).join('')+`<div class="row sl"><span>Look sensitivity</span><input type="range" min="0.25" max="1.5" step="0.01" aria-label="Look sensitivity"></div>`;
+      const sl=pg.querySelector('input[type=range]');sl.value=LOOK;sl.oninput=()=>setLook(Number(sl.value))}
+    if(c==='restart'){pg.innerHTML='<p>Start again from the first level. Any songs collected on this playthrough will be lost.</p><div class="bot"><button class="wide rst">Restart</button></div>';pg.querySelector('.rst').onclick=()=>{close();restart()}}
     if(c==='account'){pg.innerHTML='<p>Loading…</p>';
-      const signedOut=()=>{pg.innerHTML=`<p>Sign in to save your progress and carry on where you left off.</p><input type="email" placeholder="Email" autocomplete="email"><button class="wide send">Send login link</button><div class="err"></div>`;
+      const signedOut=()=>{pg.innerHTML=`<p>Sign in to save your progress and carry on where you left off.</p><div class="bot"><div class="err"></div><input type="email" placeholder="Email" autocomplete="email"><button class="wide send">Send login link</button></div>`;
         const inp=pg.querySelector('input'),btn=pg.querySelector('.send'),err=pg.querySelector('.err');
         btn.onclick=async()=>{const email=inp.value.trim();if(!email){err.textContent='Enter your email';return}btn.disabled=true;btn.textContent='Sending…';err.textContent='';
           try{const c=await supa();const {error}=await c.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
             pg.innerHTML='<p>We sent a login link to <b></b>. Open it on this device to sign in.</p>';pg.querySelector('b').textContent=email}
           catch(e){err.textContent=e.message==='offline'?'Can’t reach sign-in right now':e.message;btn.disabled=false;btn.textContent='Send login link'}}};
-      const signedIn=email=>{pg.innerHTML='<p>You’re signed in as<br><b></b></p><button class="wide soft out">Log out</button>';pg.querySelector('b').textContent=email;
+      const signedIn=email=>{pg.innerHTML='<p>You’re signed in as<br><b></b></p><div class="bot"><button class="wide soft out">Log out</button></div>';pg.querySelector('b').textContent=email;
         pg.querySelector('.out').onclick=async()=>{try{await (await supa()).auth.signOut()}catch(e){}signedOut()}};
       supa().then(c=>c.auth.getUser()).then(({data})=>data&&data.user?signedIn(data.user.email||''):signedOut()).catch(()=>{pg.innerHTML='<p>Can’t reach sign-in right now.</p>'})}};
-  // every card the same height (the tallest of them), so moving between them doesn't jump
+  // the bottom gap: the distance from the card's top to the top of the title's capitals
+  {const cv=document.createElement('canvas').getContext('2d');cv.font="500 22px PPMori";const m=cv.measureText('M');
+    const asc=m.fontBoundingBoxAscent||17.6,desc=m.fontBoundingBoxDescent||4.4,cap=m.actualBoundingBoxAscent||15.4;
+    root.style.setProperty('--gap',Math.round(16+(30-(asc+desc))/2+asc-cap)+'px')}
+  // every card the same height (the tallest of them, laid out naturally), so moving between them doesn't jump
   {const m=document.createElement('div');m.style.cssText='position:absolute;visibility:hidden;left:0;top:0';root.appendChild(m);let h=0;
-    for(const html of ['<div class="hd"><div class="t1">M</div><button class="x"></button></div><div class="items"><button>a</button><button>b</button><button>c</button></div>',
-      '<div class="hd"><div class="t1">A</div><button class="x"></button></div><div class="pg"><p>Sign in to save your progress and carry on where you left off.</p><input><button class="wide">x</button><div class="err"></div></div>',
-      '<div class="hd"><div class="t1">C</div><button class="x"></button></div><div class="pg">'+ctl.map(()=>'<div class="row"><span>a</span><span>b</span></div>').join('')+'</div>',
-      '<div class="hd"><div class="t1">R</div><button class="x"></button></div><div class="pg"><p>Start again from the first level. Any songs collected on this playthrough will be lost.</p><button class="wide">x</button></div>']){m.innerHTML='<div class="card">'+html+'</div>';h=Math.max(h,m.firstChild.offsetHeight)}
+    const hd=t=>`<div class="hd"><div class="t1">${t}</div><button class="x"></button></div>`;
+    for(const html of [hd('M')+'<div class="items"><button>a</button><button>b</button><button>c</button></div><div class="foot">x</div>',
+      hd('A')+'<div class="pg"><p>Sign in to save your progress and carry on where you left off.</p><div class="bot"><div class="err"></div><input><button class="wide">x</button></div></div>',
+      hd('C')+'<div class="pg">'+ctl.map(()=>'<div class="row"><span>a</span><span>b</span></div>').join('')+'<div class="row sl"><span>a</span><input type="range"></div></div>',
+      hd('R')+'<div class="pg"><p>Start again from the first level. Any songs collected on this playthrough will be lost.</p><div class="bot"><button class="wide">x</button></div></div>']){m.innerHTML='<div class="card" style="height:auto">'+html+'</div>';h=Math.max(h,m.firstChild.offsetHeight)}
     m.remove();root.style.setProperty('--ch',h+'px')}
   menu()}
 // ============================================================================
@@ -1751,7 +1761,7 @@ function startLevel(i,L){LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i);amb.
   INTERACT=LV.interactions(R);said={};
   const s=(JUMP&&LV.jumps&&LV.jumps[JUMP])||LV.spawn;player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;camPitch=.18;walkW=0;SFX.prev={};
   if(wall){wall.play().catch(()=>{})}
-  shoulderOn=!LV.entryCentred;shoulder=shoulderOn?.35:0;
+  shoulderOn=true;shoulder=.35;
   fitStart();
   if(LV.intro)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;fitStart();if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
   else{state.mode='play';amb.play();fade.style.transition='none';fade.style.opacity=0}}
@@ -1775,7 +1785,7 @@ function finale(){unloadLevel();state.mode='end'}
 // the first part loads while the title screen shows; the tap starts it
 let START=0,JUMP=null;
 let preload=null;
-function preloadFirst(){$('load').textContent='Loading…';$('start').classList.add('busy');const me=preload=loadLevel(START).then(L=>{if(preload===me){$('load').textContent='';$('start').classList.remove('busy')}return L}).catch(e=>{console.error(e);if(preload===me){$('load').textContent='Could not load';$('start').classList.remove('busy')}throw e});}
+function preloadFirst(){$('load').textContent='Loading…';$('load').classList.remove('err');$('start').classList.add('busy');const me=preload=loadLevel(START).then(L=>{if(preload===me){$('load').textContent='';$('start').classList.remove('busy')}return L}).catch(e=>{console.error(e);if(preload===me){$('load').textContent='Could not load';$('load').classList.add('err');$('start').classList.remove('busy')}throw e});}
 async function begin(){state.mode='loading';const st=$('start');fade.style.transition='none';fade.style.opacity=1;
   st.style.transition='opacity .8s';st.style.opacity=0;await wait(820);st.classList.add('hide');st.style.transition='';st.style.opacity='';
   loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;
@@ -1788,7 +1798,8 @@ async function begin(){state.mode='loading';const st=$('start');fade.style.trans
 // input
 // ============================================================================
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')act()});addEventListener('keyup',e=>keys[e.code]=false);
-const LOOK=Number(Q.get('look'))||.62; // look sensitivity (drag and right stick)
+let LOOK=Number(Q.get('look'))||(()=>{try{return Number(localStorage.getItem('ouch_look'))||.62}catch(e){return .62}})(); // look sensitivity (drag and right stick): set on the Controls card, kept on this device
+function setLook(v){LOOK=v;try{localStorage.setItem('ouch_look',String(v))}catch(e){}}
 let drag=null;
 canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(state.mode!=='play'){drag.x=e.clientX;drag.y=e.clientY;return}camYaw-=(e.clientX-drag.x)*LOOK*.006;camPitch=Math.max(-.25,Math.min(.9,camPitch+(e.clientY-drag.y)*LOOK*.004));drag.x=e.clientX;drag.y=e.clientY;hideHint()});
