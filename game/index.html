@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796130221";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796146678";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -951,6 +951,115 @@ function doomscroll({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   return {close}}
 // ============================================================================
+// SERVER FARMING — the server maze's mini-game. Whack-a-mole with the maze's own server (SM_Server_A): a 4×4 floor of hatches,
+// seen from above at Load-out's angle. Servers rise out of the hatches — red ones are overheating and need smashing back
+// down, the rest must be left alone. Every server comes up plain; only the status light on its front says which it is:
+// red = broken (smash it), green = fine, orange = running warm. Some orange ones heat up while they're out — a flicker,
+// then red — so you have to watch them: hitting one before it turns counts as hitting a good one. Tough ones (hazard band) take two hits.
+// Smash a red +1; hit anything else −1; a red that sinks back on its own −1. Smash 30 before the clock runs out; faster,
+// more at once, and more amber, heating and tough servers as you go.
+// ============================================================================
+function overheat({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
+  const TIME=45,NEED=30,COLS=4,ROWS=4,SP=1.35,touch=matchMedia('(pointer:coarse)').matches;
+  const root=document.createElement('div');root.id='ptz';root.className='ow';
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Server Farming</div><div class="t2">Race against the clock and smash the broken servers. Striped servers take two hits, orange servers may turn red</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <canvas></canvas><div class="ft aff"><span class="oh-t" style="font-variant-numeric:tabular-nums;font-size:14px;transition:color .2s">0:${TIME}</span><button class="affirm" type="button">Start</button><span class="oh-n" style="justify-self:end;font-variant-numeric:tabular-nums;font-size:14px;transition:color .2s">0/${NEED}</span></div></div>`;
+  document.body.appendChild(root);
+  const cv=root.querySelector('canvas'),pill=root.querySelector('.affirm'),tEl=root.querySelector('.oh-t'),nEl=root.querySelector('.oh-n');
+  // the 3D floor
+  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0xfafaf9);
+  sc.add(new THREE.HemisphereLight(0xffffff,0x9a9a96,1.5));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-3,9,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.5,far:30});sc.add(sun,sun.target);
+  const GW=COLS*SP,GD=ROWS*SP,world=new THREE.Group();world.position.set(-GW/2,0,-GD/2);sc.add(world);
+  const ft=document.createElement('canvas');ft.width=COLS*128;ft.height=ROWS*128;{const k=ft.getContext('2d');k.fillStyle='#f3f3f0';k.fillRect(0,0,ft.width,ft.height);
+    k.strokeStyle='rgba(0,0,0,.08)';k.lineWidth=2;for(let i=0;i<=COLS*2;i++){k.beginPath();k.moveTo(i*64,0);k.lineTo(i*64,ft.height);k.stroke()}for(let j=0;j<=ROWS*2;j++){k.beginPath();k.moveTo(0,j*64);k.lineTo(ft.width,j*64);k.stroke()}
+    // a hatch in the middle of every cell
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const x=c*128+64,y=r*128+64,h=44;k.fillStyle='#1a1a1a';k.fillRect(x-h,y-h,h*2,h*2);k.strokeStyle='rgba(0,0,0,.35)';k.lineWidth=3;k.strokeRect(x-h-5,y-h-5,h*2+10,h*2+10)}}
+  const floorTex=new THREE.CanvasTexture(ft);floorTex.colorSpace=THREE.SRGBColorSpace;floorTex.anisotropy=4;
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(GW,GD),new THREE.MeshStandardMaterial({map:floorTex,roughness:.4,metalness:0}));floor.rotation.x=-Math.PI/2;floor.position.set(GW/2,0,GD/2);floor.receiveShadow=true;world.add(floor);
+  // under the floor: a solid block the colour of the card, so servers waiting below never show past the front edge
+  const under=new THREE.Mesh(new THREE.BoxGeometry(GW,1.6,GD),new THREE.MeshBasicMaterial({color:0xfafaf9}));under.position.set(GW/2,-.802,GD/2);world.add(under);
+  // a glow on each hatch in the server's colour while it's up
+  const glowGeo=new THREE.PlaneGeometry(.72,.72);
+  // camera: aerial at Load-out's angle, orthographic, fitted between the instructions and the footer
+  const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);const EL=48*Math.PI/180;cam.position.set(0,Math.sin(EL)*30,Math.cos(EL)*30);cam.lookAt(0,0,0);
+  let W=0,H=0;const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;gl.setSize(W,H,false);
+    const TOP=34,HC=Math.max(1,H-64-14-TOP),a=W/HC,halfW=(GW+.3)/2,halfH=(GD*Math.sin(EL)+1.25*Math.cos(EL)+.5)/2,hw=Math.max(halfW,halfH*a),hh=hw/a,u=2*hh/HC,lift=1.25*Math.cos(EL)/2;
+    cam.left=-hw;cam.right=hw;cam.top=hh+TOP*u+lift;cam.bottom=hh+TOP*u-H*u+lift;cam.updateProjectionMatrix()};size();
+  // the twelve servers, all hidden under the floor until they pop
+  const cells=[];const COL={red:new THREE.Color(0xff2a1f),green:new THREE.Color(0x2bd65a),amber:new THREE.Color(0xffa600)};const lampGeo=new THREE.BoxGeometry(.34,.1,.03);
+  // the tough servers' hazard band: yellow and black stripes, drawn once
+  const ht=document.createElement('canvas');ht.width=256;ht.height=32;{const k=ht.getContext('2d');k.fillStyle='#f5c400';k.fillRect(0,0,256,32);k.fillStyle='#111';for(let x=-32;x<288;x+=32){k.beginPath();k.moveTo(x,32);k.lineTo(x+16,32);k.lineTo(x+32,0);k.lineTo(x+16,0);k.closePath();k.fill()}}
+  const hzTex=new THREE.CanvasTexture(ht);hzTex.colorSpace=THREE.SRGBColorSpace;hzTex.wrapS=THREE.RepeatWrapping;hzTex.repeat.set(2,1);const hzMat=new THREE.MeshStandardMaterial({map:hzTex,roughness:.6});const hzGeo=new THREE.BoxGeometry(.7,.22,.7);
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const g=new THREE.Group();g.position.set((c+.5)*SP,0,(r+.5)*SP);world.add(g);
+    const body=new THREE.Group();g.add(body);
+    const glow=new THREE.Mesh(glowGeo,new THREE.MeshBasicMaterial({color:0xff5a4e,transparent:true,opacity:0,depthWrite:false}));glow.rotation.x=-Math.PI/2;glow.position.y=.006;g.add(glow);
+    const lamp=new THREE.Mesh(lampGeo,new THREE.MeshBasicMaterial({color:0x2bd65a}));lamp.position.set(0,.93,.335);body.add(lamp);
+    const band=new THREE.Mesh(hzGeo,hzMat);band.position.y=.62;band.visible=false;band.castShadow=true;body.add(band);
+    const hit=new THREE.Mesh(new THREE.BoxGeometry(SP*.92,1.5,SP*.92),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.75;hit.userData.i=cells.length;g.add(hit);
+    cells.push({g,body,glow,hit,band,lamp,state:'down',h:0,t:0,up:0,kind:null,mats:[],smash:0})}
+  const fallback=()=>{for(const q of cells){const m=new THREE.MeshStandardMaterial({color:0x333333,roughness:.6});const b=new THREE.Mesh(new THREE.BoxGeometry(.62,1.1,.62),m);b.position.y=.55;b.castShadow=true;q.body.add(b);q.mats=[m]}};
+  glb(V('l4/server.b64.txt')).then(g=>{const o=g.scene,bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new THREE.Vector3()),c=bb.getCenter(new THREE.Vector3()),s=1.15/sz.y;
+    for(const q of cells){const m=o.clone(true);m.position.set(-c.x*s,-bb.min.y*s,-c.z*s);m.scale.setScalar(s);
+      m.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;n.material=n.material.clone();if(n.material.map)n.material.map.anisotropy=4;q.mats.push(n.material)}});q.body.add(m)}}).catch(e=>{console.warn(e);fallback()});
+  // the status light (and a faint glow on the hatch) is the only clue to what a server is
+  const setLamp=(q,k)=>{if(!k){q.lamp.material.color.set(0x222222);q.glow.material.color.set(0x000000);return}q.lamp.material.color.copy(COL[k]);q.glow.material.color.copy(COL[k])};
+  // game state
+  let run=false,over=false,won=false,t=TIME,score=0,el=0,spawnT=0,flashN=0,flashT=0;
+  const tone=(f,dur,type='sine',gain=.18)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const o=c.createOscillator(),g=c.createGain(),n=c.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);
+    g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(gain,n+.01);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g).connect(AU.world||c.destination);o.start(n);o.stop(n+dur+.05)};
+  const smashS=()=>{tone(70,.35,'sine',.4);tone(180,.18,'square',.08);tone(1400,.12,'square',.04)},badS=()=>tone(130,.35,'triangle',.22);
+  const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+  const lvl=()=>Math.min(1,el/TIME);
+  const pop=()=>{const L=lvl(),upNow=cells.filter(q=>q.state!=='down').length,max=3+Math.round(3*L);if(upNow>=max)return;
+    // never right behind or in front of a server that's already up in the same column — from this angle one would hide the other
+    const busyCol=i=>{const r=i/COLS|0,c=i%COLS;return [r-1,r+1].some(y=>y>=0&&y<ROWS&&cells[y*COLS+c].state!=='down')};
+    const free=cells.filter((q,i)=>q.state==='down'&&!busyCol(i));if(!free.length)return;const q=free[Math.random()*free.length|0];
+    // the mix: reds, greens, amber decoys, greens that heat up, tough reds — more of the tricky ones as the clock runs down
+    const w={green:.2+.08*L,amber:.06+.14*L,heat:.06+.16*L,tough:.07+.15*L};let rn=Math.random();q.kind='red';for(const k in w){if(rn<w[k]){q.kind=k;break}rn-=w[k]}
+    const redUp=.95-.45*L;q.heat=q.kind==='heat'?.25+Math.random()*.45:0;q.up=q.kind==='tough'?redUp*1.4:q.kind==='heat'?q.heat+.4+redUp:redUp;
+    q.state='rise';q.h=0;q.band.visible=q.kind==='tough';q.smash=0;q.body.scale.set(1,1,1);q.body.rotation.set(0,0,0);setLamp(q,q.kind==='tough'?'red':q.kind==='heat'?'amber':q.kind);tone(440+Math.random()*60,.06,'square',.04)};
+  const lose=()=>{score=Math.max(0,score-1);flashN=.6};
+  const whack=i=>{const q=cells[i];if(!run||!q||q.state==='down'||q.state==='smashed'||q.h<.35)return;
+    if(q.kind==='tough'){q.kind='red';q.band.visible=false;q.dent=.15;q.up=Math.max(q.up,.45);tone(240,.12,'square',.1);tone(90,.2,'sine',.3);return}
+    if(q.kind==='red'){score++;q.state='smashed';q.smash=0;smashS()}else{lose();badS();q.state='sink';q.shake=.35}};
+  root._st=()=>({run,over,won,t,score,up:cells.map(q=>q.state==='down'?null:q.kind+':'+q.state+':'+q.h.toFixed(2))});root._whack=whack;root._proj=i=>{const q=cells[i],v=new THREE.Vector3(0,.95,0);q.body.localToWorld(v);v.project(cam);const r=cv.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}; // for automated tests
+  const begin=()=>{run=true;over=false;t=TIME;score=0;el=0;spawnT=.3;for(const q of cells){q.state='down';q.h=0}pill.style.visibility='hidden';tone(660,.15,'square',.08)};
+  pill.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!run&&!over&&!won)begin()});
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(ndc,cam);
+    // hit the server you can actually see under your finger (its own model, nearest first); failing that, the hatch you tapped
+    const live=cells.map((q,i)=>[q,i]).filter(([q])=>q.state!=='down'&&q.state!=='smashed');
+    const hits=ray.intersectObjects(live.map(([q])=>q.body),true);
+    if(hits.length){let o=hits[0].object;while(o&&!live.some(([q])=>q.body===o))o=o.parent;const f=live.find(([q])=>q.body===o);if(f){whack(f[1]);return}}
+    const fl=ray.intersectObject(floor,false)[0];if(fl){const p=world.worldToLocal(fl.point.clone()),c=Math.floor(p.x/SP),r=Math.floor(p.z/SP);if(c>=0&&c<COLS&&r>=0&&r<ROWS)whack(r*COLS+c)}});
+  const step=dt=>{
+    if(run){el+=dt;t-=dt;const L=lvl();spawnT-=dt;if(spawnT<=0){pop();spawnT=(.45-.22*L)*(.7+Math.random()*.6)}}
+    for(const q of cells){
+      if(q.state==='rise'){q.h=Math.min(1,q.h+dt*7);if(q.h>=1)q.state='up'}
+      else if(q.state==='up'){if(q.kind==='heat'){q.heat-=dt;if(q.heat<=0){const f=-q.heat;if(f>=.4){q.kind='red';setLamp(q,'red');tone(620,.05,'square',.05)}else setLamp(q,Math.floor(f*14)%2?'red':'amber')}}
+        q.up-=dt;if(q.up<=0||!run){q.state='sink';if((q.kind==='red'||q.kind==='tough')&&run){lose();badS()}}}
+      else if(q.state==='sink'){q.h=Math.max(0,q.h-dt*5);if(q.h<=0)q.state='down'}
+      else if(q.state==='smashed'){q.smash+=dt;const k=Math.min(1,q.smash/.12);q.body.scale.set(1+.25*k,1-.55*k,1+.25*k);if(q.smash>.12){q.h=Math.max(0,q.h-dt*6);if(q.h<=0){q.state='down';q.body.scale.set(1,1,1)}}
+        if(q.smash>.08)setLamp(q,null)}
+      const e=1-Math.pow(1-q.h,3);q.body.position.y=-1.25+1.25*e;
+      if(q.dent>0){q.dent-=dt;const d=Math.sin((.15-q.dent)/.15*Math.PI)*.18;q.body.scale.set(1+d*.5,1-d,1+d*.5)}else if(q.state!=='smashed')q.body.scale.set(1,1,1);
+      if(q.shake>0){q.shake-=dt;q.body.rotation.z=Math.sin(q.shake*80)*.06}else q.body.rotation.z=0;
+      q.glow.material.opacity=q.state==='down'?0:.3*Math.min(1,q.h*2)*(q.state==='smashed'?Math.max(0,1-q.smash/.3):1)}
+    if(run&&score>=NEED){run=false;won=true;tone(880,.5,'sine',.16);setTimeout(()=>tone(1320,.6,'sine',.1),90);COLL.add(song);onSolve&&onSolve();setTimeout(()=>songWin(root,song,close),900)}
+    else if(run&&t<=0){run=false;over=true;t=0;tone(150,.4,'triangle',.2);setTimeout(()=>{if(!run&&!won){over=false;pill.textContent='Try again';pill.style.visibility=''}},1500)}
+    flashN=Math.max(0,flashN-dt);tEl.textContent=fmt(t);nEl.textContent=score+'/'+NEED;nEl.style.color=flashN>0?'#9a9a97':''};
+  let last=performance.now(),raf=0;
+  const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);gl.render(sc,cam);raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+  const onR=()=>{size();[60,250,600].forEach(t=>setTimeout(size,t))};addEventListener('resize',onR);addEventListener('orientationchange',onR);
+  const key=e=>{if(e.code==='Escape'){e.stopPropagation();close()}else if(e.code==='Space'||e.code==='Enter'){e.stopPropagation();e.preventDefault();if(!run&&!over&&!won)begin()}else if(/^(Key[WASDE]|Arrow)/.test(e.code))e.stopPropagation()};addEventListener('keydown',key,true);
+  const close=()=>{stopSongs();cancelAnimationFrame(raf);removeEventListener('resize',onR);removeEventListener('orientationchange',onR);removeEventListener('keydown',key,true);
+    sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{for(const k in m){const v=m[k];if(v&&v.isTexture)v.dispose()}m.dispose()})}});
+    gl.dispose();gl.forceContextLoss();root.remove();onClose&&onClose(won)};
+  root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
+  return {close}}
+// ============================================================================
 // LOAD-OUT — the studio's mini-game (the storage room keyboard, under the pink token). The storage room from above, in 3D
 // at an angle: the floor is like ice — a pushed flight case (the studio's own SM_FightCase4 model) slides until it hits a
 // wall or a grey block. Like Pokémon's cracked ice, every tile it slides over cracks behind it: slide onto a cracked tile and
@@ -1273,7 +1382,7 @@ const L5={tokens:[[.4,1.6,14.45]], // Load-out: in the storage room, over the ke
 // LEVEL 5 — the server maze (Sloucho): portals, the Lady and her radio, two guards, the mirror room and the song
 // ============================================================================
 const FY4=-1.76; // floor height
-const L4={tokens:[[125.09,FY4+1.8,14.94]], // placeholder: where the Lady played her demos (her talk and the radio are gone)
+const L4={tokens:[[125.09,FY4+1.8,14.94]], // Server Farming: where the Lady played her demos (her talk and the radio are gone)
   name:'maze',char:'sloucho',dir:'l4/',
   spawn:{x:120.9,y:FY4,z:2.95,face:Math.PI/2,yaw:-Math.PI/2},jumps:{mirror:{x:158.5,y:FY4,z:2.5,face:Math.PI/2,yaw:-Math.PI/2}}, // testing shortcut (key 5)
   entryCentred:true, // just out of the little entry room, so the camera starts at its full distance back in the room instead of squashed up behind him
@@ -1453,7 +1562,7 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
     R.near=(x,z)=>R.grid.get(Math.floor(x/G)+','+Math.floor(z/G))||[];
     R.said={};R.cool={};R.hasSong=false;
     const VO=['ahead','beatit','cantgoback','servermaze','black','closer','deadend_ah','deadend_damn','deadend_another','downhere','feeling','portal','madeit','portal2','promising','righttrack','soundagain','teleported','whatsthat','wonder'];
-    await Promise.all([...VO.map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),...['eject','teleport','portalhum','treadmill'].map(k=>loadBuf(k,d+'sfx_'+k+'.mp3'))]);
+    await Promise.all([...VO.map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),...['eject','teleport','portalhum','treadmill'].map(k=>loadBuf(k,d+'sfx_'+k+'.mp3')),loadBuf('enter','l3/sfx_enter.mp3')]);
   },
   // sounds that come from a place: louder as you get closer (portal hum, treadmill, the Lady's radio, the Lady and the guards talking)
   posSound(R,k,x,y,z,{gain=1,loop=false,max=12}={}){const c=AU.ctx,b=AU.bufs[k];if(!c||!b)return null;
@@ -1480,6 +1589,9 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
     const npc=(id,k,x,z,ms)=>({ok:()=>performance.now()>(R.cool[id]||0),run(){R.cool[id]=performance.now()+ms;L4.posSound(R,k,x,FY4+1.5,z,{gain:VO_GAIN,max:9});R.sub(SUB[k])}});
     return [
     {id:'back',p:new THREE.Vector3(117.6,F,3.0),zone:{x:[117.3,118.0],z:[2.3,3.7]},label:'Open door',...talk('back','cantgoback')},                       // the door you came in by
+    // where the Lady played her demos, under the pink token: Server Farming (wins Nothing Like Me)
+    {id:'farm',p:new THREE.Vector3(125.09,F,14.94),r:2.0,label:'Use',ok:()=>!COLL.has('Nothing Like Me')&&!R.mgOpen,
+      run(){playBuf('enter',.9);R.mgOpen=true;state.mode='menu';overheat({song:'Nothing Like Me',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
     {id:'guard',p:new THREE.Vector3(130.35,F,21.5),zone:{x:[129.39,131.3],z:[21.2,21.8]},label:'Talk',...npc('guard','beatit',130.35,20.75,3500)},       // office guard
     {id:'tread',p:new THREE.Vector3(143.4,F,-.2),zone:{x:[142.81,143.95],z:[-.95,.5]},label:'Talk',...npc('tread','beatit',143.77,-.25,3500)},           // the guard on the treadmill
     {id:'mirror',p:new THREE.Vector3(171.9,F,2.8),zone:{x:[170.9,171.85],z:[2.1,3.35]},label:'Use computer',ok:()=>!R.hasSong,run(){const keep=keepPlayer();R.bus&&R.bus.gain.setTargetAtTime(0,AU.ctx.currentTime,.1);
@@ -1501,7 +1613,7 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
     ['madeit',160.53,2.34,.32,1.92,[['Sloucho: Oh sick, I made it',2.3]]]],
   // the portals: walk in and you're somewhere else (Unreal's BP_Gate_Maze -> its TeleTarget)
   gates:[[129.68,-3.2,138.87,5.16,-Math.PI/2],[142.43,18.47,149.75,.55,0],[133.86,-8.73,155.03,9.41,Math.PI/2],[156.14,22.8,125.73,-17.57,-Math.PI/2]],
-  update(R,dt){const p=player.pos,t=performance.now()/1000;
+  update(R,dt){const p=player.pos,t=performance.now()/1000;if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('Nothing Like Me');
     if(state.mode==='play')this.startLoops(R);
     if(R.bus)R.bus.gain.setTargetAtTime(state.mode==='cut'?0:1,AU.ctx.currentTime,.15);
     // listener at the camera
