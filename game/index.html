@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796119976";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796120977";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -930,18 +930,18 @@ function doomscroll({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
       if(R.state==='miss'&&R.t>1.1){R.state=R===reels[0]?'spin':'hold'}}}};
   const rr=(x,y,w,h,r)=>{cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()};
   const draw=()=>{cx.clearRect(0,0,W,H);cx.fillStyle='#fafaf9';cx.fillRect(0,0,W,H);
-    const FH=H-66,pad=16,gap=10,th=Math.min((W-2*pad-2*gap)/3*16/9*.8,FH*.48),cw=th*9/16,sp=th+8,x0=(W-(cw*3+gap*2))/2,y0=FH/2-th/2;   // the feeds live above the footer (Stop pill)
-    reels.forEach((R,ri)=>{const x=x0+ri*(cw+gap);cx.save();rr(x,0,cw,FH,0);cx.clip();
-      for(let i=Math.floor(R.pos)-3;i<=Math.floor(R.pos)+3;i++){const y=y0+(i-R.pos)*sp,id=R.strip[mod(i)];if(y>FH||y+th<0)continue;
+    const TOP=34,FH=H-66-22,pad=16,gap=10,th=Math.min((W-2*pad-2*gap)/3*16/9*.8,(FH-TOP)*.5),cw=th*9/16,sp=th+8,x0=(W-(cw*3+gap*2))/2,y0=TOP+(FH-TOP)/2-th/2;   // the feeds live above the footer (Stop pill)
+    reels.forEach((R,ri)=>{const x=x0+ri*(cw+gap);cx.save();rr(x,TOP,cw,FH-TOP,0);cx.clip();
+      for(let i=Math.floor(R.pos)-3;i<=Math.floor(R.pos)+3;i++){const y=y0+(i-R.pos)*sp,id=R.strip[mod(i)];if(y>FH||y+th<TOP)continue;
         cx.save();rr(x,y,cw,th,8);cx.clip();
         if(id===C){if(cardImg.complete&&cardImg.naturalWidth)cx.drawImage(cardImg,x,y,cw,th);else{cx.fillStyle='#fff';cx.fillRect(x,y,cw,th)}}
         else if(atlas.complete&&atlas.naturalWidth)cx.drawImage(atlas,(id%6)*180,(id/6|0)*320,180,320,x,y,cw,th);else{cx.fillStyle='#222';cx.fillRect(x,y,cw,th)}
         cx.restore()}
-      if(R.state==='miss'){cx.fillStyle='rgba(250,250,249,.6)';cx.fillRect(x,0,cw,FH)}
+      if(R.state==='miss'){cx.fillStyle='rgba(250,250,249,.6)';cx.fillRect(x,TOP,cw,FH-TOP)}
       cx.restore()});
     // fade the feeds out above and below the middle window
     const fd=(a,b,c0,c1)=>{const g=cx.createLinearGradient(0,a,0,b);g.addColorStop(0,c0);g.addColorStop(1,c1);cx.fillStyle=g;cx.fillRect(0,Math.min(a,b),W,Math.abs(b-a))};
-    fd(0,y0-6,'rgba(250,250,249,1)','rgba(250,250,249,.35)');fd(y0+th+6,FH,'rgba(250,250,249,.35)','rgba(250,250,249,1)');
+    fd(TOP,y0-6,'rgba(250,250,249,1)','rgba(250,250,249,.35)');fd(y0+th+6,FH,'rgba(250,250,249,.35)','rgba(250,250,249,1)');
     // the window: one frame per feed; the feed you're stopping now is outlined in black
     reels.forEach((R,ri)=>{const x=x0+ri*(cw+gap);rr(x-1.5,y0-1.5,cw+3,th+3,9);cx.lineWidth=ri===cur&&!done?3:1.5;cx.strokeStyle=R.state==='lock'?'#000':ri===cur&&!done?'#000':'rgba(0,0,0,.18)';cx.stroke()})};
   let last=performance.now(),raf=0;const loop=now=>{const dt=Math.min(.033,(now-last)/1000);last=now;step(dt);draw();raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
