@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796085533";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796086470";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -118,7 +118,7 @@ function eyeTex(){const c=document.createElement('canvas');c.width=c.height=256;
 const AU={ctx:null,world:null,bufs:{},amb:null};
 const GAME_DB=14;   // the game's level against the songs: Co's mix sat 14 dB under the songs, so the game comes up 14 and the songs play as on the website
 function initAudio(){if(AU.ctx)return;try{const c=AU.ctx=new (window.AudioContext||window.webkitAudioContext)();AU.master=c.createGain();AU.master.gain.value=Math.pow(10,GAME_DB/20);const lim=c.createDynamicsCompressor();lim.threshold.value=-1.5;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;AU.master.connect(lim).connect(c.destination);
-  AU.world=c.createGain();AU.world.connect(AU.master);
+  AU.duck=c.createGain();AU.duck.connect(AU.master);AU.world=c.createGain();AU.world.connect(AU.duck);AU.ui=c.createGain();AU.ui.connect(AU.master);
   AU.ambGain=c.createGain();AU.ambGain.gain.value=0;AU.ambGain.connect(AU.world)}catch(e){}}
 const VO_GAIN=Number(Q.get('vo'))||.75; // all in-game voice lines (Vincent and Sloucho)
 // mixing: per-file level offsets in dB, set from the mixer (index.mix.html, never deployed); everywhere else MIX.db is empty and every gain is 1
@@ -289,7 +289,7 @@ const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge tab
         if(mt.name==='Rec_Eyes')mt.map=eyeTex();mt.needsUpdate=true})});
       if(g.animations[0]){R.recMixer=new THREE.AnimationMixer(m);R.recMixer.clipAction(g.animations[0]).play()}}
     R.elevCool=0;R.hasAccess=false;R.elevT=-1;
-    await Promise.all([loadBuf('vo_elevator',d+'vo_elevator.mp3'),loadBuf('elevator',d+'sfx_elevator.mp3')]);
+    await Promise.all([loadBuf('vo_elevator',d+'vo_elevator.mp3'),loadBuf('elevator',d+'sfx_elevator.mp3'),loadBuf('enter','l3/sfx_enter.mp3')]); // enter: Pack an Order's mini-game sound, reused for Daily Affirmations
   },
   intro:'l1/intro.mp4',
   footKind:p=>p.x<9.05?'metal':'carpet',
@@ -300,7 +300,7 @@ const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge tab
     {id:'rec',p:new THREE.Vector3(13.5,F,109.6),zone:{x:[12.4,14.6],z:[109.2,109.96]},label:'Talk to receptionist',ok:()=>!R.hasAccess,run(){const keep=keepPlayer();playCut('l1/reception.mp4',()=>{R.hasAccess=true;restorePlayer(keep);state.mode='play'})}},
     // the lounge table to the left of the elevator, under the pink token: Daily Affirmations (wins fall4me)
     {id:'affirm',p:new THREE.Vector3(9.6,F,101.3),zone:{x:[10.0,10.85],z:[100.3,102.3]},label:'Use',ok:()=>!COLL.has('fall4me')&&!R.mgOpen,
-      run(){R.mgOpen=true;state.mode='menu';affirmations({song:'fall4me',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
+      run(){playBuf('enter',.9);R.mgOpen=true;state.mode='menu';affirmations({song:'fall4me',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
     {id:'elev',p:new THREE.Vector3(9.6,F,98.7),zone:{x:[9.3,10.0],z:[98.0,99.45]},label:'Use elevator',ok:()=>performance.now()>R.elevCool,run(){if(!R.hasAccess){R.elevCool=performance.now()+3500;say('I should talk to the receptionist',3);playBuf('vo_elevator',VO_GAIN);return}playBuf('elevator');state.mode='scripted';R.elevT=0}}]},
   // the elevator ride: doors open, Vincent walks in and turns round, doors close, on to the next level
   exitCam:{pos:[12.7,14.1+1.75,98.72],look:[9.0,14.1+1.35,98.72]}, // lobby, square on to the elevator doors
@@ -510,12 +510,14 @@ function songPill(t,locked){const d=document.createElement('div');
     p.classList.toggle('open',open);p.style.maxHeight=open?p.scrollHeight+'px':'0px';e.currentTarget.classList.toggle('active',open)};
   return d}
 // the Songs menu's open/close sounds: kept outside the level sound bank so they work everywhere
-const UIS={};function uiSound(k){const c=AU.ctx;if(!c)return;const go=b=>{const s=c.createBufferSource(),g=c.createGain();g.gain.value=.9*mixG('shared/sfx_'+k+'.mp3');mixReg('shared/sfx_'+k+'.mp3',g,.9,s);s.buffer=b;s.connect(g).connect(AU.world||c.destination);s.start()};
+const UIS={};function uiSound(k){const c=AU.ctx;if(!c)return;const go=b=>{const s=c.createBufferSource(),g=c.createGain();g.gain.value=.9*mixG('shared/sfx_'+k+'.mp3');mixReg('shared/sfx_'+k+'.mp3',g,.9,s);s.buffer=b;s.connect(g).connect(AU.ui||AU.world||c.destination);s.start()};
   if(UIS[k]instanceof AudioBuffer)return go(UIS[k]);uiPre();UIS[k].then&&UIS[k].then(b=>b&&go(b))}
 function uiPre(){const c=AU.ctx;if(!c)return;for(const k of ['open','close','collect'])if(!UIS[k])UIS[k]=fetch(`shared/sfx_${k}.mp3`).then(r=>r.arrayBuffer()).then(a=>c.decodeAudioData(a)).then(b=>{UIS[k]=b;return b}).catch(()=>{UIS[k]=null})}
 function stopSongs(){owAudio.pause();if(owCur)owCur.classList.remove('playing');owCur=null;owT=null}
 // the Songs menu: all 12, locked until you collect them
-function openSongs({reveal,grow,popAt}={}){if(document.getElementById('songsMenu'))return;ouchCSS();if(!grow)uiSound('open');const got=COLL.get();
+// the Songs menu: gameplay sound (ambience, footsteps, voices, effects) fades out while it's open and back in when it closes; the menu's own sounds and the songs aren't affected
+function duckGame(on){const c=AU.ctx;if(!c||!AU.duck)return;const g=AU.duck.gain,t=c.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(on?0:1,t+(on?.4:.6))}
+function openSongs({reveal,grow,popAt}={}){if(document.getElementById('songsMenu'))return;duckGame(true);ouchCSS();if(!grow)uiSound('open');const got=COLL.get();
   const m=document.createElement('div');m.id='songsMenu';m.className='ow';
   m.innerHTML=`<div class="panel"><div class="hd"><div><div class="a">Sloucho</div><div class="b">Broken Spirit</div><div class="c">${got.length} of ${SONGS.length} collected</div></div></div><div class="list"></div><div class="np"><button class="circ-btn np-play" aria-label="Play"><span class="play-icon"></span><span class="pause-icon"></span></button><div class="np-info"><div class="np-t"></div><div class="np-a"></div></div><div class="np-wave"><canvas></canvas></div><div class="np-time">0:00 / 0:00</div></div></div>`;
   const list=m.querySelector('.list');SONGS.forEach(t=>{const p=songPill(t,t.title===reveal||!got.includes(t.title));list.appendChild(p);
@@ -528,7 +530,7 @@ function openSongs({reveal,grow,popAt}={}){if(document.getElementById('songsMenu
       const q=songPill(t,false),info=q.querySelector('.info-btn');Object.assign(q.style,{position:'absolute',left:p.offsetLeft+'px',top:p.offsetTop+'px',width:p.offsetWidth+'px',margin:0,pointerEvents:'none',background:'transparent',borderColor:'transparent'});info.style.opacity=0;
       setTimeout(()=>{if(!p.isConnected)return;p.after(q);q.animate([{opacity:0,transform:'translateY(4px)',filter:'blur(3px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:560,easing:E})},240);
       setTimeout(()=>{if(!p.isConnected)return;ic.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-in',fill:'forwards'}).finished.then(()=>{q.removeAttribute('style');q.classList.add('rv');p.replaceWith(q);requestAnimationFrame(()=>requestAnimationFrame(()=>q.classList.remove('rv')));info.animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'}).finished.then(()=>info.style.opacity='')})},820)},pd)});
-  const close=()=>{uiSound('close');stopSongs();m.remove();removeEventListener('keydown',key,true);document.getElementById('songsBtn')?.classList.remove('open')};m._close=close;const key=e=>{if(e.code==='Escape'){e.stopPropagation();close()}else e.stopPropagation()};
+  const close=()=>{uiSound('close');stopSongs();m.remove();duckGame(false);removeEventListener('keydown',key,true);document.getElementById('songsBtn')?.classList.remove('open')};m._close=close;const key=e=>{if(e.code==='Escape'){e.stopPropagation();close()}else e.stopPropagation()};
   document.getElementById('songsBtn')?.classList.add('open');m.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===m)close()});['touchstart','wheel'].forEach(t=>m.addEventListener(t,e=>e.stopPropagation()));addEventListener('keydown',key,true);
   document.body.appendChild(m);npWire(m);
   if(grow){m.style.animation='none';const pn=m.querySelector('.panel'),full=pn.getBoundingClientRect().height;const dy=innerHeight/2-29-pn.getBoundingClientRect().top;
@@ -1827,7 +1829,7 @@ function fitStart(){if(!LV||!LV.camFix&&!LV.clampCam)return 0;let moved=0;
   camDist=LV.camera(R,_ft,_fd);return moved}
 function startLevel(i,L){LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i);amb.volume=LV.ambVol||.55;
   renderer.toneMapping=LV.render.tone;renderer.toneMappingExposure=Number(Q.get('exp'))||LV.render.exp;
-  if(AU.world)AU.world.gain.value=LV.world;wall=R.wall||null;
+  if(AU.world)AU.world.gain.value=LV.world;if(AU.ui)AU.ui.gain.value=LV.world;if(AU.duck&&!document.getElementById('songsMenu')){AU.duck.gain.cancelScheduledValues(0);AU.duck.gain.value=1}wall=R.wall||null;
   INTERACT=LV.interactions(R);said={};
   const s=(JUMP&&LV.jumps&&LV.jumps[JUMP])||LV.spawn;player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;camPitch=.18;walkW=0;SFX.prev={};
   if(wall){wall.play().catch(()=>{})}
