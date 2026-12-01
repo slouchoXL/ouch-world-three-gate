@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796119032";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796119976";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -317,7 +317,7 @@ const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge tab
 // ============================================================================
 // LEVEL 2 — the Kibo room (Sloucho): video wall, terminal gives the song, west door out
 // ============================================================================
-const L2={tokens:[[59.5,5.6,1.3]], // Doomscroll: on the lab equipment on the right, up the first flight of stairs
+const L2={tokens:[[59.5,5.6,1.6]], // Doomscroll: on the lab equipment on the right, up the first flight of stairs
   name:'kibo',char:'sloucho',dir:'l2/',
   spawn:{x:55.6,y:3.0,z:24.6,face:Math.PI,yaw:0},entryCentred:true,
   render:{tone:THREE.ACESFilmicToneMapping,exp:.5,env:.25,bg:0x050506},
@@ -392,7 +392,7 @@ const L2={tokens:[[59.5,5.6,1.3]], // Doomscroll: on the lab equipment on the ri
     {id:'door',p:new THREE.Vector3(38.9,3.0,-0.4),zone:{x:[38.6,39.35],z:[-1.5,0.7]},label:'Open door',ok:()=>R.hasSong||performance.now()>R.doorCool,run(){if(!R.hasSong){R.doorCool=performance.now()+3500;R.said.door=false;R.vo('door');return}playBuf('eject');state.mode='scripted';R.endT=0}},
     // the terminal at the end of the north arm: only when right up against the desk
     // the lab equipment at the east end of the platform, under the pink token: Doomscroll (wins Goodbye)
-    {id:'doom',p:new THREE.Vector3(59.5,4.13,1.3),zone:{x:[58.2,58.95],z:[0.5,2.3]},label:'Use',ok:()=>!COLL.has('Goodbye')&&!R.mgOpen,
+    {id:'doom',p:new THREE.Vector3(59.5,4.13,1.6),zone:{x:[58.2,58.95],z:[0.8,2.6]},label:'Use',ok:()=>!COLL.has('Goodbye')&&!R.mgOpen,
       run(){playBuf('enter',.9);R.mgOpen=true;state.mode='menu';doomscroll({song:'Goodbye',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
     {id:'term',p:new THREE.Vector3(55.6,4.13,-7.75),zone:{x:[54.0,57.2],z:[-7.75,-7.05]},label:'Use terminal',ok:()=>!R.hasSong,run(){const keep=keepPlayer();playCut('l2/terminal.mp4',()=>{R.hasSong=true;restorePlayer(keep);state.mode='play'})}}]},
   // through the door: turn to face it, fade out, on to the next level
@@ -930,7 +930,7 @@ function doomscroll({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
       if(R.state==='miss'&&R.t>1.1){R.state=R===reels[0]?'spin':'hold'}}}};
   const rr=(x,y,w,h,r)=>{cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()};
   const draw=()=>{cx.clearRect(0,0,W,H);cx.fillStyle='#fafaf9';cx.fillRect(0,0,W,H);
-    const FH=H-66,pad=16,gap=10,th=Math.min((W-2*pad-2*gap)/3*16/9,FH*.6),cw=th*9/16,sp=th+8,x0=(W-(cw*3+gap*2))/2,y0=FH/2-th/2;   // the feeds live above the footer (Stop pill)
+    const FH=H-66,pad=16,gap=10,th=Math.min((W-2*pad-2*gap)/3*16/9*.8,FH*.48),cw=th*9/16,sp=th+8,x0=(W-(cw*3+gap*2))/2,y0=FH/2-th/2;   // the feeds live above the footer (Stop pill)
     reels.forEach((R,ri)=>{const x=x0+ri*(cw+gap);cx.save();rr(x,0,cw,FH,0);cx.clip();
       for(let i=Math.floor(R.pos)-3;i<=Math.floor(R.pos)+3;i++){const y=y0+(i-R.pos)*sp,id=R.strip[mod(i)];if(y>FH||y+th<0)continue;
         cx.save();rr(x,y,cw,th,8);cx.clip();
