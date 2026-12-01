@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796146678";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796147816";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -1414,7 +1414,7 @@ const L4={tokens:[[125.09,FY4+1.8,14.94]], // Server Farming: where the Lady pla
     { // drop the two floating FX processors (named 'head' in the export, at the radio and the treadmill), and the plain servers
       // that sit in exactly the same spot as a black one (the two fought and flickered)
       const blk=pieces.filter(p=>/^SM_Server_[ABC]\.001$/.test(p.m));
-      for(let i=pieces.length-1;i>=0;i--){const p=pieces[i];if(/^head(\.\d+)?$/.test(p.m))pieces.splice(i,1)}
+      for(let i=pieces.length-1;i>=0;i--){const p=pieces[i];if(/^head(\.\d+)?$/.test(p.m)||(p.m==='SM_DeskChair_A01_N1'&&Math.abs(p.M[12]-124.36)<.3&&Math.abs(p.M[14]-13.9)<.3))pieces.splice(i,1)} // the Lady's chair is gone: Server Farming sits in that corner
       for(const b of blk){b.M=b.M.slice();for(const k of [0,1,2,4,5,6,8,9,10])b.M[k]*=1.012}} // the black servers are a shell: the plain server under each fills its back, the shell sits just outside it
     const sh=pieces.map(shade),lum=sh.map(c=>.2126*c[0]+.7152*c[1]+.0722*c[2]).sort((a,b)=>a-b),REF=lum[lum.length>>1]||1;
     const PL=lights.filter(l=>l.k==='portal');
@@ -1556,7 +1556,7 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
     // light for Sloucho only (everything else is baked)
     scene.add(new THREE.HemisphereLight(0xdfe6f2,0x14161c,Number(Q.get('hemi'))||.5));
     const key=new THREE.DirectionalLight(0xf2f5fb,Number(Q.get('key'))||.6);key.position.set(140,12,10);key.target.position.set(140,FY4,0);scene.add(key,key.target);
-    R.floor={tiles:fl.tiles,y:FY4};const BODY=Number(Q.get('body'))||.28;R.boxes=fl.boxes.map(([x0,x1,z0,z1,h])=>({x0,x1,z0,z1,h,r:BODY}));
+    R.floor={tiles:fl.tiles,y:FY4};const BODY=Number(Q.get('body'))||.28;R.boxes=fl.boxes.filter(([x0,x1,z0,z1])=>!(x0>=123.7&&x1<=124.72&&z0>=13&&z1<=14.23)).map(([x0,x1,z0,z1,h])=>({x0,x1,z0,z1,h,r:BODY}));   // (minus the chair's corner of the Lady's desk, so you can walk into it)
     // coarse grid so collision and the camera only look at nearby boxes
     R.grid=new Map();const G=4;for(const b of R.boxes)for(let gx=Math.floor((b.x0-1)/G);gx<=Math.floor((b.x1+1)/G);gx++)for(let gz=Math.floor((b.z0-1)/G);gz<=Math.floor((b.z1+1)/G);gz++){const k=gx+','+gz;if(!R.grid.has(k))R.grid.set(k,[]);R.grid.get(k).push(b)}
     R.near=(x,z)=>R.grid.get(Math.floor(x/G)+','+Math.floor(z/G))||[];
@@ -1589,8 +1589,8 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
     const npc=(id,k,x,z,ms)=>({ok:()=>performance.now()>(R.cool[id]||0),run(){R.cool[id]=performance.now()+ms;L4.posSound(R,k,x,FY4+1.5,z,{gain:VO_GAIN,max:9});R.sub(SUB[k])}});
     return [
     {id:'back',p:new THREE.Vector3(117.6,F,3.0),zone:{x:[117.3,118.0],z:[2.3,3.7]},label:'Open door',...talk('back','cantgoback')},                       // the door you came in by
-    // where the Lady played her demos, under the pink token: Server Farming (wins Nothing Like Me)
-    {id:'farm',p:new THREE.Vector3(125.09,F,14.94),r:2.0,label:'Use',ok:()=>!COLL.has('Nothing Like Me')&&!R.mgOpen,
+    // in the corner of the Lady's desk where her chair was, by the pink token: Server Farming (wins Nothing Like Me)
+    {id:'farm',p:new THREE.Vector3(124.42,F,14.22),r:.75,label:'Use',ok:()=>!COLL.has('Nothing Like Me')&&!R.mgOpen,
       run(){playBuf('enter',.9);R.mgOpen=true;state.mode='menu';overheat({song:'Nothing Like Me',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
     {id:'guard',p:new THREE.Vector3(130.35,F,21.5),zone:{x:[129.39,131.3],z:[21.2,21.8]},label:'Talk',...npc('guard','beatit',130.35,20.75,3500)},       // office guard
     {id:'tread',p:new THREE.Vector3(143.4,F,-.2),zone:{x:[142.81,143.95],z:[-.95,.5]},label:'Talk',...npc('tread','beatit',143.77,-.25,3500)},           // the guard on the treadmill
