@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796120977";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796130221";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -950,6 +950,117 @@ function doomscroll({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   const close=()=>{stopSongs();cancelAnimationFrame(raf);removeEventListener('resize',onR);removeEventListener('orientationchange',onR);removeEventListener('keydown',key,true);root.remove();onClose&&onClose(done)};
   root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   return {close}}
+// ============================================================================
+// LOAD-OUT — the studio's mini-game (the storage room keyboard, under the pink token). The storage room from above, in 3D
+// at an angle: the floor is like ice — a pushed flight case (the studio's own SM_FightCase4 model) slides until it hits a
+// wall or a grey block. Like Pokémon's cracked ice, every tile it slides over cracks behind it: slide onto a cracked tile and
+// the case drops, the gear inside is damaged, and the room resets. Get it out the door and up into the van. Five rooms,
+// each checked solvable (shortest routes 8, 9, 10, 11 and 12 pushes), and picked so the back half of every route still has wrong turns
+// that look fine but strand you a few pushes later — not just the first move or two.
+// ============================================================================
+const LOADOUT=[
+  {g:['.....S.','..S.S..','.SS....','.....S.','.S.....','...S...','....S..','..S....'],s:[0,7]},
+  {g:['..S....','S.....S','...S..S','.S...SS','.......','......S','S......','..S....'],s:[1,7]},
+  {g:['.SS...S','.....S.','...S.S.','.S.....','....S.S','..S....','.S.....','.......'],s:[2,7]},
+  {g:['..S....','...S...','.S....S','....S..','.....SS','..SS...','S.....S','....S..'],s:[5,7]},
+  {g:['....S..','.S....S','...S...','SS.S.S.','S......','S.SSS..','.S....S','....S..'],s:[0,7]}];
+function loadout({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
+  const need=LOADOUT.length,touch=matchMedia('(pointer:coarse)').matches,C=7,Rw=8,DOOR=3;
+  if(!document.getElementById('lo-css')){const st=document.createElement('style');st.id='lo-css';st.textContent=`#ptz .lo-pad{display:flex;gap:8px;pointer-events:auto}
+    #ptz .lo-pad button{width:40px;height:40px;border-radius:50%;border:1px solid #000;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+    #ptz .lo-pad button:hover{background:#222}#ptz .lo-pad svg{width:16px;height:16px}
+    #ptz .affirm.soft{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.15);color:#000;min-width:0;padding:10px 18px}#ptz .affirm.soft:hover{background:rgba(0,0,0,.09)}
+    @media (max-width:480px){#ptz .lo-pad{gap:6px}#ptz .lo-pad button{width:36px;height:36px}#ptz .affirm.soft{padding:9px 13px}}`;document.head.appendChild(st)}
+  const root=document.createElement('div');root.id='ptz';root.className='ow';
+  const arrow=r=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${r}deg)"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`;
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Load-out</div><div class="t2">${touch?'Swipe or use the arrows':'Use the arrows'} to push the flight case into the van. Careful, it’s fragile!</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <canvas></canvas>
+    <div class="ft aff">${'<span><button class="affirm soft" type="button">Reset</button></span><div class="lo-pad"><button data-d="L" aria-label="Left">'+arrow(-90)+'</button><button data-d="U" aria-label="Up">'+arrow(0)+'</button><button data-d="D" aria-label="Down">'+arrow(180)+'</button><button data-d="R" aria-label="Right">'+arrow(90)+'</button></div>'}<div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
+  document.body.appendChild(root);
+  const cv=root.querySelector('canvas'),dots=[...root.querySelectorAll('.dots i')];
+  // the 3D room
+  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0xfafaf9);
+  sc.add(new THREE.HemisphereLight(0xffffff,0x9a9a96,1.5));const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(-3,9,4);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-7,right:7,top:8,bottom:-8,near:.5,far:30});sun.target.position.set(0,0,0);sc.add(sun,sun.target);
+  const world=new THREE.Group();world.position.set(-C/2,0,-Rw/2+1.4);sc.add(world);   // board coords: x 0..C across, z 0..Rw down; the van sits above z=0
+  const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.85,metalness:0,...o});
+  const box=(w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;world.add(b);return b};
+  // floor: polished tiles drawn once to a texture; cracked tiles get their own overlay
+  const ft=document.createElement('canvas');ft.width=C*64;ft.height=Rw*64;const fx=ft.getContext('2d');fx.fillStyle='#f3f3f0';fx.fillRect(0,0,ft.width,ft.height);fx.strokeStyle='rgba(0,0,0,.08)';fx.lineWidth=2;
+  for(let i=0;i<=C;i++){fx.beginPath();fx.moveTo(i*64,0);fx.lineTo(i*64,ft.height);fx.stroke()}for(let j=0;j<=Rw;j++){fx.beginPath();fx.moveTo(0,j*64);fx.lineTo(ft.width,j*64);fx.stroke()}
+  const floorTex=new THREE.CanvasTexture(ft);floorTex.colorSpace=THREE.SRGBColorSpace;floorTex.anisotropy=4;
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(C,Rw),new THREE.MeshStandardMaterial({map:floorTex,roughness:.35,metalness:0}));floor.rotation.x=-Math.PI/2;floor.position.set(C/2,0,Rw/2);floor.receiveShadow=true;world.add(floor);
+  const ct=document.createElement('canvas');ct.width=ct.height=128;{const k=ct.getContext('2d');k.fillStyle='rgba(120,120,116,.18)';k.fillRect(6,6,116,116);k.strokeStyle='rgba(60,60,58,.85)';k.lineWidth=3;k.lineCap='round';
+    const rnd=((a)=>()=>(a=(a*9301+49297)%233280)/233280)(7);for(let n=0;n<7;n++){k.beginPath();let x=64,y=64;k.moveTo(x,y);for(let s=0;s<4;s++){const a=n/7*6.28+(rnd()-.5)*.9;x+=Math.cos(a)*(10+rnd()*10);y+=Math.sin(a)*(10+rnd()*10);k.lineTo(x,y)}k.stroke()}}
+  const crackTex=new THREE.CanvasTexture(ct);crackTex.colorSpace=THREE.SRGBColorSpace;const crackMat=new THREE.MeshBasicMaterial({map:crackTex,transparent:true,depthWrite:false});
+  const crackGeo=new THREE.PlaneGeometry(.98,.98);
+  // walls with the door gap at the top, the ramp, and the van
+  const wallM=std(0x1c1c1c),blockM=std(0xcfcfcb),vanM=std(0xffffff,{roughness:.6}),vanFloorM=std(0xe6e6e3);const T=.14,WH=.5;
+  box(DOOR+T,WH,T,wallM,(DOOR-T)/2,WH/2,-T/2);box(C-DOOR-1+T,WH,T,wallM,DOOR+1+(C-DOOR-1+T)/2-T/2+T/2,WH/2,-T/2);
+  box(T,WH,Rw+T,wallM,-T/2,WH/2,Rw/2);box(T,WH,Rw+T,wallM,C+T/2,WH/2,Rw/2);box(C+2*T,WH,T,wallM,C/2,WH/2,Rw+T/2);
+  const ramp=new THREE.Mesh(new THREE.PlaneGeometry(.9,.6),std(0xdededa));ramp.rotation.x=-Math.PI/2;ramp.position.set(DOOR+.5,.005,-.3);world.add(ramp);
+  const VZ0=-2.5,VZ1=-.6;box(3,.06,VZ1-VZ0,vanFloorM,DOOR+.5,.03,(VZ0+VZ1)/2);box(.12,.95,VZ1-VZ0,vanM,DOOR-1,.47,(VZ0+VZ1)/2);box(.12,.95,VZ1-VZ0,vanM,DOOR+2,.47,(VZ0+VZ1)/2);box(3.12,.95,.12,vanM,DOOR+.5,.47,VZ0);
+  // camera: aerial, tilted so you see the sides of things; orthographic so the room fills the card's width
+  const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);const EL=48*Math.PI/180;cam.position.set(0,Math.sin(EL)*30,Math.cos(EL)*30);cam.lookAt(0,0,0);
+  let W=0,H=0;const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;gl.setSize(W,H,false);
+    // the room fills the space between a clear margin under the instructions (34px) and above the buttons (22px), like Doomscroll
+    const TOP=34,HC=Math.max(1,H-64-14-TOP),a=W/HC,halfW=(C+.5)/2,halfH=((Rw+3.1)*Math.sin(EL)+.6)/2,hw=Math.max(halfW,halfH*a),hh=hw/a,u=2*hh/HC;
+    cam.left=-hw;cam.right=hw;cam.top=hh+TOP*u;cam.bottom=hh+TOP*u-H*u;cam.updateProjectionMatrix()};size();
+  // the flight case
+  const fc=new THREE.Group();world.add(fc);let fcModel=null;
+  glb(V('l5/flightcase.b64.txt')).then(g=>{const o=g.scene;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(m.material.map)m.material.map.anisotropy=4}});
+    const bb=new THREE.Box3().setFromObject(o),c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());o.position.set(-c.x,-bb.min.y,-c.z);const s=.88/Math.max(sz.x,sz.z);const w=new THREE.Group();w.add(o);w.scale.setScalar(s);fc.add(w);fcModel=w}).catch(e=>{console.warn(e);fc.add(box(.88,.45,.55,std(0x111111),0,.225,0))});
+  // state
+  let lv=0,grid,blocks=[],cracks=[],visited,pos,path=[],seg=0,anim=0,moving=false,busy=false,done=false,drop=0,shake=0;
+  const tone=(f,dur,type='sine',gain=.18)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const o=c.createOscillator(),g=c.createGain(),n=c.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);
+    g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(gain,n+.01);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g).connect(AU.world||c.destination);o.start(n);o.stop(n+dur+.05)};
+  const thud=()=>tone(85,.2,'sine',.35),smash=()=>{tone(160,.4,'sawtooth',.12);tone(1200,.3,'square',.05);tone(60,.5,'sine',.3)};
+  const crackAt=(x,y)=>{const m=new THREE.Mesh(crackGeo,crackMat);m.rotation.x=-Math.PI/2;m.rotation.z=((x*7+y*3)%4)*Math.PI/2;m.position.set(x+.5,.004,y+.5);world.add(m);cracks.push(m)};
+  const place=(x,y)=>fc.position.set(x+.5,0,y+.5);
+  const setLevel=i=>{lv=i;grid=LOADOUT[i].g;blocks.forEach(b=>{world.remove(b);b.geometry.dispose()});cracks.forEach(m=>world.remove(m));blocks=[];cracks=[];
+    for(let y=0;y<Rw;y++)for(let x=0;x<C;x++)if(grid[y][x]==='S')blocks.push(box(.9,.62,.9,blockM,x+.5,.31,y+.5));
+    const [sx,sy]=LOADOUT[i].s;pos={x:sx,y:sy};visited=new Set([sx+','+sy]);crackAt(sx,sy);place(sx,sy);fc.rotation.set(0,0,0);fc.visible=true;
+    path=[];moving=false;busy=false;drop=0};setLevel(0);
+  // a push: slide cell by cell; stop at walls/blocks; a cracked tile ahead = the drop; the door column off the top = the van
+  const push=(dx,dy)=>{if(done||busy||moving)return;let x=pos.x,y=pos.y;const cells=[];let end='stop';
+    for(;;){const nx=x+dx,ny=y+dy;
+      if(ny<0){if(x===DOOR&&dy===-1){cells.push({x,y:-.9},{x,y:-1.9});end='van'}break}
+      if(nx<0||nx>=C||ny>=Rw||grid[ny][nx]==='S')break;
+      if(visited.has(nx+','+ny)){cells.push({x:nx,y:ny,crack:true});end='crack';break}
+      x=nx;y=ny;cells.push({x,y})}
+    if(!cells.length){shake=.12;thud();return}
+    path=cells;seg=0;anim=0;moving=true;busy=true;fc.userData.from={...pos};fc.userData.end=end};
+  const step=dt=>{if(!moving)return;anim+=dt*9;
+    while(anim>=1&&moving){anim-=1;const c=path[seg];const from=seg?path[seg-1]:fc.userData.from;
+      if(!c.crack&&c.y>=0){visited.add(c.x+','+c.y);crackAt(c.x,c.y)}
+      seg++;if(seg>=path.length){moving=false;const last=path[path.length-1];pos={x:last.x,y:last.y};arrive(fc.userData.end)}}
+    if(moving){const a=seg?path[seg-1]:fc.userData.from,b=path[seg];place(a.x+(b.x-a.x)*anim,a.y+(b.y-a.y)*anim)}else place(pos.x,pos.y)};
+  const arrive=end=>{if(end==='crack'){drop=.001;shake=.45;smash();setTimeout(()=>{if(!done)setLevel(lv)},1500)}
+    else if(end==='van'){tone(880,.5,'sine',.16);setTimeout(()=>tone(1320,.6,'sine',.1),90);dots.forEach((d,i)=>d.classList.toggle('on',i<=lv));
+      if(lv+1>=need){done=true;COLL.add(song);onSolve&&onSolve();setTimeout(()=>songWin(root,song,close),900)}else setTimeout(()=>setLevel(lv+1),1000)}
+    else{thud();busy=false}};
+  root._lv=()=>({lv,pos,busy,moving,done});root._push=d=>push(...({U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]})[d]); // for automated tests
+  const reset=()=>{if(!done&&!moving&&!drop){uiSound('close');setLevel(lv)}};
+  root.querySelector('.affirm').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();reset()});
+  root.querySelectorAll('.lo-pad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();root._push(b.dataset.d)}));
+  let sw=null;cv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();sw={x:e.clientX,y:e.clientY}});
+  cv.addEventListener('pointerup',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;if(Math.abs(dx)>Math.abs(dy))push(Math.sign(dx),0);else push(0,Math.sign(dy))});
+  cv.addEventListener('pointercancel',()=>sw=null);
+  let last=performance.now(),raf=0;
+  const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);
+    if(drop){drop+=dt;fc.position.y=-Math.min(.25,drop*.6);fc.rotation.z=Math.min(.35,drop*.9);fc.rotation.x=Math.min(.2,drop*.5)}
+    shake=Math.max(0,shake-dt);world.position.x=-C/2+(shake>0?Math.sin(now/16)*.06*shake/.45:0);
+    gl.render(sc,cam);raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+  const onR=()=>{size();[60,250,600].forEach(t=>setTimeout(size,t))};addEventListener('resize',onR);addEventListener('orientationchange',onR);
+  const KEYS={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]};
+  const key=e=>{if(e.code==='Escape'){e.stopPropagation();close();return}const k=KEYS[e.code];if(k){e.stopPropagation();e.preventDefault();if(!e.repeat)push(...k)}else if(e.code==='KeyR'){e.stopPropagation();reset()}};
+  addEventListener('keydown',key,true);
+  const close=()=>{stopSongs();cancelAnimationFrame(raf);removeEventListener('resize',onR);removeEventListener('orientationchange',onR);removeEventListener('keydown',key,true);
+    sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{for(const k in m){const v=m[k];if(v&&v.isTexture)v.dispose()}m.dispose()})}});
+    gl.dispose();gl.forceContextLoss();root.remove();onClose&&onClose(done)};
+  root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
+  return {close}}
 // the Broken Spirit card (Co's card.glb) rendered once into frames turning end over end; Pack an Order draws them like a sprite
 const CARD_FR=36,CARD_MG=1.25;let CARD_P=null;
 function cardFrames(){if(CARD_P)return CARD_P;const FR=CARD_FR,MG=CARD_MG,CW=.15,CH=CW*1.574;
@@ -1040,7 +1151,7 @@ const L3={name:'ware',char:'sloucho',dir:'l3/',amb:'l2/ambience.wav',
 // the finished mix plays the cutscene, the engineer opens the storage-room door, and the secret door at the back goes on to the server maze
 // ============================================================================
 const MIXG=Number(Q.get('mix'))||1.2; // the stems' level (they go through the same world level as everything else)
-const L5={tokens:[[.4,1.6,14.45]], // placeholder: in the storage room, over the keyboard on the right
+const L5={tokens:[[.4,1.6,14.45]], // Load-out: in the storage room, over the keyboard on the right
   name:'studio',char:'sloucho',dir:'l5/',
   spawn:{x:8.44,y:0,z:-0.01,face:-Math.PI/2,yaw:Math.PI/2}, // Unreal's PlayerStart3, at the end of the entry corridor, facing the control room
   entryCentred:true,
@@ -1079,7 +1190,7 @@ const L5={tokens:[[.4,1.6,14.45]], // placeholder: in the storage room, over the
     const un=(s,bits)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));if(!bits)return b;const o=new Uint8Array(grid.w*grid.h);for(let i=0;i<o.length;i++)o[i]=(b[i>>3]>>(7-(i&7)))&1;return o};
     R.grid=grid;R.walk=[un(grid.walk0,1),un(grid.walk1,1)];R.top=[un(grid.top0),un(grid.top1)];R.open=0;
     R.said={};R.cool={};R.stem=0;R.done=false;
-    await Promise.all([...['weak','crunchy','distorted','filtered','drumsok','bassok','musicok','creepy','cantgoback'].map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),...['eject','compile','correct'].map(k=>loadBuf(k,d+'sfx_'+k+'.mp3'))]);
+    await Promise.all([...['weak','crunchy','distorted','filtered','drumsok','bassok','musicok','creepy','cantgoback'].map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),...['eject','compile','correct'].map(k=>loadBuf(k,d+'sfx_'+k+'.mp3')),loadBuf('enter','l3/sfx_enter.mp3')]);
     // the mix: one file per state (the parts already fixed + the current part in the version you just tried); kept compressed, decoded when needed
     R.mixRaw={};await Promise.all(['0k','1k','2k','0w','0d','0f','0c','1w','1d','1f','1c','2w','2d','2f','2c','3w','3d','3f','3c','3k'].map(k=>fetch(d+'mix_'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>{R.mixRaw[k]=a})))},
   // the mix plays from the control-room monitors and never stops: a change swaps to the new version at the same point in the loop
@@ -1119,6 +1230,9 @@ const L5={tokens:[[.4,1.6,14.45]], // placeholder: in the storage room, over the
     const gear=(id,x,z,r=.75)=>({id,p:new THREE.Vector3(x,F,z),r,label:'Use',...use(id)});
     return [
     gear('tape',4.68,3.04),gear('comp',6.29,-2.03),gear('corner',3.64,-3.75,.8),gear('pedals',3.74,.83),
+    // the keyboard in the storage room, under the pink token: Load-out (wins All Night)
+    {id:'beat',p:new THREE.Vector3(.4,F,14.45),r:1.25,label:'Use',ok:()=>!COLL.has('All Night')&&!R.mgOpen,
+      run(){playBuf('enter',.9);R.mgOpen=true;state.mode='menu';loadout({song:'All Night',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
     {id:'back',p:new THREE.Vector3(13.2,F,-.05),zone:{x:[12.85,13.6],z:[-.6,.5]},label:'Open door',ok:()=>performance.now()>(R.cool.back||0),run(){R.cool.back=performance.now()+3500;R.vo('cantgoback')}},  // the way back to the warehouse
     // the secret door at the back of the storage room: on to the server maze
     {id:'maze',p:new THREE.Vector3(1.68,F,18.1),zone:{x:[1.15,2.2],z:[17.7,18.6]},label:'Open door',ok:()=>R.done||performance.now()>(R.cool.maze||0),
@@ -1128,7 +1242,7 @@ const L5={tokens:[[.4,1.6,14.45]], // placeholder: in the storage room, over the
   exitCam:{pos:[1.68,1.9,15.7],look:[1.68,1.6,19.2]},
   scripted(R,dt){if(R.final){const p=player.pos,k=Math.min(1,dt*3);p.x+=(3.98-p.x)*k;p.z+=(.75-p.z)*k;player.face=lerpAng(player.face,-Math.PI/2,Math.min(1,dt*6));return [0,0,false]}R.endT+=dt;player.face=lerpAng(player.face,0,Math.min(1,dt*6));if(R.endT>1.1&&!R.leaving){R.leaving=true;nextLevel()}return [0,0,false]},
   // Unreal's audio trigger box in the storage corridor: plays once
-  update(R,dt){const p=player.pos;
+  update(R,dt){const p=player.pos;if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('All Night');
     if(state.mode==='play'&&!R.mixReady){R.mixReady=true;R.timers.push(setTimeout(()=>{L5.playMix(R,'0w');R.vo('weak')},900))} // after the intro: the mix starts, drums weak
     if(R.mixBus&&AU.ctx&&!R.mixOff)R.mixBus.gain.setTargetAtTime(state.mode==='cut'?0:MIXG,AU.ctx.currentTime,.15);
     if(state.mode!=='play')return;
@@ -2014,7 +2128,7 @@ function lerpAng(a,b,k){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 setTimeout(()=>{fade.style.opacity=0},50);
 initAudio();progInit();preloadFirst();
 loop();
-window.__g={glb:f=>glb(f),affirm:o=>affirmations(o),doom:o=>doomscroll(o),THREE,levelMove:(p,dx,dz)=>LV.move(R,p,dx,dz),AU,amb,state,player,get INTERACT(){return INTERACT},act,setCam:(y,p)=>{camYaw=y;camPitch=p},get camYaw(){return camYaw},keys,cam:camera,R:renderer,get S(){return scene},get lvl(){return R},nextLevel,begin,MIX,mixG,mixKey,playBuf,vid,get level(){return LV&&LV.name},get levelIndex(){return state.level}};
+window.__g={glb:f=>glb(f),affirm:o=>affirmations(o),doom:o=>doomscroll(o),load:o=>loadout(o),THREE,levelMove:(p,dx,dz)=>LV.move(R,p,dx,dz),AU,amb,state,player,get INTERACT(){return INTERACT},act,setCam:(y,p)=>{camYaw=y;camPitch=p},get camYaw(){return camYaw},keys,cam:camera,R:renderer,get S(){return scene},get lvl(){return R},nextLevel,begin,MIX,mixG,mixKey,playBuf,vid,get level(){return LV&&LV.name},get levelIndex(){return state.level}};
 </script>
 </body>
 </html>
