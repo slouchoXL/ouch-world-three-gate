@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796084911";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796085533";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -299,7 +299,7 @@ const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge tab
   interactions(R){const F=14.1;return [
     {id:'rec',p:new THREE.Vector3(13.5,F,109.6),zone:{x:[12.4,14.6],z:[109.2,109.96]},label:'Talk to receptionist',ok:()=>!R.hasAccess,run(){const keep=keepPlayer();playCut('l1/reception.mp4',()=>{R.hasAccess=true;restorePlayer(keep);state.mode='play'})}},
     // the lounge table to the left of the elevator, under the pink token: Daily Affirmations (wins fall4me)
-    {id:'affirm',p:new THREE.Vector3(9.6,F,101.3),zone:{x:[10.0,11.7],z:[99.9,102.7]},label:'Use',ok:()=>!COLL.has('fall4me')&&!R.mgOpen,
+    {id:'affirm',p:new THREE.Vector3(9.6,F,101.3),zone:{x:[10.0,10.85],z:[100.3,102.3]},label:'Use',ok:()=>!COLL.has('fall4me')&&!R.mgOpen,
       run(){R.mgOpen=true;state.mode='menu';affirmations({song:'fall4me',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
     {id:'elev',p:new THREE.Vector3(9.6,F,98.7),zone:{x:[9.3,10.0],z:[98.0,99.45]},label:'Use elevator',ok:()=>performance.now()>R.elevCool,run(){if(!R.hasAccess){R.elevCool=performance.now()+3500;say('I should talk to the receptionist',3);playBuf('vo_elevator',VO_GAIN);return}playBuf('elevator');state.mode='scripted';R.elevT=0}}]},
   // the elevator ride: doors open, Vincent walks in and turns round, doors close, on to the next level
@@ -571,7 +571,7 @@ function siteNav(){
   #acct .items button::before{content:"";position:absolute;inset:2px 0;border-radius:8px;background:rgba(0,0,0,.05);opacity:0;transition:opacity .15s;z-index:-1}#acct .items button:hover::before{opacity:1}
   #acct .pg b{color:#000;font-weight:500;word-break:break-word}#acct .pg p{margin-bottom:12px}#acct .pg p:last-child{margin-bottom:0}
   #acct .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid rgba(0,0,0,.08)}#acct .row:first-of-type{border-top:0}#acct .row span:last-child{color:#000;text-align:right}
-  #acct input{width:100%;padding:10px 14px;border-radius:999px;border:1px solid rgba(0,0,0,.2);background:#f5f5f5;color:#000;font-size:14px;font-family:inherit;outline:none;margin-bottom:10px;user-select:text;-webkit-user-select:text}#acct input:focus{border-color:#000;background:#fff}
+  #acct input{width:100%;padding:10px 14px;border-radius:999px;border:1px solid rgba(0,0,0,.2);background:#f5f5f5;color:#000;font-size:16px;font-family:inherit;outline:none;margin-bottom:10px;user-select:text;-webkit-user-select:text}#acct input:focus{border-color:#000;background:#fff}
   #acct .wide{width:100%;padding:10px 12px;border-radius:999px;border:1px solid #000;background:#000;color:#fff;font-weight:500;font-size:14px;line-height:1;font-family:inherit;cursor:pointer}#acct .wide.soft{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.15);color:#000}
   #acct .err{font-size:12px;color:#c00;min-height:16px;margin:0 0 8px}#acct .bot{margin-top:auto;padding-top:12px}
   #acct .items{flex:1}#acct .foot{text-align:center;font-size:12px;color:rgba(0,0,0,.45);padding:0 16px var(--gap,23px)}
@@ -590,13 +590,15 @@ function siteNav(){
   acct.addEventListener('click',()=>{tray.classList.remove('open');openAccount()});
   // hidden during cutscenes and loading, like the songs button
   setInterval(()=>{const hide=typeof state!=='undefined'&&(state.mode==='cut'||state.mode==='loading');menu.style.display=acct.style.display=hide?'none':'';if(hide)tray.classList.remove('open')},250)}
+// if the phone zoomed in anyway, re-applying the page's viewport setting snaps it back to 100%
+function unzoom(){const m=document.querySelector('meta[name=viewport]');if(!m)return;const c=m.content;m.content=c+',x=1';requestAnimationFrame(()=>m.content=c)}
 function openAccount(){if(document.getElementById('acct'))return;uiSound('open');
   const prev=state.mode;if(prev==='play')state.mode='menu';
   const touch=matchMedia('(pointer:coarse)').matches;
   const ctl=touch?[['Walk','Left stick'],['Look around','Right stick'],['Interact','Tap the hand button']]:[['Walk','W A S D or arrow keys'],['Look around','Click and drag'],['Interact','E']];
   const root=document.createElement('div');root.id='acct';document.body.appendChild(root);
   const key=e=>{if(e.code==='Escape')close();e.stopPropagation()};addEventListener('keydown',key,true);addEventListener('keyup',key,true);
-  const close=()=>{removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);root.remove();if(state.mode==='menu')state.mode=prev};
+  const close=()=>{removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);root.remove();if(state.mode==='menu')state.mode=prev;unzoom()};
   root.addEventListener('pointerdown',e=>{if(e.target===root){uiSound('close');close()}});
   ['pointerdown','touchstart','mousedown','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   // the menu: the site's tray, in the middle of the white screen
@@ -613,7 +615,7 @@ function openAccount(){if(document.getElementById('acct'))return;uiSound('open')
     if(c==='restart'){pg.innerHTML='<p>Start again from the first level. Any songs collected on this playthrough will be lost.</p><div class="bot"><button class="wide rst">Restart</button></div>';pg.querySelector('.rst').onclick=()=>{close();restart()}}
     if(c==='account'){pg.innerHTML='<p>Loading…</p>';
       const signedOut=()=>{pg.innerHTML=`<p>Sign in to save your progress and carry on where you left off.</p><div class="bot"><div class="err"></div><input type="email" placeholder="Email" autocomplete="email"><button class="wide send">Send login link</button></div>`;
-        const inp=pg.querySelector('input'),btn=pg.querySelector('.send'),err=pg.querySelector('.err');
+        const inp=pg.querySelector('input'),btn=pg.querySelector('.send'),err=pg.querySelector('.err');inp.addEventListener('blur',unzoom);
         btn.onclick=async()=>{const email=inp.value.trim();if(!email){err.textContent='Enter your email';return}btn.disabled=true;btn.textContent='Sending…';err.textContent='';
           try{const c=await supa();const {error}=await c.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
             pg.innerHTML='<p>We sent a login link to <b></b>.<br>Open it on this device to sign in.</p>';pg.querySelector('b').textContent=email}
