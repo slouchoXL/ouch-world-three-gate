@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796079806";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796084014";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -243,7 +243,7 @@ const blobTex=glowTex('rgba(0,0,0,.62)','rgba(0,0,0,.3)','rgba(0,0,0,0)');
 // ============================================================================
 // LEVEL 1 — OUCH™ HQ office (Vincent): receptionist grants access, elevator out
 // ============================================================================
-const L1={tokens:[[9.6,15.3,101.3]], // placeholder: above the lounge table to the left of the elevator
+const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge table to the left of the elevator
   name:'office',char:'vincent',dir:'l1/',
   spawn:{x:20.8,y:14.1,z:110.5,face:-Math.PI/2,yaw:Math.PI/2},
   render:{tone:THREE.AgXToneMapping,exp:.85,env:1,bg:0x120c09},
@@ -298,6 +298,9 @@ const L1={tokens:[[9.6,15.3,101.3]], // placeholder: above the lounge table to t
     if(d<r){if(d>1e-5){p.x=cx+ddx/d*r;p.z=cz+ddz/d*r}else{const o=[p.x-c.x0,c.x1-p.x,p.z-c.z0,c.z1-p.z],m=Math.min(...o);if(m===o[0])p.x=c.x0-r;else if(m===o[1])p.x=c.x1+r;else if(m===o[2])p.z=c.z0-r;else p.z=c.z1+r}}}},
   interactions(R){const F=14.1;return [
     {id:'rec',p:new THREE.Vector3(13.5,F,109.6),zone:{x:[12.4,14.6],z:[109.2,109.96]},label:'Talk to receptionist',ok:()=>!R.hasAccess,run(){const keep=keepPlayer();playCut('l1/reception.mp4',()=>{R.hasAccess=true;restorePlayer(keep);state.mode='play'})}},
+    // the lounge table to the left of the elevator, under the pink token: Daily Affirmations (wins fall4me)
+    {id:'affirm',p:new THREE.Vector3(9.6,F,101.3),zone:{x:[10.0,10.95],z:[100.55,102.05]},label:'Use',ok:()=>!COLL.has('fall4me')&&!R.mgOpen,
+      run(){R.mgOpen=true;state.mode='menu';affirmations({song:'fall4me',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
     {id:'elev',p:new THREE.Vector3(9.6,F,98.7),zone:{x:[9.3,10.0],z:[98.0,99.45]},label:'Use elevator',ok:()=>performance.now()>R.elevCool,run(){if(!R.hasAccess){R.elevCool=performance.now()+3500;say('I should talk to the receptionist',3);playBuf('vo_elevator',VO_GAIN);return}playBuf('elevator');state.mode='scripted';R.elevT=0}}]},
   // the elevator ride: doors open, Vincent walks in and turns round, doors close, on to the next level
   exitCam:{pos:[12.7,14.1+1.75,98.72],look:[9.0,14.1+1.35,98.72]}, // lobby, square on to the elevator doors
@@ -307,7 +310,7 @@ const L1={tokens:[[9.6,15.3,101.3]], // placeholder: above the lounge table to t
     if(t>3.6&&t<4.4)player.face=lerpAng(player.face,Math.PI/2,dt*4);
     if(t>5.8&&!R.leaving){R.leaving=true;nextLevel()}
     return [mx,mz,true]},
-  update(R,dt){if(R.recMixer)R.recMixer.update(dt)},
+  update(R,dt){if(R.recMixer)R.recMixer.update(dt);if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('fall4me')},
   camera(R,tgt,dir){ray.set(tgt,dir);ray.far=3.2;const hit=ray.intersectObjects(R.camBlockers,false)[0];return hit?Math.max(.6,hit.distance-.25):2.9}
 };
 
@@ -723,10 +726,7 @@ function showGuide(onDone){ouchCSS();
   ['pointerdown','touchstart','mousedown','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   show()}
 // ============================================================================
-// PACK AN ORDER — a 2D overlay in the style of ouch.world: flick the Broken Spirit NFC card into the box, 5 in a row wins a song
-// ============================================================================
-function packOrder({need=5,song,onSolve,onClose}){ouchCSS();
-  if(!document.getElementById('ptz-css')){const st=document.createElement('style');st.id='ptz-css';st.textContent=`
+function packOrderCSS(){if(!document.getElementById('ptz-css')){const st=document.createElement('style');st.id='ptz-css';st.textContent=`
   #ptz{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding-top:calc(max(12px,env(safe-area-inset-top)) + 54px);background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
     font-family:'PPMori',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;color:#000;touch-action:none;user-select:none;-webkit-user-select:none;animation:ptzIn .25s ease}
   @keyframes ptzIn{from{opacity:0}to{opacity:1}}
@@ -741,7 +741,11 @@ function packOrder({need=5,song,onSolve,onClose}){ouchCSS();
   #ptz .ft{transition:opacity .3s;position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;pointer-events:none}
   #ptz .pill{background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:6px 12px;font-size:13px}
   #ptz .dots{display:flex;gap:6px}#ptz .dots i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.35);transition:background .2s}#ptz .dots i.on{background:#000;border-color:#000}
-  #ptz .won{padding:8px 16px 16px}#ptz .won .lbl{font-size:13px;color:rgba(0,0,0,.45);margin:0 0 10px}`;document.head.appendChild(st)}
+  #ptz .won{padding:8px 16px 16px}#ptz .won .lbl{font-size:13px;color:rgba(0,0,0,.45);margin:0 0 10px}`;document.head.appendChild(st)}}
+// PACK AN ORDER — a 2D overlay in the style of ouch.world: flick the Broken Spirit NFC card into the box, 5 in a row wins a song
+// ============================================================================
+function packOrder({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
+
   const root=document.createElement('div');root.id='ptz';root.className='ow';
   root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Pack an Order</div><div class="t2">Swipe up to throw</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <canvas></canvas><div class="ft"><div class="pill wind"></div><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
@@ -813,6 +817,70 @@ function packOrder({need=5,song,onSolve,onClose}){ouchCSS();
   const close=()=>{stopSongs();cancelAnimationFrame(raf);removeEventListener('resize',onR);removeEventListener('orientationchange',onR);removeEventListener('keydown',key,true);root.remove();onClose&&onClose(done)};
   root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   return {close}}
+// ============================================================================
+// DAILY AFFIRMATIONS — Vincent's mini-game (level 1, the office): a confidence gauge with a needle sweeping across it.
+// Stop the needle in the black band to say the affirmation like you mean it; each one fills the gauge a little more pink.
+// 5 affirmations wins the song. A miss knocks one off (it doesn't reset to zero). Same card, layout and ending as Pack an Order.
+// ============================================================================
+const AFFIRM=['I am good at my job','My contributions have value','I am respected by my colleagues','Mistakes are just opportunities for learning','My employer has my best interests at heart']; // always in this order
+function affirmations({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
+  const touch=matchMedia('(pointer:coarse)').matches;
+  const root=document.createElement('div');root.id='ptz';root.className='ow';
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Daily Affirmations</div><div class="t2">${touch?'Tap Affirm':'Click Affirm or press Space'} when the needle is in the black</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <canvas></canvas><div class="ft aff"><span></span><button class="affirm" type="button">Affirm</button><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
+  document.body.appendChild(root);
+  if(!document.getElementById('aff-css')){const st=document.createElement('style');st.id='aff-css';st.textContent=`#ptz .ft.aff{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}#ptz .ft.aff .dots{justify-self:end}
+    #ptz .affirm{pointer-events:auto;min-width:120px;padding:10px 22px;border-radius:999px;border:1px solid #000;background:#000;color:#fff;font-family:inherit;font-weight:500;font-size:14px;line-height:1;cursor:pointer;touch-action:manipulation}#ptz .affirm:hover{background:#222}#ptz .affirm:active{transform:scale(.97)}`;document.head.appendChild(st)}
+  const cv=root.querySelector('canvas'),cx=cv.getContext('2d'),dots=[...root.querySelectorAll('.dots i')],FONT=getComputedStyle(root).fontFamily;
+  let W=0,H=0;const DPR=Math.min(2,devicePixelRatio||1);
+  const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)};size();
+  // the needle sweeps -90°..+90° (a sine, so it slows at the ends); the band moves each round and narrows as confidence grows
+  let conf=0,shown=0,t=0,done=false,lock=0,band=0,miss=0;
+  // the words on screen are always the affirmation to say now (1 → 5); fade 1 = fading out to show the next one
+  const textFor=c=>({s:AFFIRM[Math.min(c,AFFIRM.length-1)],grey:false});let tx={...textFor(0),a:1,fade:0,next:null};
+  const BAND=[.30,.26,.23,.20,.18],SPD=[1.9,2.1,2.3,2.5,2.7];
+  const newBand=()=>{band=(Math.random()*2-1)*.55};newBand();
+  const ang=()=>Math.sin(t)*Math.PI/2;
+  const tone=(f,dur,type='sine',gain=.18)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const o=c.createOscillator(),g=c.createGain(),n=c.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);
+    g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(gain,n+.01);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g).connect(AU.world||c.destination);o.start(n);o.stop(n+dur+.05)};
+  const hit=()=>{if(done||lock>0)return;const a=ang(),w=BAND[Math.min(conf,BAND.length-1)]*Math.PI/2;
+    if(Math.abs(a-band*Math.PI/2)<=w/2){conf++;if(conf<need){tx.fade=1;tx.hold=.15;tx.next=textFor(conf)}tone(880,.5,'sine',.16);setTimeout(()=>tone(1320,.6,'sine',.1),90);lock=1.35}
+    else{miss=1;conf=Math.max(0,conf-1);tx.grey=true;tx.fade=1;tx.hold=.3;tx.next=textFor(conf);tone(150,.25,'triangle',.2);lock=1.5}
+    dots.forEach((d,i)=>d.classList.toggle('on',i<conf));
+    if(conf>=need){done=true;COLL.add(song);onSolve&&onSolve();setTimeout(()=>songWin(root,song,close),900);return}
+    setTimeout(()=>{if(!done)newBand()},750)};
+  const btn=root.querySelector('.affirm');btn.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();hit()});
+  root._in=()=>!done&&lock<=0&&Math.abs(ang()-band*Math.PI/2)<=BAND[Math.min(conf,BAND.length-1)]*Math.PI/4*.8; // for automated tests: is the needle inside the band right now
+  // the words: the last affirmation said : a hit moves on to the next; a miss greys it out and brings back the one before (or the same one, on the first)
+  const wrap=(txt,max)=>{const out=[];let cur='';for(const w of txt.split(' ')){const tr=cur?cur+' '+w:w;if(cx.measureText(tr).width>max&&cur){out.push(cur);cur=w}else cur=tr}out.push(cur);return out};
+  const draw=()=>{cx.clearRect(0,0,W,H);cx.fillStyle='#fafaf9';cx.fillRect(0,0,W,H);
+    // affirmation
+    const fs=Math.round(Math.min(W*.075,30));cx.font=`500 ${fs}px ${FONT}`;cx.textAlign='center';cx.textBaseline='alphabetic';
+    const ls=wrap(tx.s,W*.82),lh=fs*1.18,ty=H*.24-lh;cx.save();cx.globalAlpha=tx.a;cx.fillStyle=tx.grey?'rgba(0,0,0,.35)':'#000';
+    ls.forEach((l,i)=>cx.fillText(l,W/2,ty+i*lh));cx.restore();
+    // gauge
+    const R=Math.min(W*.38,H*.42),gx=W/2,gy=H*.78,th=Math.max(14,R*.16);
+    const arc=(a0,a1,c,wd=th)=>{cx.beginPath();cx.arc(gx,gy,R,-Math.PI/2+a0,-Math.PI/2+a1);cx.strokeStyle=c;cx.lineWidth=wd;cx.lineCap='butt';cx.stroke()};
+    arc(-Math.PI/2,Math.PI/2,'#ececea');
+    // confidence fill: pink from the left, eased
+    shown+=(conf-shown)*.12;if(shown>.01)arc(-Math.PI/2,-Math.PI/2+Math.PI*shown/need,'#ff2d9b',th*.38);
+    // the band
+    const w=BAND[Math.min(conf,BAND.length-1)]*Math.PI/2,bc=band*Math.PI/2;if(!done)arc(bc-w/2,bc+w/2,'#000');
+    // ticks
+    cx.strokeStyle='rgba(0,0,0,.18)';cx.lineWidth=1;for(let k=0;k<=10;k++){const a=-Math.PI+k*Math.PI/10,r0=R+th/2+4,r1=r0+(k%5?5:9);cx.beginPath();cx.moveTo(gx+Math.cos(a)*r0,gy+Math.sin(a)*r0);cx.lineTo(gx+Math.cos(a)*r1,gy+Math.sin(a)*r1);cx.stroke()}
+    // needle
+    const a=ang()-Math.PI/2,nl=R+th*.2;cx.strokeStyle=miss>0?'#c4c4c0':'#000';cx.lineWidth=3;cx.lineCap='round';cx.beginPath();cx.moveTo(gx,gy);cx.lineTo(gx+Math.cos(a)*nl,gy+Math.sin(a)*nl);cx.stroke();
+    cx.fillStyle='#000';cx.beginPath();cx.arc(gx,gy,7,0,7);cx.fill();
+    // label under the gauge
+    cx.font=`400 13px ${FONT}`;cx.fillStyle='rgba(0,0,0,.45)';cx.fillText(`${Math.round(shown/need*100)}%`,gx,gy+26)};
+  let last=performance.now(),raf=0;
+  const loop=now=>{const dt=Math.min(.033,(now-last)/1000);last=now;if(!done&&lock<=0)t+=dt*SPD[Math.min(conf,SPD.length-1)];lock-=dt;miss=Math.max(0,miss-dt*1.6);
+    if(tx.fade){if(tx.hold>0)tx.hold-=dt;else{tx.a-=dt/.6;if(tx.a<=0){tx={...tx.next,a:0,fade:0,next:null}}}}else tx.a=Math.min(1,tx.a+dt/.6);draw();raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+  const onR=()=>{size();[60,250,600].forEach(t=>setTimeout(size,t))};addEventListener('resize',onR);addEventListener('orientationchange',onR);
+  const key=e=>{if(e.code==='Escape'){e.stopPropagation();close()}else if(e.code==='Space'||e.code==='KeyE'||e.code==='Enter'){e.stopPropagation();e.preventDefault();if(!e.repeat)hit()}else if(/^(Key[WASD]|Arrow)/.test(e.code))e.stopPropagation()};addEventListener('keydown',key,true);
+  const close=()=>{stopSongs();cancelAnimationFrame(raf);removeEventListener('resize',onR);removeEventListener('orientationchange',onR);removeEventListener('keydown',key,true);root.remove();onClose&&onClose(done)};
+  root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
+  return {close}}
 // the Broken Spirit card (Co's card.glb) rendered once into frames turning end over end; Pack an Order draws them like a sprite
 const CARD_FR=36,CARD_MG=1.25;let CARD_P=null;
 function cardFrames(){if(CARD_P)return CARD_P;const FR=CARD_FR,MG=CARD_MG,CW=.15,CH=CW*1.574;
@@ -857,7 +925,7 @@ const L3={name:'ware',char:'sloucho',dir:'l3/',amb:'l2/ambience.wav',
     const BODY=Number(Q.get('body'))||.28;R.boxes=fl.boxes.map(([x0,x1,z0,z1,h])=>({x0,x1,z0,z1,h,r:BODY}));
     R.said={};R.cool={};
     await Promise.all([['merch','vo_merch'],['back','vo_cantgoback'],['locked1','vo_locked1'],['locked2','vo_locked2'],['eject','sfx_eject'],['chime','sfx_chime'],['damn','vo_damn'],['enter','sfx_enter'],['collect','sfx_collect']].map(([k,f])=>loadBuf(k,d+f+'.mp3')));
-    cardFrames();R.bob=plumbob(scene,68.28,1.7,-2.0);if(COLL.has('fall4me')){R.puz1=true;R.bob.visible=false} // the order table's marker (gone once its song is collected)
+    cardFrames();R.bob=plumbob(scene,68.28,1.7,-2.0);if(COLL.has('Don’t Panic!')){R.puz1=true;R.bob.visible=false} // the order table's marker (gone once its song is collected)
   },
   intro:null, // no opening cutscene: straight in from the loading image
   footKind:()=>'concrete',
@@ -873,9 +941,9 @@ const L3={name:'ware',char:'sloucho',dir:'l3/',amb:'l2/ambience.wav',
     {id:'back',p:new THREE.Vector3(68.05,F,6.1),zone:{x:[67.3,69.1],z:[5.85,6.55]},label:'Open door',...talk('back','back')},          // the double doors you came in by
     {id:'east',p:new THREE.Vector3(74.5,F,3.3),zone:{x:[74.0,74.9],z:[2.75,3.85]},label:'Open door',...talk('east','locked1')},         // locked
     {id:'west',p:new THREE.Vector3(63.1,F,3.1),zone:{x:[62.7,63.5],z:[2.6,3.7]},label:'Open door',...talk('west','locked2')},           // locked
-    // the table straight ahead as you walk in, up against the shelving: pack an order (wins fall4me)
+    // the table straight ahead as you walk in, up against the shelving: pack an order (wins Don't Panic!)
     {id:'crates',p:new THREE.Vector3(68.28,F,-1.25),zone:{x:[67.4,69.1],z:[-1.4,-.5]},label:'Use',ok:()=>!R.puz1&&!R.puzOpen,
-      run(){playBuf('enter',.9);R.puzOpen=true;R.ex=L3.exitCam;L3.exitCam=null;state.mode='scripted';packOrder({song:'fall4me',onSolve(){R.puz1=true;if(R.bob)R.bob.visible=false},onClose(){R.puzOpen=false;L3.exitCam=R.ex;state.mode='play'}})}},
+      run(){playBuf('enter',.9);R.puzOpen=true;R.ex=L3.exitCam;L3.exitCam=null;state.mode='scripted';packOrder({song:'Don’t Panic!',onSolve(){R.puz1=true;if(R.bob)R.bob.visible=false},onClose(){R.puzOpen=false;L3.exitCam=R.ex;state.mode='play'}})}},
     {id:'exit',p:new THREE.Vector3(73.78,F,-5.4),zone:{x:[73.25,74.3],z:[-5.75,-5.1]},label:'Open door',ok:()=>true,run(){playBuf('eject');state.mode='scripted';R.endT=0}}]},
   // through the south door: turn to face it, fade out, on to the next level
   exitCam:{pos:[73.78,.05+1.9,-1.9],look:[73.78,.05+1.6,-5.9]},
@@ -1877,7 +1945,7 @@ function lerpAng(a,b,k){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 setTimeout(()=>{fade.style.opacity=0},50);
 initAudio();progInit();preloadFirst();
 loop();
-window.__g={THREE,levelMove:(p,dx,dz)=>LV.move(R,p,dx,dz),AU,amb,state,player,get INTERACT(){return INTERACT},act,setCam:(y,p)=>{camYaw=y;camPitch=p},get camYaw(){return camYaw},keys,cam:camera,R:renderer,get S(){return scene},get lvl(){return R},nextLevel,begin,MIX,mixG,mixKey,playBuf,vid,get level(){return LV&&LV.name},get levelIndex(){return state.level}};
+window.__g={affirm:o=>affirmations(o),THREE,levelMove:(p,dx,dz)=>LV.move(R,p,dx,dz),AU,amb,state,player,get INTERACT(){return INTERACT},act,setCam:(y,p)=>{camYaw=y;camPitch=p},get camYaw(){return camYaw},keys,cam:camera,R:renderer,get S(){return scene},get lvl(){return R},nextLevel,begin,MIX,mixG,mixKey,playBuf,vid,get level(){return LV&&LV.name},get levelIndex(){return state.level}};
 </script>
 </body>
 </html>
