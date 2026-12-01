@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796084014";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796084911";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -299,7 +299,7 @@ const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge tab
   interactions(R){const F=14.1;return [
     {id:'rec',p:new THREE.Vector3(13.5,F,109.6),zone:{x:[12.4,14.6],z:[109.2,109.96]},label:'Talk to receptionist',ok:()=>!R.hasAccess,run(){const keep=keepPlayer();playCut('l1/reception.mp4',()=>{R.hasAccess=true;restorePlayer(keep);state.mode='play'})}},
     // the lounge table to the left of the elevator, under the pink token: Daily Affirmations (wins fall4me)
-    {id:'affirm',p:new THREE.Vector3(9.6,F,101.3),zone:{x:[10.0,10.95],z:[100.55,102.05]},label:'Use',ok:()=>!COLL.has('fall4me')&&!R.mgOpen,
+    {id:'affirm',p:new THREE.Vector3(9.6,F,101.3),zone:{x:[10.0,11.7],z:[99.9,102.7]},label:'Use',ok:()=>!COLL.has('fall4me')&&!R.mgOpen,
       run(){R.mgOpen=true;state.mode='menu';affirmations({song:'fall4me',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
     {id:'elev',p:new THREE.Vector3(9.6,F,98.7),zone:{x:[9.3,10.0],z:[98.0,99.45]},label:'Use elevator',ok:()=>performance.now()>R.elevCool,run(){if(!R.hasAccess){R.elevCool=performance.now()+3500;say('I should talk to the receptionist',3);playBuf('vo_elevator',VO_GAIN);return}playBuf('elevator');state.mode='scripted';R.elevT=0}}]},
   // the elevator ride: doors open, Vincent walks in and turns round, doors close, on to the next level
@@ -730,14 +730,14 @@ function packOrderCSS(){if(!document.getElementById('ptz-css')){const st=documen
   #ptz{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding-top:calc(max(12px,env(safe-area-inset-top)) + 54px);background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
     font-family:'PPMori',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;color:#000;touch-action:none;user-select:none;-webkit-user-select:none;animation:ptzIn .25s ease}
   @keyframes ptzIn{from{opacity:0}to{opacity:1}}
-  #ptz .card{position:relative;width:min(92vw,460px,calc((100dvh - 160px)*.8));background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.10)}
+  #ptz .card{position:relative;width:min(94vw,520px);background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.10)}
   #ptz .hd{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 16px 0}
   #ptz .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:30px}#ptz .t2{font-size:13px;color:rgba(0,0,0,.45);margin-top:2px;line-height:1.3}
   #ptz .x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font:400 18px/1 inherit;color:#000;flex:none}
   #ptz .x:hover{border-color:rgba(0,0,0,.3)}
   /* phone on its side: same width as the Songs menu, the throw area takes the height that's left */
   @media (orientation:landscape) and (max-height:560px){#ptz .card{width:min(94vw,520px)}#ptz canvas{aspect-ratio:auto;height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - 14px - 64px)}}
-  #ptz canvas{display:block;width:100%;aspect-ratio:4/5;touch-action:none;cursor:grab}
+  #ptz canvas{display:block;width:100%;height:min(calc(min(94vw,520px)*1.25),calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - 72px - max(24px,env(safe-area-inset-bottom) + 16px)));touch-action:none;cursor:grab}
   #ptz .ft{transition:opacity .3s;position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;pointer-events:none}
   #ptz .pill{background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:6px 12px;font-size:13px}
   #ptz .dots{display:flex;gap:6px}#ptz .dots i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.35);transition:background .2s}#ptz .dots i.on{background:#000;border-color:#000}
@@ -855,11 +855,11 @@ function affirmations({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
   const wrap=(txt,max)=>{const out=[];let cur='';for(const w of txt.split(' ')){const tr=cur?cur+' '+w:w;if(cx.measureText(tr).width>max&&cur){out.push(cur);cur=w}else cur=tr}out.push(cur);return out};
   const draw=()=>{cx.clearRect(0,0,W,H);cx.fillStyle='#fafaf9';cx.fillRect(0,0,W,H);
     // affirmation
-    const fs=Math.round(Math.min(W*.075,30));cx.font=`500 ${fs}px ${FONT}`;cx.textAlign='center';cx.textBaseline='alphabetic';
-    const ls=wrap(tx.s,W*.82),lh=fs*1.18,ty=H*.24-lh;cx.save();cx.globalAlpha=tx.a;cx.fillStyle=tx.grey?'rgba(0,0,0,.35)':'#000';
+    const fs=Math.round(Math.min(W*.075,30,H*.11));cx.font=`500 ${fs}px ${FONT}`;cx.textAlign='center';cx.textBaseline='alphabetic';
+    const ls=wrap(tx.s,W*.82),lh=fs*1.18,ty=Math.max(fs+14,H*.24-lh);cx.save();cx.globalAlpha=tx.a;cx.fillStyle=tx.grey?'rgba(0,0,0,.35)':'#000';
     ls.forEach((l,i)=>cx.fillText(l,W/2,ty+i*lh));cx.restore();
     // gauge
-    const R=Math.min(W*.38,H*.42),gx=W/2,gy=H*.78,th=Math.max(14,R*.16);
+    const FT=64,gy=H-FT-30,res=H<380?2:3,R=Math.max(40,Math.min(W*.38,H*.42,gy-(ty+(res-1)*lh)-30)),gx=W/2,th=Math.max(14,R*.16);
     const arc=(a0,a1,c,wd=th)=>{cx.beginPath();cx.arc(gx,gy,R,-Math.PI/2+a0,-Math.PI/2+a1);cx.strokeStyle=c;cx.lineWidth=wd;cx.lineCap='butt';cx.stroke()};
     arc(-Math.PI/2,Math.PI/2,'#ececea');
     // confidence fill: pink from the left, eased
