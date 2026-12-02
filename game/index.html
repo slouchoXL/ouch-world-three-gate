@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796244117";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796252076";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -311,7 +311,13 @@ const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge tab
     if(t>5.8&&!R.leaving){R.leaving=true;nextLevel()}
     return [mx,mz,true]},
   update(R,dt){if(R.recMixer)R.recMixer.update(dt);if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('fall4me')},
-  camera(R,tgt,dir){ray.set(tgt,dir);ray.far=3.2;const hit=ray.intersectObjects(R.camBlockers,false)[0];return hit?Math.max(.6,hit.distance-.25):2.9}
+  camera(R,tgt,dir){ray.set(tgt,dir);ray.far=3.2;const hit=ray.intersectObjects(R.camBlockers,false)[0];return hit?Math.max(.6,hit.distance-.25):2.9},
+  // as the warehouse: the line from Sloucho to the camera (after the over-the-shoulder shift) must not pass through a wall;
+  // it pulls in at once and eases back out, and he's hidden if the camera ends up inside his head
+  camFix(R,tgt,c,dt){const d=_v6.subVectors(c,tgt),L=d.length()||1;d.divideScalar(L);ray.set(tgt,d);ray.far=L+.3;
+    const hit=ray.intersectObjects(R.camBlockers,false)[0];let k=hit?Math.max(.12/L,(hit.distance-.3)/L):1;k=Math.min(1,k);
+    R.camK=R.camK===undefined?k:(k<R.camK?k:R.camK+(k-R.camK)*Math.min(1,dt*3));
+    c.set(tgt.x+d.x*L*R.camK,tgt.y+d.y*L*R.camK,tgt.z+d.z*L*R.camK);if(rig)rig.visible=R.camK*L>.5}
 };
 
 // ============================================================================
@@ -411,8 +417,12 @@ const L2={tokens:[[59.5,5.6,1.6]], // Doomscroll: on the lab equipment on the ri
 // OUCH.WORLD LOOK + SONGS — the site's pills (from /portal and the home page), the songs you've collected, and the Songs menu
 // ============================================================================
 // the 12 Broken Spirit tracks, in the home page's order, with the /portal page's details (audio from ouch.world)
-const SONGS=[{"title": "fall4me", "feat": null, "featInstagram": null, "bpm": "90", "duration": "1:55", "desc": "Created in Dublin in February 2025. This song began the journey of Broken Spirit, I had tried to create a classical string and piano song in D Major because I listen to Lyric FM a lot when im driving. I quickly realized I had no idea what I was doing so I just started hurling effects at everything and destroying it. Eventually I reached out to my friend Chloe Fitzgerald who re-recorded the string parts I wrote, and from those recordings I created a new arrangement for the intro, and harmonies to support my voice in the second section of the track. I don’t know why I kept singing fall4me, usually I just put on the headphones and hum melodies until somethings feels right, then I try and match that melody with syllables, I’m kinda lazy so once I found that phrase I just sang it as many ways as possible before pitching it up and resampling it until it sounded very non-human, just the way I like it…", "src": "https://ouch.world/assets/bsalbum/Sloucho - fall4me.mp3"}, {"title": "Nothing Like Me", "feat": "Jaydonclover", "featInstagram": "https://instagram.com/jaydonclover", "bpm": "120", "duration": "2:58", "desc": "Created in London in June 2026. I’ve been a fan of Jaydon’s music for a long time, I sampled her voice on ‘Make it Work’ from my 2024 album NPC and since then held out hope that one day I would get to work with her for real. In the end I just DM’d her before a writing trip to London and she was down to link up. She ended up being late to the studio and I had nothing prepared so I speed ran a beat in 30 minutes, played it for her and she wrote the whole song in like 2 hours. We talked about relationships, losing confidence, perseverance, and just staying true to your values. A big part of the collaboration process for me is just being able to speak to people who are striving towards the same thing, music can be extremely isolating, and it’s rare that people truly understand what you’re going through. The instrumental is a patchwork of samples, adlibs, and scrappy bits of poorly stem extracted piano, with the bass sound being the only VST on the whole song. I wanted this whole album to feel like it had sounded pristine at one point like an immaculate digital conception, but was degraded, eroded and ruined by human error.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Nothing Like Me (ft. Jaydonclover).mp3"}, {"title": "Angel", "feat": null, "featInstagram": null, "bpm": "130", "duration": "3:52", "desc": "Created in Mexico in March 2025, I played two shows in CDMX and met Mensik, Pearla, Lapi and the whole Furia gang. The time difference had me waking up at 7am every day and just hearing city come to life from my apartment. I recorded the sounds of the street from the balcony and resampled them into FX and other little ear candy moment across the song. I didn’t have a microphone so I just recorded intro vocal with the Voice Memo app which gave it this really weird crackly texture that I loved. In January 2026 I visited IceMorph in Brighton and made another similar track with more or less the same process, then while in London got Alex Gough to record the lead vocal and from there I made a mashup of both songs hence the second title in the name.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Angel.mp3"}, {"title": "Something Else", "feat": "Kibo", "featInstagram": "https://instagram.com/kibo_69_", "bpm": "124", "duration": "1:57", "desc": "Created in London in July 2025. I met Kibo at Clash of the Quays in 2025 and turns out Rory had shown him my music and he was a fan. I wanted to make something for him that would sound really different to what he had released, so I chopped up loads of samples in bed one night and made the first half of the instrumental. When we linked up in London it was like 30 degrees and we were in a studio with zero air conditioning so we only recorded half the verse before we succumbed to heat stroke. A year later we recorded the second half and put the final touches on it. This song has 3 beat switches and still comes in under 2 minutes, the hallmark of a good Sloucho song imo.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Something Else (ft. Kibo).mp3"}, {"title": "Goodbye", "feat": null, "featInstagram": null, "bpm": "150", "duration": "4:22", "desc": "Created in Sligo in September 2024. Rory had a residency in The Regional Cultural Centre in Letterkenny so we pulled up for a few days and made a bunch of music. We also made 150K in that same week, inspired by the drag race festival that had shut down the whole town, we could hear the engines reving from the studio and tried to make something that people could blast out of their speakers while diffin. I’ve been playing this track in my live show since then and it always goes down well but I never found a place for it until the album really started to take shape. Rory has always been an inspiration for me because of his fearlessness and I think we are very aligned in what we think music ‘should be’.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Goodbye.mp3"}, {"title": "Wiggidy Woo", "feat": null, "featInstagram": null, "bpm": "160", "duration": "4:05", "desc": "Created in Dublin in February 2025. Tommy Holohan hit me up to do a session and we locked in for few hours. We talked a lot about the state of the industry and how difficult it can be to try and make artistic statements in a world that favors genre consistency, immediate understanding, and playing by the rules. We tried a bunch of stuff that sounded terrible for a while but out of nowhere we kind of just realized we had a weapon on our hands. Very proud of the Wiggidy Woo sample, I was deep in a YouTube rabbit hole and managed to pull an adlib from a grime song from 2010 that gave the song this clear identity that we could build the rest of the song around.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Wiggidy Woo.mp3"}, {"title": "Don’t Panic!", "feat": null, "featInstagram": null, "bpm": "140", "duration": "3:43", "desc": "Created in Dublin in September 2026. Coming to the end of this album phase I started to get the itch for dance music again, it had been a while since i just locked in on a club track, i said to myself don’t panic it'll all come back to you, and it did, I made the song start to finish in 2 days. Part of what I love about dance music is the simplicity and with a lot of the Sloucho music it tends to be quite complicated, I think this track was a reminder to me that drums and bass is sometimes all you need, and maybe two chords just to get you from one section to the next.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Dont Panic!.mp3"}, {"title": "All Night", "feat": null, "featInstagram": null, "bpm": "180", "duration": "2:38", "desc": "Created in Dublin in September 2026. I just had another person flake on me after announcing the record and I was determined for the project to have 12 songs. The original All Night that I released last year didn’t really fit the track list anymore, so I speed ran this beat with the OG vocal and made probably my favorite song on the whole record. I think this process is a testament to why I decided to approach the rollout in the way I did, nothing is fixed, the album can change and morph over time, using the NFC Cards as the home for the project means that if tomorrow I make a better song I can just include it in the track list, a privilege you aren’t afforded when pressing music to vinyl.", "src": "https://ouch.world/assets/bsalbum/Sloucho - All Night.mp3"}, {"title": "Catfished V2", "feat": "Crutch", "featInstagram": "https://instagram.com/crutchinn", "bpm": "92", "duration": "2:44", "desc": "Created in Dublin in April 2025. Crutch is a Dublin cult figure, if you know you know. I heard the original that he released produced by New Machine and I really wanted to take it and bring a musicality to it to support his vocal. Something I love in rap music is a no drum, euphoric sound that re-contextualises the lyrics in a way you cant really achieve with a loop. We finally linked up after a year of trying and made a bunch more music which we’re still working on, but I got the all clear for this edit and put it in on the album.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Catfished V2 (ft. Crutch).mp3"}, {"title": "Fake", "feat": "Gemma Dunleavy", "featInstagram": "https://instagram.com/gemmadunleavy_", "bpm": "133", "duration": "3:24", "desc": "Created in Dublin in September 2025. I made the instrumental from my bed a few weeks prior (one of the best places to produce btw) and sent it to Gemma to write to. The concept of the track was the juxtaposition of the vulnerability of songwriting and the hyper-produced, industry ready product that comes out on the other side. Marketing your emotions feels so foreign and can be quite disingenuous and we wanted to explore that with the arrangement and lyrics. The verses reflect the more inward facing processing of emotions, and the choruses reflect the loud and abrasive way in which you need to market yourself to make people listen. The bridge serves as a meta reflection on this dichotomy, eventually ending the song with one last attempt to connect.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Fake (ft. Gemma Dunleavy).mp3"}, {"title": "Love is Fear", "feat": null, "featInstagram": null, "bpm": "150", "duration": "3:29", "desc": "Created in Wicklow in January 2025. This track was one of the worst demos I had made, it sounded so bad for so long, but there was always something interesting about it that I felt compelled to pursue it. It started by trying to recreate Archangel by Burial and mixing that with an up-tempo Hudson Mohawke track. The song really is about the fear that comes with allowing yourself love somebody, you cannot have one without the other. I wanted the song to feel like a David Lynch film where there is no grand resolution to the conflict, just an exploration of the emotions and themes. Hence the repetition of the phrase in the second half, and the balance of melancholic instrumentation with abrasive drums and bass. Check out the music video directed by Elius Grace.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Love is Fear.mp3"}, {"title": "Weightless", "feat": null, "featInstagram": null, "bpm": "155", "duration": "2:56", "desc": "Created in Dublin in January 2025. There was a rough storm for a few days, so I just locked myself in the studio and made a bunch of the early Broken Spirit demos. The idea for this track came from a song I heard Stella and the Dreaming perform at the National Concert Hall. I fell in love with the word Weightless and built the song around the uncertainty of allowing yourself feel new emotions, and eventual liberation that comes with that.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Weightless.mp3"}];
+const SONGS=[{"title": "fall4me", "feat": null, "featInstagram": null, "bpm": "90", "duration": "1:55", "desc": "Created in Dublin in February 2025. This song began the journey of Broken Spirit, I had tried to create a classical string and piano song in D Major because I listen to Lyric FM a lot when im driving. I quickly realized I had no idea what I was doing so I just started hurling effects at everything and destroying it. Eventually I reached out to my friend Chloe Fitzgerald who re-recorded the string parts I wrote, and from those recordings I created a new arrangement for the intro, and harmonies to support my voice in the second section of the track. I don’t know why I kept singing fall4me, usually I just put on the headphones and hum melodies until somethings feels right, then I try and match that melody with syllables, I’m kinda lazy so once I found that phrase I just sang it as many ways as possible before pitching it up and resampling it until it sounded very non-human, just the way I like it…", "src": "https://ouch.world/assets/bsalbum/Sloucho - fall4me.mp3"}, {"title": "Nothing Like Me", "feat": "Jaydonclover", "featInstagram": "https://instagram.com/jaydonclover", "bpm": "120", "duration": "2:58", "desc": "Created in London in June 2026. I’ve been a fan of Jaydon’s music for a long time, I sampled her voice on ‘Make it Work’ from my 2024 album NPC and since then held out hope that one day I would get to work with her for real. In the end I just DM’d her before a writing trip to London and she was down to link up. She ended up being late to the studio and I had nothing prepared so I speed ran a beat in 30 minutes, played it for her and she wrote the whole song in like 2 hours. We talked about relationships, losing confidence, perseverance, and just staying true to your values. A big part of the collaboration process for me is just being able to speak to people who are striving towards the same thing, music can be extremely isolating, and it’s rare that people truly understand what you’re going through. The instrumental is a patchwork of samples, adlibs, and scrappy bits of poorly stem extracted piano, with the bass sound being the only VST on the whole song. I wanted this whole album to feel like it had sounded pristine at one point like an immaculate digital conception, but was degraded, eroded and ruined by human error.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Nothing Like Me (ft. Jaydonclover).mp3"}, {"title": "Angel", "feat": null, "featInstagram": null, "bpm": "130", "duration": "3:52", "desc": "Created in Mexico in March 2025, I played two shows in CDMX and met Mensik, Pearla, Lapi and the whole Furia gang. The time difference had me waking up at 7am every day and just hearing city come to life from my apartment. I recorded the sounds of the street from the balcony and resampled them into FX and other little ear candy moment across the song. I didn’t have a microphone so I just recorded intro vocal with the Voice Memo app which gave it this really weird crackly texture that I loved. In January 2026 I visited IceMorph in Brighton and made another similar track with more or less the same process, then while in London got Alex Gough to record the lead vocal and from there I made a mashup of both songs hence the second title in the name.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Angel.mp3"}, {"title": "Something Else", "feat": "Kibo", "featInstagram": "https://instagram.com/kibo_69_", "bpm": "124", "duration": "1:57", "desc": "Created in London in July 2025. I met Kibo at Clash of the Quays in 2025 and turns out Rory had shown him my music and he was a fan. I wanted to make something for him that would sound really different to what he had released, so I chopped up loads of samples in bed one night and made the first half of the instrumental. When we linked up in London it was like 30 degrees and we were in a studio with zero air conditioning so we only recorded half the verse before we succumbed to heat stroke. A year later we recorded the second half and put the final touches on it. This song has 3 beat switches and still comes in under 2 minutes, the hallmark of a good Sloucho song imo.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Something Else (ft. Kibo).mp3"}, {"title": "Goodbye", "feat": null, "featInstagram": null, "bpm": "150", "duration": "4:22", "desc": "Created in Sligo in September 2024. Rory Sweeney had a residency in The Regional Cultural Centre in Letterkenny so we pulled up for a few days and made a bunch of music. We also made 150K in that same week, inspired by the drag race festival that had shut down the whole town, we could hear the engines reving from the studio and tried to make something that people could blast out of their speakers while diffin. I’ve been playing this track in my live show since then and it always goes down well but I never found a place for it until the album really started to take shape. Rory has always been an inspiration for me because of his fearlessness and I think we are very aligned in what we think music ‘should be’.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Goodbye.mp3"}, {"title": "Wiggidy Woo", "feat": null, "featInstagram": null, "bpm": "160", "duration": "4:05", "desc": "Created in Dublin in February 2025. Tommy Holohan hit me up to do a session and we locked in for few hours. We talked a lot about the state of the industry and how difficult it can be to try and make artistic statements in a world that favors genre consistency, immediate understanding, and playing by the rules. We tried a bunch of stuff that sounded terrible for a while but out of nowhere we kind of just realized we had a weapon on our hands. Very proud of the Wiggidy Woo sample, I was deep in a YouTube rabbit hole and managed to pull an adlib from a grime song from 2010 that gave the song this clear identity that we could build the rest of the song around.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Wiggidy Woo.mp3"}, {"title": "Don’t Panic!", "feat": null, "featInstagram": null, "bpm": "140", "duration": "3:43", "desc": "Created in Dublin in September 2026. Coming to the end of this album phase I started to get the itch for dance music again, it had been a while since i just locked in on a club track, i said to myself don’t panic it'll all come back to you, and it did, I made the song start to finish in 2 days. Part of what I love about dance music is the simplicity and with a lot of the Sloucho music it tends to be quite complicated, I think this track was a reminder to me that drums and bass is sometimes all you need, and maybe two chords just to get you from one section to the next.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Dont Panic!.mp3"}, {"title": "All Night", "feat": null, "featInstagram": null, "bpm": "180", "duration": "2:38", "desc": "Created in Dublin in September 2026. I just had another person flake on me after announcing the record and I was determined for the project to have 12 songs. The original All Night that I released last year didn’t really fit the track list anymore, so I speed ran this beat with the OG vocal and made probably my favorite song on the whole record. I think this process is a testament to why I decided to approach the rollout in the way I did, nothing is fixed, the album can change and morph over time, using the NFC Cards as the home for the project means that if tomorrow I make a better song I can just include it in the track list, a privilege you aren’t afforded when pressing music to vinyl.", "src": "https://ouch.world/assets/bsalbum/Sloucho - All Night.mp3"}, {"title": "Catfished V2", "feat": "Crutch", "featInstagram": "https://instagram.com/crutchinn", "bpm": "92", "duration": "2:44", "desc": "Created in Dublin in April 2025. Crutch is a Dublin cult figure, if you know you know. I heard the original that he released produced by New Machine and I really wanted to take it and bring a musicality to it to support his vocal. Something I love in rap music is a no drum, euphoric sound that re-contextualises the lyrics in a way you cant really achieve with a loop. We finally linked up after a year of trying and made a bunch more music which we’re still working on, but I got the all clear for this edit and put it in on the album.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Catfished V2 (ft. Crutch).mp3"}, {"title": "Fake", "feat": "Gemma Dunleavy", "featInstagram": "https://instagram.com/gemmadunleavy_", "bpm": "133", "duration": "3:24", "desc": "Created in Dublin in September 2025. I made the instrumental from my bed a few weeks prior (one of the best places to produce btw) and sent it to Gemma to write to. The concept of the track was the juxtaposition of the vulnerability of songwriting and the hyper-produced, industry ready product that comes out on the other side. Marketing your emotions feels so foreign and can be quite disingenuous and we wanted to explore that with the arrangement and lyrics. The verses reflect the more inward facing processing of emotions, and the choruses reflect the loud and abrasive way in which you need to market yourself to make people listen. The bridge serves as a meta reflection on this dichotomy, eventually ending the song with one last attempt to connect.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Fake (ft. Gemma Dunleavy).mp3"}, {"title": "Love is Fear", "feat": null, "featInstagram": null, "bpm": "150", "duration": "3:29", "desc": "Created in Wicklow in January 2025. This track was one of the worst demos I had made, it sounded so bad for so long, but there was always something interesting about it that I felt compelled to pursue it. It started by trying to recreate Archangel by Burial and mixing that with an up-tempo Hudson Mohawke track. The song really is about the fear that comes with allowing yourself love somebody, you cannot have one without the other. I wanted the song to feel like a David Lynch film where there is no grand resolution to the conflict, just an exploration of the emotions and themes. Hence the repetition of the phrase in the second half, and the balance of melancholic instrumentation with abrasive drums and bass. Check out the music video directed by Elius Grace.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Love is Fear.mp3"}, {"title": "Weightless", "feat": null, "featInstagram": null, "bpm": "155", "duration": "2:56", "desc": "Created in Dublin in January 2025. There was a rough storm for a few days, so I just locked myself in the studio and made a bunch of the early Broken Spirit demos. The idea for this track came from a song I heard Stella and the Dreaming perform at the National Concert Hall. I fell in love with the word Weightless and built the song around the uncertainty of allowing yourself feel new emotions, and eventual liberation that comes with that.", "src": "https://ouch.world/assets/bsalbum/Sloucho - Weightless.mp3"}];
 // the song cutscenes: each one collects its single
+// the demos (as on /portal, same order): unlocked at Ras's terminal at the end of the game, listed under the 12 songs
+const DEMOS=[{title:'brokenspirit_[demo_071024]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_071024].mp3'},{title:'brokenspirit_[demo_151124]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_151124].mp3'},{title:'brokenspirit_[demo_161124]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_161124].mp3'},{title:'brokenspirit_[demo_170125]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_170125].mp3'},{title:'brokenspirit_[demo_240125]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_240125].mp3'},{title:'brokenspirit_[demo_120225]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_120225].mp3'},{title:'brokenspirit_[demo_260225]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_260225].mp3'},{title:'brokenspirit_[demo_300225]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_300225].mp3'},{title:'brokenspirit_[demo_040325]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_040325].mp3'},{title:'brokenspirit_[demo_180625]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_180625].mp3'},{title:'brokenspirit_[demo_020526]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_020526].mp3'},{title:'brokenspirit_[demo_070325]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_070325].mp3'},{title:'brokenspirit_[demo_070626]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_070626].mp3'},{title:'brokenspirit_[demo_080325]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_080325].mp3'},{title:'brokenspirit_[demo_170325]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_170325].mp3'},{title:'brokenspirit_[demo_271024]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_271024].mp3'}];
+const demosOn=()=>{try{return localStorage.getItem('ouch_demos')==='1'}catch(e){return false}};
+const ALLT=()=>demosOn()?SONGS.concat(DEMOS):SONGS;const tIdx=t=>ALLT().indexOf(t);
 const SONG_CUTS={'l2/terminal.mp4':'Something Else','l5/cutscene.mp4':'Angel','l4/mirror.mp4':'Catfished V2','l6/cutscene.mp4':'Fake','l8/cutscene.mp4':'Love is Fear'};
 const COLL={key:'ouch_songs',_m:[],get(){return this._m},
   add(t){if(!this._m.includes(t))this._m.push(t)},has(t){return this._m.includes(t)}};try{localStorage.removeItem('ouch_songs')}catch(e){} // one playthrough only: a page load is a new game
@@ -450,6 +460,7 @@ function ouchCSS(){if(document.getElementById('ouch-css'))return;const st=docume
   #songsMenu .hd{text-align:center;padding:18px 16px 16px}
   #songsMenu .a{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:1}#songsMenu .b{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:1;color:rgba(0,0,0,.45)}
   #songsMenu .c{font-size:13px;color:rgba(0,0,0,.45);margin-top:8px}
+  #songsMenu .sec{font-size:13px;color:rgba(0,0,0,.45);margin:18px 4px 8px}
   #songsMenu .list{position:relative;overflow-y:auto;padding:0 12px 12px;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0}
 #songsMenu .np{display:none;flex:none;border-top:1px solid rgba(0,0,0,.12);padding:10px 14px 12px;grid-template-columns:40px minmax(0,140px) 1fr auto;align-items:center;gap:10px;background:#fff}
 #songsMenu .np.visible{display:grid}
@@ -483,32 +494,34 @@ function npDraw(){const m=document.getElementById('songsMenu');if(!m)return;cons
   const d=owAudio.duration,p=isFinite(d)&&d>0?owAudio.currentTime/d:0;bar.querySelector('.np-time').textContent=npFmt(owAudio.currentTime)+' / '+npFmt(d);
   const w=bar.querySelector('.np-wave'),c=w.querySelector('canvas'),dpr=devicePixelRatio||1,W=w.offsetWidth,H=w.offsetHeight;if(!W)return;
   c.width=W*dpr;c.height=H*dpr;c.style.width=W+'px';c.style.height=H+'px';const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,W,H);
-  const bw=W/NP_BARS*.55,gw=W/NP_BARS*.45,rad=Math.min(bw/2,2);npBars(SONGS.indexOf(owT)).forEach((h,i)=>{const bh=h*H*.9;x.fillStyle=i/NP_BARS<=p?'rgba(0,0,0,.75)':'rgba(0,0,0,.12)';x.beginPath();x.roundRect?x.roundRect(i*(bw+gw),(H-bh)/2,bw,bh,rad):x.rect(i*(bw+gw),(H-bh)/2,bw,bh);x.fill()})}
+  const bw=W/NP_BARS*.55,gw=W/NP_BARS*.45,rad=Math.min(bw/2,2);npBars(tIdx(owT)).forEach((h,i)=>{const bh=h*H*.9;x.fillStyle=i/NP_BARS<=p?'rgba(0,0,0,.75)':'rgba(0,0,0,.12)';x.beginPath();x.roundRect?x.roundRect(i*(bw+gw),(H-bh)/2,bw,bh,rad):x.rect(i*(bw+gw),(H-bh)/2,bw,bh);x.fill()})}
 function npWire(m){const bar=m.querySelector('.np');
   bar.querySelector('.np-play').onclick=e=>{e.stopPropagation();if(!owT)return;if(owAudio.paused){owAudio.play().catch(()=>{});owCur&&owCur.classList.add('playing')}else{owAudio.pause();owCur&&owCur.classList.remove('playing')}npDraw()};
   bar.querySelector('.np-wave').onclick=e=>{e.stopPropagation();const w=e.currentTarget,p=(e.clientX-w.getBoundingClientRect().left)/w.offsetWidth;if(isFinite(owAudio.duration))owAudio.currentTime=p*owAudio.duration;npDraw()};
   // the menu is rebuilt each time it opens: find the playing song's pill again
-  if(owT){const i=SONGS.indexOf(owT),p=m.querySelectorAll('.list .track-pill')[i];if(p&&!p.classList.contains('locked')){owCur=p;if(!owAudio.paused)p.classList.add('playing')}}
+  if(owT){const i=tIdx(owT),p=m.querySelectorAll('.list .track-pill')[i];if(p&&!p.classList.contains('locked')){owCur=p;if(!owAudio.paused)p.classList.add('playing')}}
   npDraw()}
 ['timeupdate','play','pause','loadedmetadata'].forEach(k=>owAudio.addEventListener(k,npDraw));addEventListener('resize',npDraw);
-owAudio.addEventListener('ended',()=>{if(owCur)owCur.classList.remove('playing');const got=COLL.get(),i=SONGS.indexOf(owT);
-  const nx=SONGS.slice(i+1).find(t=>got.includes(t.title));const m=document.getElementById('songsMenu');
-  if(nx&&m){const p=m.querySelectorAll('.list .track-pill')[SONGS.indexOf(nx)];if(p&&!p.classList.contains('locked')){p.querySelector('.play-btn').click();return}}
+owAudio.addEventListener('ended',()=>{if(owCur)owCur.classList.remove('playing');const got=COLL.get(),L=owT&&owT.demo?DEMOS:SONGS,i=L.indexOf(owT);   // the next song in the same section
+  const nx=L.slice(i+1).find(t=>t.demo||got.includes(t.title));const m=document.getElementById('songsMenu');
+  if(nx&&m){const p=m.querySelectorAll('.list .track-pill')[tIdx(nx)];if(p&&!p.classList.contains('locked')){p.querySelector('.play-btn').click();return}}
   owCur=null;owT=null;npDraw()});
 const UNLOCK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 017.75-1.4"/></svg>';
 const LOCK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>';
 // the /portal page's pill (play, title, i for more), or the home page's locked pill
 function songPill(t,locked){const d=document.createElement('div');
+  if(t.demo){d.className='track-pill';d.innerHTML=`<div class="pill-row"><button class="circ-btn play-btn" aria-label="Play"><span class="play-icon"></span><span class="pause-icon"></span></button>
+    <div class="pill-meta"><div class="pill-title">${t.title}</div><div class="pill-sub">Sloucho</div></div></div>`}else{
   if(locked){d.className='track-pill locked';d.innerHTML=`<div class="pill-row"><div class="pill-meta"><div class="pill-title">Locked</div></div><span class="circ-btn" role="img" aria-label="Locked">${LOCK_SVG}</span></div>`;return d}
   d.className='track-pill';d.innerHTML=`<div class="pill-row"><button class="circ-btn play-btn" aria-label="Play"><span class="play-icon"></span><span class="pause-icon"></span></button>
     <div class="pill-meta"><div class="pill-title">${t.title}</div><div class="pill-sub">Sloucho${t.feat?' · '+(t.featInstagram?`<a href="${t.featInstagram}" target="_blank" rel="noopener">${t.feat}</a>`:t.feat):''}</div></div>
     <button class="circ-btn info-btn" aria-label="More"><span class="info-icon">i</span></button></div>
-    <div class="pill-expanded"><div class="pill-expanded-inner"><div class="pill-stats"><div class="pill-stat"><span class="stat-label">BPM</span><span class="stat-value">${t.bpm}</span></div><div class="pill-stat"><span class="stat-label">Duration</span><span class="stat-value">${t.duration}</span></div></div><p class="pill-desc">${t.desc}</p></div></div>`;
+    <div class="pill-expanded"><div class="pill-expanded-inner"><div class="pill-stats"><div class="pill-stat"><span class="stat-label">BPM</span><span class="stat-value">${t.bpm}</span></div><div class="pill-stat"><span class="stat-label">Duration</span><span class="stat-value">${t.duration}</span></div></div><p class="pill-desc">${t.desc}</p></div></div>`;}
   const play=()=>{if(owCur===d){if(owAudio.paused){owAudio.play().catch(()=>{});d.classList.add('playing')}else{owAudio.pause();d.classList.remove('playing')}return}
     if(owCur)owCur.classList.remove('playing');owCur=d;owT=t;owAudio.src=t.src;songLevel(t.src);owAudio.play().catch(()=>{});d.classList.add('playing')};
   d.querySelector('.pill-row').onclick=e=>{if(e.target.closest('a'))return;play()};
   d.querySelector('.play-btn').onclick=e=>{e.stopPropagation();play()};
-  d.querySelector('.info-btn').onclick=e=>{e.stopPropagation();const p=d.querySelector('.pill-expanded'),open=!p.classList.contains('open');
+  if(!t.demo)d.querySelector('.info-btn').onclick=e=>{e.stopPropagation();const p=d.querySelector('.pill-expanded'),open=!p.classList.contains('open');
     d.parentElement&&d.parentElement.querySelectorAll('.pill-expanded.open').forEach(x=>{if(x!==p){x.classList.remove('open');x.style.maxHeight='0px';x.closest('.track-pill').querySelector('.info-btn').classList.remove('active')}});
     p.classList.toggle('open',open);p.style.maxHeight=open?p.scrollHeight+'px':'0px';e.currentTarget.classList.toggle('active',open)};
   return d}
@@ -523,7 +536,9 @@ function duckGame(on){const c=AU.ctx;if(!c||!AU.duck)return;const g=AU.duck.gain
 function openSongs({reveal,grow,popAt}={}){if(document.getElementById('songsMenu'))return;duckGame(true);ouchCSS();if(!grow)uiSound('open');const got=COLL.get();
   const m=document.createElement('div');m.id='songsMenu';m.className='ow';
   m.innerHTML=`<div class="panel"><div class="hd"><div><div class="a">Sloucho</div><div class="b">Broken Spirit</div><div class="c">${got.length} of ${SONGS.length} collected</div></div></div><div class="list"></div><div class="np"><button class="circ-btn np-play" aria-label="Play"><span class="play-icon"></span><span class="pause-icon"></span></button><div class="np-info"><div class="np-t"></div><div class="np-a"></div></div><div class="np-wave"><canvas></canvas></div><div class="np-time">0:00 / 0:00</div></div></div>`;
-  const list=m.querySelector('.list');SONGS.forEach(t=>{const p=songPill(t,t.title===reveal||!got.includes(t.title));list.appendChild(p);
+  const list=m.querySelector('.list');
+  if(demosOn())requestAnimationFrame(()=>{const h=document.createElement('p');h.className='sec';h.textContent='Demos';list.appendChild(h);DEMOS.forEach(t=>list.appendChild(songPill(t,false)));npWire(m)});
+  SONGS.forEach(t=>{const p=songPill(t,t.title===reveal||!got.includes(t.title));list.appendChild(p);
     if(t.title!==reveal)return;
     // the unlock: the padlock pops open, then the pill turns into the song
     p.classList.add('rv');setTimeout(()=>p.scrollIntoView({block:'center',behavior:'smooth'}),500);
@@ -534,13 +549,14 @@ function openSongs({reveal,grow,popAt}={}){if(document.getElementById('songsMenu
       setTimeout(()=>{if(!p.isConnected)return;p.after(q);q.animate([{opacity:0,transform:'translateY(4px)',filter:'blur(3px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:560,easing:E})},240);
       setTimeout(()=>{if(!p.isConnected)return;ic.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-in',fill:'forwards'}).finished.then(()=>{q.removeAttribute('style');q.classList.add('rv');p.replaceWith(q);requestAnimationFrame(()=>requestAnimationFrame(()=>q.classList.remove('rv')));info.animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'}).finished.then(()=>info.style.opacity='')})},820)},pd)});
   const close=()=>{uiSound('close');stopSongs();m.remove();duckGame(false);removeEventListener('keydown',key,true);document.getElementById('songsBtn')?.classList.remove('open')};m._close=close;const key=e=>{if(e.code==='Escape'){e.stopPropagation();close()}else e.stopPropagation()};
-  document.getElementById('songsBtn')?.classList.add('open');m.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===m)close()});['touchstart','wheel'].forEach(t=>m.addEventListener(t,e=>e.stopPropagation()));addEventListener('keydown',key,true);
+  document.getElementById('songsBtn')?.classList.add('open');const opened=performance.now();m.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===m&&performance.now()-opened>450)close()});['touchstart','wheel'].forEach(t=>m.addEventListener(t,e=>e.stopPropagation()));addEventListener('keydown',key,true);
   document.body.appendChild(m);npWire(m);
   if(grow){m.style.animation='none';const pn=m.querySelector('.panel'),full=pn.getBoundingClientRect().height;const dy=innerHeight/2-29-pn.getBoundingClientRect().top;
     // the pill grows open (easy ease), and only once it has fully opened does its text fade in
     const kids=[...pn.children];kids.forEach(k=>k.style.opacity=0);
     pn.animate([{height:'58px'},{height:full+'px'}],{duration:520,easing:'cubic-bezier(.7,0,.3,1)'}).finished.then(()=>kids.forEach(k=>k.animate([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'}).finished.then(()=>k.style.opacity=1)))}}
-{ouchCSS();if(document.fonts)['400 22px PPMori','500 22px PPMori','600 22px PPMori'].forEach(f=>document.fonts.load(f).catch(()=>{}));const b=document.createElement('button');b.id='songsBtn';b.type='button';b.setAttribute('aria-label','Songs');b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';b.onclick=e=>{e.stopPropagation();const m=document.getElementById('songsMenu');if(m)m._close();else openSongs()};b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('touchstart',e=>e.stopPropagation());document.body.appendChild(b);setInterval(()=>{if(typeof uiPre==='function')uiPre();b.style.display=(typeof state!=='undefined'&&(state.mode==='title'||state.mode==='cut'))?'none':''},250);siteNav()}
+{ouchCSS();if(document.fonts)['400 22px PPMori','500 22px PPMori','600 22px PPMori'].forEach(f=>document.fonts.load(f).catch(()=>{}));const b=document.createElement('button');b.id='songsBtn';b.type='button';b.setAttribute('aria-label','Songs');b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';b.onclick=e=>{e.stopPropagation();const now=performance.now();if(now-(b._t||0)<450)return;b._t=now;   // one press, one action: a phone's tap can arrive twice, which used to open and close it at once
+    const m=document.getElementById('songsMenu');if(m)m._close();else openSongs()};b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('touchstart',e=>e.stopPropagation());document.body.appendChild(b);setInterval(()=>{if(typeof uiPre==='function')uiPre();b.style.display=(typeof state!=='undefined'&&(state.mode==='title'||state.mode==='cut'))?'none':''},250);siteNav()}
 
 // ============================================================================
 // THE SITE'S TOP NAV — the same ••• menu (top left) and account button (top right) as the rest of ouch.world,
@@ -689,7 +705,7 @@ function showGuide(onDone){ouchCSS();
   @keyframes ptzIn{from{opacity:0}to{opacity:1}}
   #guide .card{width:min(92vw,460px);background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.10)}
   #guide .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px}
-  #guide .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:30px}#guide .t2{font-size:14px;color:rgba(0,0,0,.55);margin-top:4px;line-height:1.35;display:grid}#guide .t2 span{grid-area:1/1}#guide .t2 span.off{visibility:hidden}
+  #guide .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:30px}#guide .t2{font-size:13px;color:rgba(0,0,0,.45);margin-top:2px;line-height:17px;display:grid;text-wrap:pretty}#guide .t2 span{grid-area:1/1}#guide .t2 span.off{visibility:hidden}
   #guide .x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#000;flex:none}#guide .x svg{width:14px;height:14px}
   #guide .pic{margin:0 16px;border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:#f2f2f2;display:flex;align-items:center;justify-content:center}
   #guide .pic{position:relative}#guide .pic img,#guide .pic canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -697,12 +713,12 @@ function showGuide(onDone){ouchCSS();
   #guide .dots{display:flex;gap:6px}#guide .dots i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.35);transition:background .2s}#guide .dots i.on{background:#000;border-color:#000}
   #guide .btns{display:flex;gap:8px}#guide button.pill{background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:8px 16px;font-weight:500;font-size:13px;line-height:1;font-family:inherit;color:#000;cursor:pointer}
   #guide button.pill.go{background:#000;border-color:#000;color:#fff;width:70px;text-align:center}#guide button.pill[hidden]{display:none}`;document.head.appendChild(st)}
-  const P=[{t1:'Welcome to Broken Spirit',t2:'Collect all 12 songs and deliver them to Rás.',obj:'card'},
+  const P=[{t1:'Welcome to Broken Spirit',t2:'Collect all 12 songs on the album and deliver them to\u00a0Rás.',obj:'card'},
     {t1:'Collecting Songs',t2:'The singles can be collected by completing environmental puzzles on the five main levels.',img:'shared/guide_puzzle.jpg'},
     {t1:'Collecting Songs',t2:'The remaining songs can be collected by completing mini games which are dotted throughout the game. Keep your eyes peeled, once you complete a level you can’t go back.',obj:'tok'}];
   P.forEach(p=>{if(p.img){const i=new Image();i.src=V(p.img)}});
   // pages 1 and 3: the real Broken Spirit card (as in Pack an Order) and the real pink token, turning slowly and bobbing
-  const gl=new THREE.WebGLRenderer({antialias:true,alpha:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.toneMapping=THREE.NoToneMapping;
+  const gl=new THREE.WebGLRenderer({antialias:true,alpha:true});gl.setPixelRatio(Math.min(MOBILE?1.5:2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.toneMapping=THREE.NoToneMapping;
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,16/9,.05,20);cam.position.set(0,0,1.15);
   sc.add(new THREE.HemisphereLight(0xffffff,0x9a9a9a,1.6));{const dl=new THREE.DirectionalLight(0xffffff,1.4);dl.position.set(.4,1,1.2);sc.add(dl)}
   const objs={card:new THREE.Group(),tok:new THREE.Group()};sc.add(objs.card,objs.tok);
@@ -733,6 +749,9 @@ function showGuide(onDone){ouchCSS();
   ['pointerdown','touchstart','mousedown','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   show()}
 // ============================================================================
+// phones: two quick taps on a mini-game's play area must never zoom the page (iOS ignores user-scalable=no)
+{let lastTap=0;document.addEventListener('touchend',e=>{const t=e.target;if(!(t instanceof Element)||!t.closest('#ptz canvas'))return;if(e.timeStamp-lastTap<400)e.preventDefault();lastTap=e.timeStamp},{passive:false});
+  document.addEventListener('dblclick',e=>{if(e.target instanceof Element&&e.target.closest('#ptz'))e.preventDefault()},{passive:false})}
 function packOrderCSS(){if(!document.getElementById('ptz-css')){const st=document.createElement('style');st.id='ptz-css';st.textContent=`
   #ptz{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding-top:calc(max(12px,env(safe-area-inset-top)) + 54px);background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
     font-family:'PPMori',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;color:#000;touch-action:none;user-select:none;-webkit-user-select:none;animation:ptzIn .25s ease}
@@ -744,7 +763,7 @@ function packOrderCSS(){if(!document.getElementById('ptz-css')){const st=documen
   #ptz .x:hover{border-color:rgba(0,0,0,.3)}
   /* phone on its side: same width as the Songs menu, the throw area takes the height that's left */
   @media (orientation:landscape) and (max-height:560px){#ptz .card{width:min(94vw,520px)}#ptz canvas{aspect-ratio:auto;height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - 14px - 64px)}}
-  #ptz canvas{display:block;width:100%;height:min(calc(min(94vw,520px)*1.25),calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - 72px - max(24px,env(safe-area-inset-bottom) + 16px)));touch-action:none;cursor:grab}
+  #ptz canvas{touch-action:none;display:block;width:100%;height:min(calc(min(94vw,520px)*1.25),calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - 72px - max(24px,env(safe-area-inset-bottom) + 16px)));touch-action:none;cursor:grab}
   #ptz .ft{transition:opacity .3s;position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;pointer-events:none}
   #ptz .pill{background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:6px 12px;font-size:13px}
   #ptz .dots{display:flex;gap:6px}#ptz .dots i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.35);transition:background .2s}#ptz .dots i.on{background:#000;border-color:#000}
@@ -753,7 +772,7 @@ function packOrderCSS(){if(!document.getElementById('ptz-css')){const st=documen
      50px round buttons (46px on phones), pills the same height, the Reset icon, the dots — and nothing past the close button's right edge */
   #ptz .hd{padding:16px 16px 17px!important}
   #ptz .t1{font-size:22px!important;font-weight:500!important;letter-spacing:-.03em!important;line-height:30px!important}
-  #ptz .t2{font-size:13px!important;line-height:17px!important;min-height:34px!important;margin-top:2px!important}
+  #ptz .t2{text-wrap:pretty;font-size:13px!important;line-height:17px!important;min-height:34px!important;margin-top:2px!important}
   #ptz .ft{padding:0 16px!important;column-gap:10px}
   #ptz .lo-pad{gap:10px!important}#ptz .lo-pad button{width:50px!important;height:50px!important}#ptz .lo-pad svg{width:20px!important;height:20px!important}
   #ptz .affirm:not(.soft){height:50px!important;padding:0 26px!important;line-height:1!important;display:inline-flex!important;align-items:center;justify-content:center}
@@ -878,11 +897,11 @@ function affirmations({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
   const draw=()=>{cx.clearRect(0,0,W,H);cx.fillStyle='#fafaf9';cx.fillRect(0,0,W,H);
     // affirmation
     const fs=Math.round(Math.min(W*.075,30,H*.11));cx.font=`500 ${fs}px ${FONT}`;cx.textAlign='center';cx.textBaseline='alphabetic';
-    const ls=wrap(tx.s,W*.82),lh=fs*1.18,ty=Math.max(fs+14,H*.24-lh);cx.save();cx.globalAlpha=tx.a;cx.fillStyle=tx.grey?'rgba(0,0,0,.35)':'#000';
+    const ls=wrap(tx.s,W*.82),lh=fs*1.18,ty0=Math.max(fs+14,H*.24-lh),ty=Math.max(fs+10,ty0-lh*.45);   // the words sit a little higher than the gauge's anchor, so three lines never crowd itcx.save();cx.globalAlpha=tx.a;cx.fillStyle=tx.grey?'rgba(0,0,0,.35)':'#000';
     ls.forEach((l,i)=>cx.fillText(l,W/2,ty+i*lh));cx.restore();
     // gauge
     // the gauge sits just under the affirmation (same size as before), not down at the footer
-    const FT=64,res=H<380?2:3,gTop=ty+(res-1)*lh+30,R=Math.max(40,Math.min(W*.38,H*.42,H-FT-30-gTop)),gy=gTop+R,gx=W/2,th=Math.max(14,R*.16);
+    const FT=64,res=H<380?2:3,gTop=ty0+(res-1)*lh+30,R=Math.max(40,Math.min(W*.38,H*.42,H-FT-30-gTop)),gy=gTop+R,gx=W/2,th=Math.max(14,R*.16);
     const arc=(a0,a1,c,wd=th)=>{cx.beginPath();cx.arc(gx,gy,R,-Math.PI/2+a0,-Math.PI/2+a1);cx.strokeStyle=c;cx.lineWidth=wd;cx.lineCap='butt';cx.stroke()};
     arc(-Math.PI/2,Math.PI/2,'#ececea');
     // confidence fill: pink from the left, eased
@@ -984,7 +1003,7 @@ function overheat({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   document.body.appendChild(root);
   const cv=root.querySelector('canvas'),pill=root.querySelector('.affirm'),tEl=root.querySelector('.oh-t'),nEl=root.querySelector('.oh-n');
   // the 3D floor
-  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
+  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(MOBILE?1.5:2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
   const sc=new THREE.Scene();sc.background=new THREE.Color(0xfafaf9);
   sc.add(new THREE.HemisphereLight(0xffffff,0x9a9a96,1.5));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-3,9,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.5,far:30});sc.add(sun,sun.target);
@@ -1091,7 +1110,7 @@ function photoid({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
     <canvas></canvas><div class="ft aff"><span class="pp-n" style="font-size:14px"></span><button class="affirm" type="button">Start</button><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
   document.body.appendChild(root);
   const cv=root.querySelector('canvas'),pill=root.querySelector('.affirm'),nEl=root.querySelector('.pp-n'),dots=[...root.querySelectorAll('.dots i')];cv.style.touchAction='none';
-  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;
+  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(MOBILE?1.5:2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;
   const BG=new THREE.Color(0xfafaf9),sc=new THREE.Scene();sc.background=BG;
   sc.add(new THREE.HemisphereLight(0xffffff,0xa8a49c,2));const key=new THREE.DirectionalLight(0xffffff,1.3);key.position.set(1.5,2.5,4);sc.add(key);
   const turn=new THREE.Group();sc.add(turn);   // spins about the vertical axis
@@ -1226,15 +1245,15 @@ async function floorroof({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS
     @media (max-width:480px){#ptz .lo-pad{gap:6px}#ptz .lo-pad button{width:36px;height:36px}#ptz .affirm.soft{padding:9px 13px}}`;document.head.appendChild(st)}
   const root=document.createElement('div');root.id='ptz';root.className='ow';
   const turnIcon=f=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(${f})"><path d="M17 17L7 7"/><path d="M7 15V7h8"/></svg>`;
-  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">The Escape Room</div><div class="t2">Help Sloucho escape the OUCH™ Headquarters. Use the arrows to rotate the room, avoid falling into the black holes.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">The Escape Room</div><div class="t2">Help Sloucho escape the OUCH™ facility. Use the arrows to rotate the room, avoid falling into the black holes.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <canvas></canvas>
     <div class="ft aff"><span><button class="affirm soft rs" type="button" aria-label="Reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button></span><div class="lo-pad"><button data-m="1" aria-label="Turn left">${turnIcon(1)}</button><button data-m="-1" aria-label="Turn right">${turnIcon(-1)}</button></div><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
   document.body.appendChild(root);
   const cv=root.querySelector('canvas'),dots=[...root.querySelectorAll('.dots i')];cv.style.touchAction='none';
   const AS=await frAssets();
-  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
+  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(MOBILE?1.5:2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
   const sc=new THREE.Scene();sc.background=new THREE.Color(0xfafaf9);
-  sc.add(new THREE.HemisphereLight(0xffffff,0xa9a49b,1.5));const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(-2.5,3,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  sc.add(new THREE.HemisphereLight(0xffffff,0xa9a49b,1.5));const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(-2.5,3,12);sun.castShadow=true;sun.shadow.mapSize.set(MOBILE?1024:2048,MOBILE?1024:2048);
   Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:30});sun.shadow.bias=-.0005;sc.add(sun);
   const room=new THREE.Group();sc.add(room);const D=1.4;   // the room's depth (front to back)
   const std=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.9},o));
@@ -1377,9 +1396,9 @@ async function sitework({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS(
   document.body.appendChild(root);
   const cv=root.querySelector('canvas'),dots=[...root.querySelectorAll('.dots i')];cv.style.touchAction='none';
   const AS=await bpAssets();
-  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
+  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(MOBILE?1.5:2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
   const sc=new THREE.Scene();sc.background=new THREE.Color(0xfafaf9);sc.add(new THREE.HemisphereLight(0xffffff,0xa9a49b,1.5));
-  const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-4,10,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:40});sun.shadow.bias=-.0005;sc.add(sun);
+  const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-4,10,6);sun.castShadow=true;sun.shadow.mapSize.set(MOBILE?1024:2048,MOBILE?1024:2048);Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:40});sun.shadow.bias=-.0005;sc.add(sun);
   const std=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.95},o));
   const mFloor=std({map:AS.floor}),mWall=std({map:AS.wall}),mTop=std({map:AS.top,color:0xe4e1da}),mPit=std({map:AS.wall,vertexColors:true}),mBlack=new THREE.MeshBasicMaterial({color:0x060606}),
     mLight=new THREE.MeshBasicMaterial({color:0xfff1c9}),mJoint=new THREE.MeshBasicMaterial({color:0x3c3b38,transparent:true,opacity:.55}),mLip=std({map:AS.top,color:0xd8d4cc}),mFrame=std({color:0x2a2a28,metalness:.4,roughness:.5});
@@ -1540,7 +1559,7 @@ function loadout({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   document.body.appendChild(root);
   const cv=root.querySelector('canvas'),dots=[...root.querySelectorAll('.dots i')];
   // the 3D room
-  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
+  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(MOBILE?1.5:2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
   const sc=new THREE.Scene();sc.background=new THREE.Color(0xfafaf9);
   sc.add(new THREE.HemisphereLight(0xffffff,0x9a9a96,1.5));const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(-3,9,4);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-7,right:7,top:8,bottom:-8,near:.5,far:30});sun.target.position.set(0,0,0);sc.add(sun,sun.target);
@@ -1869,7 +1888,7 @@ const L4={tokens:[[125.09,FY4+1.8,14.94]], // Server Farming: where the Lady pla
       for(let i=pieces.length-1;i>=0;i--){const p=pieces[i];if(/^head(\.\d+)?$/.test(p.m)||(p.m==='SM_DeskChair_A01_N1'&&Math.abs(p.M[12]-124.36)<.3&&Math.abs(p.M[14]-13.9)<.3))pieces.splice(i,1)} // the Lady's chair is gone: Server Farming sits in that corner
       for(const b of blk){b.M=b.M.slice();for(const k of [0,1,2,4,5,6,8,9,10])b.M[k]*=1.012}} // the black servers are a shell: the plain server under each fills its back, the shell sits just outside it
     const sh=pieces.map(shade),lum=sh.map(c=>.2126*c[0]+.7152*c[1]+.0722*c[2]).sort((a,b)=>a-b),REF=lum[lum.length>>1]||1;
-    const PL=lights.filter(l=>l.k==='portal');
+    const PL=lights.filter(l=>l.k==='portal');R.portalL=PL;
     // portal light only goes forward (into the open corridor in front of it) and stops at the first server in the way
     const inBox=(x,z,m=0)=>fl.boxes.some(b=>x>b[0]-m&&x<b[1]+m&&z>b[2]-m&&z<b[3]+m),onTile=(x,z)=>fl.tiles.some(t=>x>=t[0]&&x<=t[1]&&z>=t[2]&&z<=t[3]);
     for(const l of PL){let fx=0,fz=0;for(let a=0;a<16;a++){const dx=Math.cos(a*Math.PI/8),dz=Math.sin(a*Math.PI/8);let free=true;for(const r of [.8,1.4,2])if(inBox(l.x+dx*r,l.z+dz*r,.05)||!onTile(l.x+dx*r,l.z+dz*r))free=false;if(free){fx+=dx;fz+=dz}}const L=Math.hypot(fx,fz)||1;l.fx=fx/L;l.fz=fz/L}
@@ -2017,13 +2036,15 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
     await Promise.all([...VO.map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),...['eject','teleport','portalhum','treadmill'].map(k=>loadBuf(k,d+'sfx_'+k+'.mp3')),loadBuf('enter','l3/sfx_enter.mp3')]);
   },
   // sounds that come from a place: louder as you get closer (portal hum, treadmill, the Lady's radio, the Lady and the guards talking)
-  posSound(R,k,x,y,z,{gain=1,loop=false,max=12}={}){const c=AU.ctx,b=AU.bufs[k];if(!c||!b)return null;
+  posSound(R,k,x,y,z,{gain=1,loop=false,max=12,face=null}={}){const c=AU.ctx,b=AU.bufs[k];if(!c||!b)return null;
     if(!R.bus){R.bus=c.createGain();R.bus.connect(AU.world)}
     const s=c.createBufferSource();s.buffer=b;s.loop=loop;const g=c.createGain();g.gain.value=gain*mixG(AU.src[k]);mixReg(AU.src[k],g,gain,s);const p=c.createPanner();p.panningModel='equalpower';p.distanceModel='linear';p.refDistance=1;p.maxDistance=max;p.rolloffFactor=1;
     if(p.positionX){p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z}else p.setPosition(x,y,z);
+    if(face){p.coneInnerAngle=110;p.coneOuterAngle=220;p.coneOuterGain=0;if(p.orientationX){p.orientationX.value=face[0];p.orientationY.value=0;p.orientationZ.value=face[1]}else p.setOrientation(face[0],0,face[1])}   // heard only in front
     s.connect(g).connect(p).connect(R.bus);if(c.state==='running')s.start();else c.resume().then(()=>s.start()).catch(()=>{});(R.srcs||(R.srcs=[])).push(s);return s},
   startLoops(R){if(R.loopsOn)return;R.loopsOn=true;const y=FY4+1;
-    [[129.9,-2.84],[133.97,-8.72],[142.37,18.47],[155.97,22.84]].forEach(([x,z])=>this.posSound(R,'portalhum',x,y,z,{gain:.5,loop:true,max:9}));   // PortalHumming x4, Unreal volume 0.5
+    [[129.9,-2.84],[133.97,-8.72],[142.37,18.47],[155.97,22.84]].forEach(([x,z])=>{let f=null,bd=4;for(const l of R.portalL||[]){const d=Math.hypot(l.x-x,l.z-z);if(d<bd&&(l.fx||l.fz)){bd=d;f=[l.fx||0,l.fz||0]}}
+      this.posSound(R,'portalhum',x,y,z,{gain:.5,loop:true,max:5,face:f})});   // PortalHumming x4, Unreal volume 0.5: a short reach, and only out of the front of the portal
     this.posSound(R,'treadmill',144.42,FY4+.3,-.16,{gain:.7,loop:true,max:6});                                                                    // Threadmil, volume 0.7
   },
   unload(R){(R.srcs||[]).forEach(s=>{try{s.stop()}catch(e){}});R.srcs=[]},
@@ -2150,7 +2171,47 @@ const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof):
       const c=document.createElement('canvas');c.width=t.image.width>>1;c.height=t.image.height>>1;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);if(t.image.close)t.image.close();t.image=c;t.needsUpdate=true}})}
     // drums 2-4 left out the textures drum 1 already has (same materials): take them from there by name
     const maps=new Map();for(const g of [d1,d2,d3,d4])g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(m.map&&!maps.has(m.name))maps.set(m.name,m.map);else if(!m.map&&m.userData.shareTex&&maps.has(m.name))m.map=maps.get(m.name)}});
-    dress(stat.scene,lm,LM);scene.add(stat.scene);dress(corr.scene,clm,Number(Q.get('clm'))||2.0);scene.add(corr.scene);
+    // the wall round the door out to the Unfinished Building: that panel was exported back to front, so its light was baked black;
+    // light it from the wall either side of it (the left edge from the wall on the left, the right edge from the wall on the right)
+    {stat.scene.updateMatrixWorld(true);const v=new THREE.Vector3(),q=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e1=new THREE.Vector3(),e2=new THREE.Vector3();
+      stat.scene.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.uv1)return;const g=o.geometry,P=g.attributes.position,U=g.attributes.uv1,I=g.index,mats=[].concat(o.material);
+        const groups=g.groups.length?g.groups:[{start:0,count:I?I.count:P.count,materialIndex:0}];
+        for(const gr of groups){const mn=mats[gr.materialIndex]&&mats[gr.materialIndex].name;
+          // the door itself: its bake was blotchy; light it evenly (as the wall beside it) so the door's own texture reads clean
+          if(mn==='MI_DoorParts'||mn==='MI_Keylock'){for(let t=gr.start;t<gr.start+gr.count;t+=3){const id=[0,1,2].map(k=>I?I.getX(t+k):t+k);id.forEach((n,k)=>q[k].fromBufferAttribute(P,n).applyMatrix4(o.matrixWorld));
+              const c=v.copy(q[0]).add(q[1]).add(q[2]).divideScalar(3);if(c.z<-39.85&&c.z>-40.3&&c.x>-1.1&&c.x<1)id.forEach(n=>U.setXY(n,.9868,.0586))}continue}
+          if(mn!=='MI_Walls_Col2')continue;
+          for(let t=gr.start;t<gr.start+gr.count;t+=3){const id=[0,1,2].map(k=>I?I.getX(t+k):t+k);id.forEach((n,k)=>q[k].fromBufferAttribute(P,n).applyMatrix4(o.matrixWorld));
+            const c=v.copy(q[0]).add(q[1]).add(q[2]).divideScalar(3),nz=e1.subVectors(q[1],q[0]).cross(e2.subVectors(q[2],q[0])).normalize().z;
+            if(Math.abs(nz)>.9&&c.z<-40&&c.z>-40.2&&c.x>-1.8&&c.x<1.45)id.forEach((n,k)=>{const y=Math.max(0,Math.min(3,q[k].y));U.setXY(n,q[k].x<-.2?.9700+y*.00297:.9832+y*.0030,q[k].x<-.2?.0676:.0586)})}}
+        U.needsUpdate=true})}
+    dress(stat.scene,lm,LM);scene.add(stat.scene);
+    // the wall the lift is set into, facing the hall: only a few big triangles, so its baked light was a smear. Take it out and put in
+    // a painted plaster wall: lit evenly at the bottom, falling off into the dark of the hall above, with the lift's opening left clear
+    {const WC=Q.get('wc')?Number(Q.get('wc')):.15,cut=[];stat.scene.updateMatrixWorld(true);const q=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e1=new THREE.Vector3(),e2=new THREE.Vector3();
+      stat.scene.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,P=g.attributes.position,I=g.index,mats=[].concat(o.material);if(!I)return;
+        const groups=g.groups.length?g.groups:[{start:0,count:I.count,materialIndex:0}];
+        for(const gr of groups){if(!mats[gr.materialIndex]||mats[gr.materialIndex].name!=='MI_Walls')continue;
+          for(let t=gr.start;t<gr.start+gr.count;t+=3){[0,1,2].forEach(k=>q[k].fromBufferAttribute(P,I.getX(t+k)).applyMatrix4(o.matrixWorld));
+            const cz=(q[0].z+q[1].z+q[2].z)/3,nz=e1.subVectors(q[1],q[0]).cross(e2.subVectors(q[2],q[0])).normalize().z;
+            if(nz>.9&&cz>-31.3&&cz<-30.5){cut.push(...q.map(v=>v.clone()));const a0=I.getX(t);I.setX(t+1,a0);I.setX(t+2,a0)}}   // gone: all three corners on one point
+          I.needsUpdate=true}});
+      if(cut.length){const pos=[],uv=[],col=[];const z=Math.max(...cut.map(v=>v.z))+.004;
+        // the wall's outline from the triangles taken out, less the lift's opening (its steel frame stays in front)
+        const x0=Math.min(...cut.map(v=>v.x)),x1=Math.max(...cut.map(v=>v.x)),y1=Math.max(...cut.map(v=>v.y));
+        const rect=(a,b,c,d)=>{const c4=[[a,c],[b,c],[b,d],[a,c],[b,d],[a,d]];for(const [x,y] of c4){pos.push(x,y,z);uv.push(x/1.6,y/1.6);const k=y<2.2?1:Math.max(.08,1-(y-2.2)/5.5);col.push(k,k,k)}};
+        const steps=[0,1,2.2,3,4,5.5,7.5,y1];   // rows, so the fall-off up the wall is smooth
+        for(let i=0;i<steps.length-1;i++){const a=steps[i],b=steps[i+1];if(b<=2.8){rect(x0,-1.16,a,b);rect(1.27,x1,a,b)}else if(a<2.8){rect(x0,-1.16,a,2.8);rect(1.27,x1,a,2.8);rect(x0,x1,2.8,b)}else rect(x0,x1,a,b)}
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+        const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d'),im=x.createImageData(256,256);
+        let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;const nz=new Float32Array(256*256).map(()=>rnd());
+        const sm=(i,j)=>nz[((j&255)<<8)|(i&255)];
+        for(let j=0;j<256;j++)for(let i=0;i<256;i++){let v=0,w=0;for(const [s2,a2] of [[32,.5],[8,.3],[2,.2]]){const fi=i/s2,fj=j/s2,i0=Math.floor(fi),j0=Math.floor(fj),u=fi-i0,t=fj-j0;
+            const n=(sm(i0*s2,j0*s2)*(1-u)+sm((i0+1)*s2,j0*s2)*u)*(1-t)+(sm(i0*s2,(j0+1)*s2)*(1-u)+sm((i0+1)*s2,(j0+1)*s2)*u)*t;v+=n*a2;w+=a2}
+          const g2=226+(v/w-.5)*22+(rnd()-.5)*6,o=(j*256+i)*4;im.data[o]=g2;im.data[o+1]=g2-3;im.data[o+2]=g2-10;im.data[o+3]=255}
+        x.putImageData(im,0,0);const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;
+        const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,vertexColors:true,color:new THREE.Color(WC,WC*.97,WC*.88)}));m.name='liftWall';scene.add(m)}}
+    stat.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m&&m.name==='MI_CarpetOrange2'){m.polygonOffset=true;m.polygonOffsetFactor=-4;m.polygonOffsetUnits=-16}});   // the red carpet lies exactly at the drums' green carpet height (both pulled forward the same): pull it further so the two never flicker over each otherdress(corr.scene,clm,Number(Q.get('clm'))||2.0);scene.add(corr.scene);
     // the drums: each on a pivot at its axis, turned a quarter at a time
     camera.near=.1;camera.updateProjectionMatrix();
     R.drum=[d1,d2,d3,d4].map((g,i)=>{dress(g.scene,[l1,l2,l3,l4][i],DLM);const p=new THREE.Group();p.position.set(0,this.AXY,this.DZ[i]);p.add(g.scene);scene.add(p);return p});
@@ -2220,7 +2281,7 @@ const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof):
     if(state.mode==='play'&&!R.frPre&&!COLL.has('Wiggidy Woo')){R.frPre=true;frAssets().catch(e=>console.warn('floorroof assets',e))}
     // the desks: the camera goes up to Unreal's fixed aerial view while you're in a booth (and the desk prompt's sound when you step in)
     const s=state.mode!=='cut'?this.inStation(p):null;R.aer+=((s?1:0)-R.aer)*Math.min(1,dt*2.2);if(s)R.aerCam=this.aerial[s.cam];
-    if(!!s!==!!R.wasIn&&state.mode==='play')playBuf('ui',.8);R.wasIn=!!s;
+    if(!!s!==!!R.wasIn&&state.mode==='play'){playBuf('ui',.8);if(moveLock===null)moveLock=camYaw}R.wasIn=!!s;   // stepping in or out keeps you walking the way you were going until you let go
     if(s&&state.mode==='play')camYaw=lerpAng(camYaw,0,Math.min(1,dt*3));
     // the office: once inside, the camera turns upside down; the song cutscene sets it right
     // upside down while inside the office before the song; walk back out and it rights itself (after the song it stays the right way up)
@@ -2235,9 +2296,12 @@ const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof):
     const onFloor=(x,z)=>{for(const [ox,oz] of [[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]]){const q=this.cellOf(R,x+ox,z+oz);if(q>=0&&W[q])return true}return false};
     if(first>=0&&(tall||run*L/N>.45||!onFloor(c.x,c.z)))k=Math.max(0,(first-1)/N-.2/L);
     k=Math.max(k,.3/L);
-    if(tgt.z<-30.6){const F=Math.min(1,2.2/L);R.camK=F;c.set(tgt.x+dx*F,Math.min(1.7,tgt.y+dy*F),tgt.z+dz*F);return}   // the upside-down office: a fixed distance, so the flip never pushes in on Sloucho
+    // the upside-down office: a set distance, so the flip never pushes in on Sloucho, but never past the room's walls;
+    // eased both ways so stepping in doesn't jump the camera for a frame
+    if(tgt.z<-30.6){let F=Math.min(1,2.2/L);for(let i=1;i<=N;i++){const u=i/N,q=this.cellOf(R,tgt.x+dx*u,tgt.z+dz*u);if(q<0||!W[q]){F=Math.min(F,Math.max(.3/L,(i-1)/N-.35/L));break}}
+      R.camK=R.camK===undefined?F:R.camK+(F-R.camK)*Math.min(1,dt*(F<R.camK?14:3));c.set(tgt.x+dx*R.camK,Math.min(1.7,tgt.y+dy*R.camK),tgt.z+dz*R.camK);if(rig)rig.visible=R.camK*L>.5;return}
     R.camK=R.camK===undefined?k:(k<R.camK?k:R.camK+(k-R.camK)*Math.min(1,dt*2.5));
-    const lift=Math.max(0,.9-R.camK*L)*.45;
+    if(rig)rig.visible=true;const lift=Math.max(0,.9-R.camK*L)*.45;
     c.set(tgt.x+dx*R.camK,Math.min(2.6,tgt.y+dy*R.camK+lift),tgt.z+dz*R.camK)},
   // after the normal camera: blend to the aerial view in a booth, and roll it over in the upside-down office
   camPost(R,cam){if(R.aer>.001&&R.aerCam){const a=R.aerCam.pos,k=R.aer*R.aer*(3-2*R.aer);const P=_v6.set(a[0],a[1],a[2]);const Lk=_w6.set(a[0],a[1]-Math.sin(Math.PI/6)*20,a[2]-Math.cos(Math.PI/6)*20);
@@ -2436,9 +2500,9 @@ const L8={
       // Unreal's BP_DoorToMaramu: talk to the Protector. Until all three LostForms are with him he sends you away; then his cutscene, and the way on is open
       {id:'prot',p:new THREE.Vector3(17.1,FY(17.1,17.6),17.6),zone:{x:[15.6,18.6],z:[16.6,18.5]},label:'Talk',ok:()=>!R.open&&!R.inCut&&performance.now()>(R.cool.prot||0),
         run(){if(R.found<3){R.cool.prot=performance.now()+3000;R.vo('notfound');return}
-          R.inCut=true;playCut('l8/protector.mp4',()=>{R.open=true;state.mode='play'});
-          // while it plays: the LostForms, the Protector and the bricked-up archway go
-          setTimeout(()=>{for(const G of R.ghosts){G.gone=true;G.g.visible=false}for(const o of [...R.prot,...R.doorway])o.visible=false},400)}}]},
+          R.inCut=true;state.mode='scripted';R.swing=0;   // first the camera swings round behind Sloucho, facing the Protector, and holds there; then his cutscene
+          R.afterSwing=()=>{playCut('l8/protector.mp4',()=>{R.open=true;state.mode='play'});
+          setTimeout(()=>{for(const G of R.ghosts){G.gone=true;G.g.visible=false}for(const o of [...R.prot,...R.doorway])o.visible=false},400)}}}]},
   // where the LostForms wait beside the Protector (as at the start of his cutscene): two on his left, one on his right
   slots:[[18.4,3.0,19.5],[19.0,2.3,19.7],[15.6,2.4,19.5]],
   // Unreal's audio trigger boxes: each plays once (centre x,z and half-sizes)
@@ -2466,7 +2530,10 @@ const L8={
     // Unreal's BP_CutTriggerLoveisFear: meet Super Maramu 2000, then on to the skies
     if(R.open&&!R.lif&&Math.abs(p.x-17.06)<9.6&&Math.abs(p.z-53.95)<1.28){R.lif=true;state.mode='scripted';
       playCut('l8/cutscene.mp4',()=>{state.mode='scripted';setTimeout(()=>playBuf('woosh',1),700);setTimeout(()=>nextLevel(),900)},{hold:true})}},   // the end of the level: no cut back to the ruins
-  scripted(R,dt){return [0,0,false]},
+  scripted(R,dt){if(R.afterSwing){const p=player.pos,want=Math.atan2(p.x-17.1,p.z-17.6);   // the camera's yaw that looks from behind Sloucho to the Protector
+      player.face=lerpAng(player.face,want+Math.PI,Math.min(1,dt*6));camYaw=lerpAng(camYaw,want,Math.min(1,dt*3.2));camPitch+=(.12-camPitch)*Math.min(1,dt*3.2);
+      R.swing+=dt;if(R.swing>1.3){const f=R.afterSwing;R.afterSwing=null;f()}}
+    return [0,0,false]},
   camera(){return 2.9},
   // keep the camera out of the walls: pull in along the line from Sloucho if a wall is taller than the line there
   camFix(R,tgt,c,dt){const dx=c.x-tgt.x,dy=c.y-tgt.y,dz=c.z-tgt.z;let k=1;const N=40,L=Math.hypot(dx,dy,dz)||1;
@@ -2482,6 +2549,7 @@ const L8={
 // ============================================================================
 const L9={
   name:'final',char:'sloucho',dir:'l9/',
+  arriveSong:'Love is Fear', // the Ruins' song cutscene ends on black and the teleport, so its song chime plays here, once you've arrived
   spawn:{x:-2.0,y:.1,z:3.3,face:Math.PI,yaw:0}, // the south end of the walkway, facing the album room
   entryCentred:true,
   render:{tone:THREE.ACESFilmicToneMapping,exp:.6,env:.15,bg:0x000000},
@@ -2530,7 +2598,7 @@ const L9={
     return [
       // Unreal's BP_AlbumTerminal: the whole Broken Spirit playlist, all twelve songs
       {id:'term',p:new THREE.Vector3(-2.9,F,-17.7),zone:{x:[-4.0,-1.8],z:[-18.1,-16.9]},label:'Use terminal',ok:()=>R.seen&&!document.getElementById('songsMenu'),
-        run(){for(const t of SONGS)COLL.add(t.title);openSongs()}}]},
+        run(){for(const t of SONGS)COLL.add(t.title);try{localStorage.setItem('ouch_demos','1')}catch(e){}openSongs()}}]},
   // Unreal's BP_AudioTriggerBox29 ("Finally made it to the end"), then the trigger for Ras's cutscene at the end of the walkway
   triggers:[['end',-1.95,-2.95,2.24,.32]],
   cutZone:{x:-2.0,z:-12.6,ex:2.3,ez:.5},
@@ -2589,7 +2657,8 @@ function startLevel(i,L){LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i);amb.
   shoulderOn=true;shoulder=.35;
   fitStart();
   if(LV.intro)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;fitStart();if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
-  else{state.mode='play';amb.play();fade.style.transition='none';fade.style.opacity=0}}
+  else{state.mode='play';amb.play();fade.style.transition='none';fade.style.opacity=0}
+  if(LV.arriveSong&&COLL.has(LV.arriveSong))setTimeout(songGot,1500)}
 let said={};
 // the loading screen: the still image (masked figure, "Loading...") fades in and holds until the next part's intro is playing
 const loadEl=$('loading'),holdEl=$('hold');
@@ -2663,13 +2732,15 @@ function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=i
 addEventListener('resize',resize);resize();
 const reSize=()=>[60,250,600].forEach(t=>setTimeout(resize,t));addEventListener('orientationchange',reSize);visualViewport&&visualViewport.addEventListener('resize',reSize);addEventListener('resize',reSize);
 const clock=new THREE.Clock();const tgt=new THREE.Vector3(),cpos=new THREE.Vector3(),dir=new THREE.Vector3();
+let moveLock=null;   // a level can hold the walk direction (a yaw) while the stick stays held, e.g. as a booth's camera swings round
 let camDist=2.9,shoulder=.35,shoulderOn=true,exitK=0,exitFrom=null;const lookAt=new THREE.Vector3(),lastLook=new THREE.Vector3(),_ev=new THREE.Vector3();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
   if(!scene||!LV){return}
   if(state.mode==='play'&&(camStick.v.x||camStick.v.y)){camYaw-=camStick.v.x*dt*2.4*LOOK;camPitch=Math.max(-.25,Math.min(.9,camPitch+camStick.v.y*dt*1.6*LOOK))}
   let mx=0,mz=0,free=false;
   if(state.mode==='play'){const jv=moveStick.v;const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jv.y,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jv.x;
-    const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw);mx=fx*f-fz*s;mz=fz*f+fx*s;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}}
+    if(!f&&!s)moveLock=null;const yw=moveLock===null?camYaw:moveLock;
+    const fx=-Math.sin(yw),fz=-Math.cos(yw);mx=fx*f-fz*s;mz=fz*f+fx*s;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}}
   if(state.mode==='scripted'&&LV.scripted){[mx,mz,free]=LV.scripted(R,dt)}
   const sp=Math.hypot(mx,mz);
   if(!shoulderOn&&state.mode==='play'&&(sp>.05||camStick.v.x||camStick.v.y||drag))shoulderOn=true;
@@ -2697,6 +2768,8 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
     cpos.copy(exitFrom.p).lerp(_ev.fromArray(e.pos),k);lookAt.copy(exitFrom.l).lerp(_ev.fromArray(e.look),k)}else{exitK=0;exitFrom=null}
   camera.position.copy(cpos);camera.lookAt(lookAt);lastLook.copy(lookAt);if(LV.camPost)LV.camPost(R,camera,dt);
   R.blob.position.set(player.pos.x,player.pos.y+.012,player.pos.z);
+  // while a mini-game card is up, the level behind it holds its last frame (it's blurred out anyway): only one 3D scene draws at a time, which phones need
+  if(state.mode==='menu'&&document.getElementById('ptz'))return;
   renderer.render(scene,camera)}
 function lerpAng(a,b,k){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*k}
 setTimeout(()=>{fade.style.opacity=0},50);
