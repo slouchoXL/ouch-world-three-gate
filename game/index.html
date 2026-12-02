@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796222158";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796225934";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -1166,7 +1166,7 @@ function photoid({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   return {close}}
 // ============================================================================
-// FLOOR'S ON THE ROOF — the Unfinished Building's mini-game ("the wall is on the floor and the floor is on the roof"). A room seen
+// FLOOR'S ON THE ROOF (the OUCH™ Escape Room) — Snowbell's corridor mini-game ("the wall is on the floor and the floor is on the roof"). A room seen
 // from above, Sloucho inside. Turn the whole room a quarter at a time and he drops to whatever's now the floor, until something
 // stops him. Get him out through the lit door; fall out through a hole in the walls and the room starts again. Five rooms, each
 // dressed as one of the game's places (the office, Snowbell, the Kibo lab, the server maze, the Unfinished Building), with the
@@ -1189,13 +1189,11 @@ async function frAssets(){if(frAssets.p)return frAssets.p;return frAssets.p=(asy
     mFloor:['maze_MI_Carpet.webp',N/2],uFloor:['unf_floor.webp',N/3],uWall:['unf_wall.webp',1],uTop:['unf_top.webp',1],mWall:['maze_tile08_boost.webp',1],mBump:['maze_tile08_bump.webp',1]};
   // a second Sloucho for the card: loadCharacter fills the player's globals, so keep the player's and hand the new ones to the mini-game
   const S={rig,model,mixer,bones,idleA,walkA,mirrorPairs,shoeMeshes};
-  const [props,A]=await Promise.all([glb(V('l6/fr_cabinet.b64.txt')),glb(V('shared/sloucho_jumpfall.b64.txt')),loadCharacter(holder,'sloucho').then(()=>{
+  const [props,A]=await Promise.all([glb(V('l6/escape_cabinet.b64.txt')),glb(V('shared/sloucho_jumpfall.b64.txt')),loadCharacter(holder,'sloucho').then(()=>{
     const C={rig,model,mixer,bones,idleA,walkA,mirrorPairs};({rig,model,mixer,bones,idleA,walkA,mirrorPairs,shoeMeshes}=S);return C}).then(c=>{C=c}),...Object.entries(list).map(async([k,[f,r]])=>{TX[k]=await tx(f,r,r)})]);
   TX.mBump.colorSpace=THREE.NoColorSpace;
   C.model.position.set(0,0,0);C.rig.position.set(0,0,0);C.rig.rotation.set(0,0,0);C.rig.scale.setScalar(1);C.rig.updateMatrixWorld(true);{const hp=new THREE.Vector3();C.bones.head.getWorldPosition(hp);C.rig.scale.setScalar(.92/(hp.y*1.08))}
   C.model.traverse(o=>{if(o.isMesh)o.castShadow=true});
-  // the cabinet file carries no metal/roughness map: matte it so it isn't read as polished metal
-  props.scene.traverse(o=>{if(o.isMesh){o.material.metalness=0;o.material.roughness=.7}});
   const MAJ=new Set('pelvis spine_01 spine_02 spine_03 spine_04 spine_05 neck_01 neck_02 head clavicle_l upperarm_l lowerarm_l hand_l clavicle_r upperarm_r lowerarm_r hand_r thigh_l calf_l foot_l ball_l thigh_r calf_r foot_r ball_r'.split(' '));
   const act={idle:C.idleA};C.walkA.stop();
   A.animations.forEach(c=>{c.tracks=c.tracks.filter(t=>{const d=t.name.lastIndexOf('.'),n=t.name.slice(0,d),p=t.name.slice(d+1);return MAJ.has(n)&&p!=='scale'&&(p!=='position'||n==='pelvis')});
@@ -1211,7 +1209,7 @@ async function floorroof({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS
     @media (max-width:480px){#ptz .lo-pad{gap:6px}#ptz .lo-pad button{width:36px;height:36px}#ptz .affirm.soft{padding:9px 13px}}`;document.head.appendChild(st)}
   const root=document.createElement('div');root.id='ptz';root.className='ow';
   const turnIcon=f=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(${f})"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg>`;
-  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">OUCH™ Escape Room</div><div class="t2">Use the arrows to rotate the room and help Sloucho escape the OUCH™ Headquarters.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">The Escape Room</div><div class="t2">Help Sloucho escape the OUCH™ Headquarters. Use the arrows to rotate the room, avoid falling into the black holes.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <canvas></canvas>
     <div class="ft aff"><span><button class="affirm soft" type="button">Reset</button></span><div class="lo-pad"><button data-m="1" aria-label="Turn left">${turnIcon(1)}</button><button data-m="-1" aria-label="Turn right">${turnIcon(-1)}</button></div><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
   document.body.appendChild(root);
@@ -1923,7 +1921,7 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
 // ============================================================================
 // Recentred from Unreal: x = UEx/100-261.31, y = UEz/100-4.87, z = UEy/100-60. The drums turn about their own axis (x 0, y 11.9).
 // Two halves: the left desk turns drum 1 (or 3) a quarter clockwise, the right desk turns drum 2 (or 4) a quarter anticlockwise (seen from the entrance)
-const L6={tokens:[[.27,1.7,41.5]], // placeholder: halfway down the corridor
+const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof): halfway down the corridor
   name:'snowbell',char:'sloucho',dir:'l6/',
   spawn:{x:.28,y:0,z:51.46,face:Math.PI,yaw:0}, // Unreal's PlayerStart2, the sideways corridor, facing the hall
   hall:{x:.18,y:0,z:27.2,face:Math.PI,yaw:0},     // PlayerStart7, just inside the hall door
@@ -1972,7 +1970,7 @@ const L6={tokens:[[.27,1.7,41.5]], // placeholder: halfway down the corridor
     R.walk=bits(g.walk,N);R.topS=two(g.top,N);R.pairs=g.pairs.map(p=>({r0:p.r0,r1:p.r1,w:p.walk.map(s=>bits(s,(p.r1-p.r0)*g.w))}));
     R.dtop=g.dtop.map(t=>({r0:t.r0,r1:t.r1,k:t.k.map(s=>two(s,(t.r1-t.r0)*g.w))}));
     R.said={};R.cool={};R.timers=[];R.roll=0;R.aer=0;
-    await Promise.all([...['floorroof','upsidedown','lady','lineup','middle','halfway','tryagain','anticipation','reset','locked','cantgoback'].map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),...['crank','ui','compile','eject'].map(k=>loadBuf(k,d+'sfx_'+k+'.mp3'))])},
+    await Promise.all([...['floorroof','upsidedown','lady','lineup','middle','halfway','tryagain','anticipation','reset','locked','cantgoback'].map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),...['crank','ui','compile','eject'].map(k=>loadBuf(k,d+'sfx_'+k+'.mp3')),loadBuf('enter','l3/sfx_enter.mp3')])},
   unload(R){(R.timers||[]).forEach(clearTimeout);camera.near=.05;camera.updateProjectionMatrix()},
   footKind:()=>'carpet',
   cellOf(R,x,z){const g=R.grid,i=Math.floor((x-g.x0)/g.c),j=Math.floor((z-g.z0)/g.c);return i<0||j<0||i>=g.w||j>=g.h?-1:j*g.w+i},
@@ -1995,6 +1993,9 @@ const L6={tokens:[[.27,1.7,41.5]], // placeholder: halfway down the corridor
     R.vo=k=>{playBuf(k,VO_GAIN);R.sub(SUB[k])};
     const desk=s=>({id:'desk'+s.drum,p:new THREE.Vector3(s.x,F,s.z),zone:{x:[s.x-1.34,s.x+1.34],z:[s.z-2.75,s.z+2.75]},label:'Use',ok:()=>!R.busy,run(){L6.turn(R,s)}});
     return [...this.stations.map(desk),
+      // under the pink token halfway down the corridor: the OUCH™ Escape Room (wins Wiggidy Woo)
+      {id:'roof',p:new THREE.Vector3(.27,F,41.5),r:.75,label:'Use',ok:()=>!R.inHall&&!COLL.has('Wiggidy Woo')&&!R.mgOpen&&!R.busy,
+        run(){playBuf('enter',.9);R.mgOpen=true;state.mode='menu';floorroof({song:'Wiggidy Woo',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
       {id:'lady',p:new THREE.Vector3(0,F,15.6),zone:{x:[-1.7,1.7],z:[13.3,16.9]},label:'Talk',ok:()=>R.st[0]===0&&!R.busy&&performance.now()>(R.cool.lady||0),run(){R.cool.lady=performance.now()+6000;R.vo('lady')}},
       {id:'back',p:new THREE.Vector3(.33,F,53.41),zone:{x:[-.63,1.29],z:[52.45,54.37]},label:'Open door',ok:()=>performance.now()>(R.cool.back||0),run(){R.cool.back=performance.now()+3500;R.vo('cantgoback')}},
       // the door out of the corridor into the hall
@@ -2020,7 +2021,9 @@ const L6={tokens:[[.27,1.7,41.5]], // placeholder: halfway down the corridor
   // Unreal's audio trigger boxes: each plays once
   triggers:[['floorroof',.26,48.64,1.6,.32],['upsidedown',-.03,23.09,3.2,.32],['lineup',-7.51,8.6,1.6,.32],['middle',7.59,8.8,1.6,.32],['halfway',.09,-3.7,3.2,.32],
     ['tryagain',7.49,-15.5,1.6,.32],['anticipation',-7.51,-15.9,1.6,.32],['reset',-.12,-31.24,.96,.32]],
-  update(R,dt){const p=player.pos;
+  update(R,dt){const p=player.pos;if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('Wiggidy Woo');
+    // once the level is up and running, load the Escape Room's rooms and its own Sloucho in the background (not during the level load: both load a character)
+    if(state.mode==='play'&&!R.frPre&&!COLL.has('Wiggidy Woo')){R.frPre=true;frAssets().catch(e=>console.warn('floorroof assets',e))}
     // the desks: the camera goes up to Unreal's fixed aerial view while you're in a booth (and the desk prompt's sound when you step in)
     const s=state.mode!=='cut'?this.inStation(p):null;R.aer+=((s?1:0)-R.aer)*Math.min(1,dt*2.2);if(s)R.aerCam=this.aerial[s.cam];
     if(!!s!==!!R.wasIn&&state.mode==='play')playBuf('ui',.8);R.wasIn=!!s;
@@ -2053,7 +2056,7 @@ const _v6=new THREE.Vector3(),_w6=new THREE.Vector3(),_u6=new THREE.Vector3(),_x
 // The upper floor (in from Snowbell's door; it won't open again) -> the lit elevator -> the cold blue floor below -> the double doors on to the Ruins.
 // Baked in Blender like Snowbell: one static mesh, one lightmap, a walk grid.
 // ============================================================================
-const L7={tokens:[[.6,1.7,-14.65]], // Floor's on the Roof: the middle of the upper floor
+const L7={tokens:[[.6,1.7,-14.65]], // placeholder: the middle of the upper floor
   name:'unfinished',char:'sloucho',dir:'l7/',
   spawn:{x:1.2,y:.1,z:-20.0,face:0,yaw:Math.PI}, // just inside the door from Snowbell, facing the elevator at the far end
   below:{x:3.5,y:.1,z:11.6,face:0,yaw:Math.PI},  // out of the elevator on the floor below, facing the double doors
@@ -2089,7 +2092,7 @@ const L7={tokens:[[.6,1.7,-14.65]], // Floor's on the Roof: the middle of the up
     const two=(s,n)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=(b[i>>2]>>(6-2*(i&3)))&3;return o};
     R.walk=bits(g.walk,N);R.topS=two(g.top,N);
     R.said={};R.cool={};R.timers=[];
-    await Promise.all([...['wherego','cold'].map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),loadBuf('cantgoback','l6/vo_cantgoback.mp3'),loadBuf('elevator',d+'sfx_elevator.mp3'),loadBuf('eject','l6/sfx_eject.mp3'),loadBuf('enter','l3/sfx_enter.mp3')])},
+    await Promise.all([...['wherego','cold'].map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),loadBuf('cantgoback','l6/vo_cantgoback.mp3'),loadBuf('elevator',d+'sfx_elevator.mp3'),loadBuf('eject','l6/sfx_eject.mp3')])},
   LMS:135,
   unload(R){(R.timers||[]).forEach(clearTimeout);camera.near=.05;camera.updateProjectionMatrix()},
   footKind:()=>'concrete',
@@ -2104,9 +2107,6 @@ const L7={tokens:[[.6,1.7,-14.65]], // Floor's on the Roof: the middle of the up
     const back=(id,x,z0,z1,label)=>({id,p:new THREE.Vector3(x,F,(z0+z1)/2),zone:{x:[x-.7,x+.7],z:[z0,z1]},label,ok:()=>performance.now()>(R.cool[id]||0),run(){R.cool[id]=performance.now()+3500;R.vo('cantgoback')}});
     return [
       back('back',1.21,-22.2,-21.2,'Open door'),        // Unreal's BP_DoorDouble2: the way back to Snowbell, won't open
-      // under the pink token in the middle of the upper floor: Floor's on the Roof (wins Wiggidy Woo)
-      {id:'roof',p:new THREE.Vector3(.6,F,-14.65),r:.75,label:'Use',ok:()=>!R.below&&!COLL.has('Wiggidy Woo')&&!R.mgOpen,
-        run(){playBuf('enter',.9);R.mgOpen=true;state.mode='menu';floorroof({song:'Wiggidy Woo',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
       // Unreal's BP_DoorToUnfinished: the elevator down (its sound over black)
       {id:'down',p:new THREE.Vector3(.45,F,-10),zone:{x:[-.25,1.15],z:[-10.6,-9.4]},label:'Use elevator',ok:()=>!R.below,
         run(){R.below=true;L7.exitCam=L7.downCam;state.mode='scripted';R.endT=0;R.going='down'}},
@@ -2124,9 +2124,7 @@ const L7={tokens:[[.6,1.7,-14.65]], // Floor's on the Roof: the middle of the up
     return [0,0,false]},
   // Unreal's audio trigger boxes: each plays once
   triggers:[['wherego',.92,-18.43,3.84,.32],['cold',2.48,15.22,6.4,.32]],
-  update(R,dt){if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('Wiggidy Woo');if(state.mode!=='play')return;
-    // once the level is up and running, load the mini-game's rooms and its own Sloucho in the background (not during the level load: both load a character)
-    if(!R.frPre&&!COLL.has('Wiggidy Woo')){R.frPre=true;frAssets().catch(e=>console.warn('floorroof assets',e))}const p=player.pos;
+  update(R,dt){if(state.mode!=='play')return;const p=player.pos;
     for(const [k,x,z,ex,ez] of this.triggers)if(!R.said[k]&&Math.abs(p.x-x)<ex&&Math.abs(p.z-z)<ez){R.said[k]=true;R.vo(k)}},
   camera(){return 2.9},
   camFix(R,tgt,c,dt){const dx=c.x-tgt.x,dy=c.y-tgt.y,dz=c.z-tgt.z,W=R.walk;let k=1;const N=48,L=Math.hypot(dx,dy,dz)||1;
