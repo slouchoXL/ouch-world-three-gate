@@ -36,18 +36,23 @@
     const web = "https://open.spotify.com/track/" + TRACK_ID + ctx;
     const isAndroid = /Android/i.test(navigator.userAgent);
 
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
     // Android: intent:// makes Instagram's in-app browser hand off to the Spotify app,
-    // falling back to the web player if Spotify isn't installed.
-    // iOS: the normal link already opens the app.
+    //          falling back to the web player if Spotify isn't installed.
+    // iOS:     a scripted redirect to open.spotify.com stays in the browser (universal links
+    //          only fire on a real tap), so use Spotify's own spotify: scheme instead.
     const url = isAndroid
       ? "intent://open.spotify.com/track/" + TRACK_ID + ctx +
         "#Intent;scheme=https;package=com.spotify.music;S.browser_fallback_url=" +
         encodeURIComponent(web) + ";end"
-      : web;
+      : isIOS
+        ? "spotify:track:" + TRACK_ID
+        : web;
 
     const btn = document.getElementById("open");
     const webLink = document.getElementById("web");
-    btn.href = url;
+    btn.href = isIOS ? web : url;
     webLink.href = web;                                    // plain link: never worse than before
     location.href = url;                                   // try automatically
     setTimeout(() => {                                     // tap fallbacks if the jump is blocked
