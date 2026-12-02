@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796225934";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796244117";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -748,13 +748,26 @@ function packOrderCSS(){if(!document.getElementById('ptz-css')){const st=documen
   #ptz .ft{transition:opacity .3s;position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;pointer-events:none}
   #ptz .pill{background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:6px 12px;font-size:13px}
   #ptz .dots{display:flex;gap:6px}#ptz .dots i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.35);transition:background .2s}#ptz .dots i.on{background:#000;border-color:#000}
-  #ptz .won{padding:8px 16px 16px}#ptz .won .lbl{font-size:13px;color:rgba(0,0,0,.45);margin:0 0 10px}`;document.head.appendChild(st)}}
+  #ptz .won{padding:8px 16px 16px}#ptz .won .lbl{font-size:13px;color:rgba(0,0,0,.45);margin:0 0 10px}
+  /* every mini-game card the same: title 22px, subtitle 13px kept to two lines' height plus a blank line before the game;
+     50px round buttons (46px on phones), pills the same height, the Reset icon, the dots — and nothing past the close button's right edge */
+  #ptz .hd{padding:16px 16px 17px!important}
+  #ptz .t1{font-size:22px!important;font-weight:500!important;letter-spacing:-.03em!important;line-height:30px!important}
+  #ptz .t2{font-size:13px!important;line-height:17px!important;min-height:34px!important;margin-top:2px!important}
+  #ptz .ft{padding:0 16px!important;column-gap:10px}
+  #ptz .lo-pad{gap:10px!important}#ptz .lo-pad button{width:50px!important;height:50px!important}#ptz .lo-pad svg{width:20px!important;height:20px!important}
+  #ptz .affirm:not(.soft){height:50px!important;padding:0 26px!important;line-height:1!important;display:inline-flex!important;align-items:center;justify-content:center}
+  #ptz .affirm.soft.rs{width:44px!important;height:44px!important;min-width:0!important;padding:0!important;border-radius:50%!important;display:flex!important;align-items:center;justify-content:center}
+  #ptz .affirm.rs svg{width:20px;height:20px}
+  #ptz .dots{gap:6px!important;width:69px;justify-content:flex-start}#ptz .dots i{width:9px!important;height:9px!important;flex:none}
+  @media (max-width:480px){#ptz .t2{min-height:51px!important}#ptz .lo-pad{gap:6px!important}#ptz .lo-pad button{width:46px!important;height:46px!important}#ptz .affirm:not(.soft){height:46px!important}
+    #ptz .affirm.soft.rs{width:40px!important;height:40px!important}#ptz .dots{gap:4px!important;width:46px}#ptz .dots i{width:6px!important;height:6px!important}}`;document.head.appendChild(st)}}
 // PACK AN ORDER — a 2D overlay in the style of ouch.world: flick the Broken Spirit NFC card into the box, 5 in a row wins a song
 // ============================================================================
 function packOrder({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
 
   const root=document.createElement('div');root.id='ptz';root.className='ow';
-  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Pack an Order</div><div class="t2">Swipe up to throw</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Pack an Order</div><div class="t2">Swipe up to throw, these orders aren’t going to pack themselves.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <canvas></canvas><div class="ft"><div class="pill wind"></div><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
   document.body.appendChild(root);
   const cv=root.querySelector('canvas'),cx=cv.getContext('2d'),windEl=root.querySelector('.wind'),dots=[...root.querySelectorAll('.dots i')],t2=root.querySelector('.t2');
@@ -769,7 +782,8 @@ function packOrder({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
   const WIDE=()=>W>H*1.1,HZ=()=>WIDE()?.05:.40,SW=()=>WIDE()?Math.min(W,H*1.29):W;
   const P=(x,y,z)=>{const d=z-CAM.z,F=SW()*1.05;return [W/2+x/d*F,H*HZ()-(y-CAM.y)/d*F,F/d]};
   let ball,streak=0,wind=0,done=false,flash=0,msg='',shut=0,shutGo=false;
-  const newWind=()=>{wind=streak===0?0:(Math.random()*2-1)*(.4+streak*.2);windEl.textContent=wind===0?'No wind':`Wind ${wind<0?'←':'→'} ${Math.abs(wind).toFixed(1)}`};
+  const newWind=()=>{wind=streak===0?0:(Math.random()<.5?-1:1)*(.7+streak*.35)*(.55+Math.random()*.45);   // stronger, and never close to calm once it's blowing
+    windEl.textContent=wind===0?'No wind':`Wind ${wind<0?'←':'→'} ${Math.abs(wind).toFixed(1)}`};
   const reset=()=>{ball={x:0,y:.95,z:0,vx:0,vy:0,vz:0,fly:false,rest:false,inBox:false,t:0,spin:0,thud:false}};reset();newWind();
   // flick: how fast and how far you swipe up sets the throw; sideways drift aims it
   let st=null;
@@ -835,7 +849,7 @@ function affCSS(){if(!document.getElementById('aff-css')){const st=document.crea
 function affirmations({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
   const touch=matchMedia('(pointer:coarse)').matches;
   const root=document.createElement('div');root.id='ptz';root.className='ow';
-  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Daily Affirmations</div><div class="t2">${touch?'Tap Affirm':'Click Affirm or press Space'} when the needle is in the black</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Daily Affirmations</div><div class="t2">${touch?'Tap Affirm':'Click Affirm or press Space'} when the needle is in the black.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <canvas></canvas><div class="ft aff"><span></span><button class="affirm" type="button">Affirm</button><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
   document.body.appendChild(root);
   affCSS();
@@ -867,7 +881,8 @@ function affirmations({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
     const ls=wrap(tx.s,W*.82),lh=fs*1.18,ty=Math.max(fs+14,H*.24-lh);cx.save();cx.globalAlpha=tx.a;cx.fillStyle=tx.grey?'rgba(0,0,0,.35)':'#000';
     ls.forEach((l,i)=>cx.fillText(l,W/2,ty+i*lh));cx.restore();
     // gauge
-    const FT=64,gy=H-FT-30,res=H<380?2:3,R=Math.max(40,Math.min(W*.38,H*.42,gy-(ty+(res-1)*lh)-30)),gx=W/2,th=Math.max(14,R*.16);
+    // the gauge sits just under the affirmation (same size as before), not down at the footer
+    const FT=64,res=H<380?2:3,gTop=ty+(res-1)*lh+30,R=Math.max(40,Math.min(W*.38,H*.42,H-FT-30-gTop)),gy=gTop+R,gx=W/2,th=Math.max(14,R*.16);
     const arc=(a0,a1,c,wd=th)=>{cx.beginPath();cx.arc(gx,gy,R,-Math.PI/2+a0,-Math.PI/2+a1);cx.strokeStyle=c;cx.lineWidth=wd;cx.lineCap='butt';cx.stroke()};
     arc(-Math.PI/2,Math.PI/2,'#ececea');
     // confidence fill: pink from the left, eased
@@ -898,7 +913,7 @@ function affirmations({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
 function doomscroll({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   const need=3,touch=matchMedia('(pointer:coarse)').matches;
   const root=document.createElement('div');root.id='ptz';root.className='ow';
-  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Doomscroll</div><div class="t2">${touch?'Tap Stop':'Click Stop or press Space'} when the card is in the middle</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Doomscroll</div><div class="t2">${touch?'Tap Stop':'Click Stop or press Space'} when the card is in the middle.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <canvas></canvas><div class="ft aff"><span></span><button class="affirm" type="button">Stop</button><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
   document.body.appendChild(root);
   const cv=root.querySelector('canvas'),cx=cv.getContext('2d'),dots=[...root.querySelectorAll('.dots i')];
@@ -941,7 +956,9 @@ function doomscroll({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
       cx.restore()});
     // fade the feeds out above and below the middle window
     const fd=(a,b,c0,c1)=>{const g=cx.createLinearGradient(0,a,0,b);g.addColorStop(0,c0);g.addColorStop(1,c1);cx.fillStyle=g;cx.fillRect(0,Math.min(a,b),W,Math.abs(b-a))};
-    fd(TOP,y0-6,'rgba(250,250,249,1)','rgba(250,250,249,.35)');fd(y0+th+6,FH,'rgba(250,250,249,.35)','rgba(250,250,249,1)');
+    // eased fades, and solid past their ends, so no feed tile shows a hard edge at the top or bottom
+    const fe=(a,b,up)=>{const g=cx.createLinearGradient(0,a,0,b);for(let k=0;k<=8;k++){const t=k/8,q=Math.min(1,t/.8),e=.35+.65*(q*q*(3-2*q));g.addColorStop(up?1-t:t,`rgba(250,250,249,${e.toFixed(3)})`)}cx.fillStyle=g;cx.fillRect(0,Math.min(a,b),W,Math.abs(b-a))};
+    fe(TOP,y0-6,true);fe(y0+th+6,FH,false);cx.fillStyle='#fafaf9';cx.fillRect(0,0,W,TOP+3);cx.fillRect(0,FH-3,W,H-FH+3);   // overlap the fades by a few pixels: no seam where they meet
     // the window: one frame per feed; the feed you're stopping now is outlined in black
     reels.forEach((R,ri)=>{const x=x0+ri*(cw+gap);rr(x-1.5,y0-1.5,cw+3,th+3,9);cx.lineWidth=ri===cur&&!done?3:1.5;cx.strokeStyle=R.state==='lock'?'#000':ri===cur&&!done?'#000':'rgba(0,0,0,.18)';cx.stroke()})};
   let last=performance.now(),raf=0;const loop=now=>{const dt=Math.min(.033,(now-last)/1000);last=now;step(dt);draw();raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
@@ -962,7 +979,7 @@ function doomscroll({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
 function overheat({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   const TIME=45,NEED=30,COLS=4,ROWS=4,SP=1.35,touch=matchMedia('(pointer:coarse)').matches;
   const root=document.createElement('div');root.id='ptz';root.className='ow';
-  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Server Farming</div><div class="t2">Race against the clock and smash the broken servers. Striped servers take two hits, orange servers may turn red</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Server Farming</div><div class="t2">Race against the clock and smash the broken servers. Striped servers take two hits, orange servers may turn red.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <canvas></canvas><div class="ft aff"><span class="oh-t" style="font-variant-numeric:tabular-nums;font-size:14px;transition:color .2s">0:${TIME}</span><button class="affirm" type="button">Start</button><span class="oh-n" style="justify-self:end;font-variant-numeric:tabular-nums;font-size:14px;transition:color .2s">0/${NEED}</span></div></div>`;
   document.body.appendChild(root);
   const cv=root.querySelector('canvas'),pill=root.querySelector('.affirm'),tEl=root.querySelector('.oh-t'),nEl=root.querySelector('.oh-n');
@@ -985,7 +1002,7 @@ function overheat({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   // camera: aerial at Load-out's angle, orthographic, fitted between the instructions and the footer
   const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);const EL=48*Math.PI/180;cam.position.set(0,Math.sin(EL)*30,Math.cos(EL)*30);cam.lookAt(0,0,0);
   let W=0,H=0;const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;gl.setSize(W,H,false);
-    const TOP=34,HC=Math.max(1,H-64-14-TOP),a=W/HC,halfW=(GW+.3)/2,halfH=(GD*Math.sin(EL)+1.25*Math.cos(EL)+.5)/2,hw=Math.max(halfW,halfH*a),hh=hw/a,u=2*hh/HC,lift=1.25*Math.cos(EL)/2;
+    const TOP=0,HC=Math.max(1,H-64-14-TOP),a=W/HC,halfW=(GW+.3)/2,halfH=(GD*Math.sin(EL)+1.25*Math.cos(EL)+.5)/2,hw=Math.max(halfW,halfH*a),hh=hw/a,u=2*hh/HC,lift=1.25*Math.cos(EL)/2;
     cam.left=-hw;cam.right=hw;cam.top=hh+TOP*u+lift;cam.bottom=hh+TOP*u-H*u+lift;cam.updateProjectionMatrix()};size();
   // the twelve servers, all hidden under the floor until they pop
   const cells=[];const COL={red:new THREE.Color(0xff2a1f),green:new THREE.Color(0x2bd65a),amber:new THREE.Color(0xffa600)};const lampGeo=new THREE.BoxGeometry(.34,.1,.03);
@@ -1208,10 +1225,10 @@ async function floorroof({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS
     #ptz .affirm.soft{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.15);color:#000;min-width:0;padding:10px 18px}#ptz .affirm.soft:hover{background:rgba(0,0,0,.09)}
     @media (max-width:480px){#ptz .lo-pad{gap:6px}#ptz .lo-pad button{width:36px;height:36px}#ptz .affirm.soft{padding:9px 13px}}`;document.head.appendChild(st)}
   const root=document.createElement('div');root.id='ptz';root.className='ow';
-  const turnIcon=f=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(${f})"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg>`;
+  const turnIcon=f=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(${f})"><path d="M17 17L7 7"/><path d="M7 15V7h8"/></svg>`;
   root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">The Escape Room</div><div class="t2">Help Sloucho escape the OUCH™ Headquarters. Use the arrows to rotate the room, avoid falling into the black holes.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <canvas></canvas>
-    <div class="ft aff"><span><button class="affirm soft" type="button">Reset</button></span><div class="lo-pad"><button data-m="1" aria-label="Turn left">${turnIcon(1)}</button><button data-m="-1" aria-label="Turn right">${turnIcon(-1)}</button></div><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
+    <div class="ft aff"><span><button class="affirm soft rs" type="button" aria-label="Reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button></span><div class="lo-pad"><button data-m="1" aria-label="Turn left">${turnIcon(1)}</button><button data-m="-1" aria-label="Turn right">${turnIcon(-1)}</button></div><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
   document.body.appendChild(root);
   const cv=root.querySelector('canvas'),dots=[...root.querySelectorAll('.dots i')];cv.style.touchAction='none';
   const AS=await frAssets();
@@ -1318,6 +1335,183 @@ async function floorroof({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS
   root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   return {close}}
 // ============================================================================
+// CONCRETE JUNGLE — the Unfinished Building's mini-game. The floor seen from above at Load-out's angle. Sloucho
+// pushes rubble sacks one tile at a time; push one into a hole in the slab and it drops in and fills it, so you can walk over it.
+// Oil drums (later levels) roll until they hit something, or drop into the first open hole they reach. Pallet stacks don't move.
+// Reach the lit doorway in the far wall. Levels are fixed (generated offline and checked with a solver).
+// ============================================================================
+const BPLV=[["####E##", "#.....#", "#..P..#", "#ooooo#", "#.....#", "#oPB..#", "#.....#", "#o.S..#", "#######"], ["#####E#", "#P....#", "#...P.#", "#ooooo#", "#ooooo#", "#.....#", "#..BB.#", "#S.o..#", "#######"], ["##E####", "#..Po.#", "#ooooo#", "#....P#", "#ooooo#", "#.....#", "#.BD..#", "#..S..#", "#######"], ["#E#####", "#.oPo.#", "#ooooo#", "#ooooo#", "#...P.#", "#..BP.#", "#..D..#", "#S....#", "#######"], ["#####E#", "#oP...#", "#ooooo#", "#ooooo#", "#ooooo#", "#.B.D.#", "#...B.#", "#...SP#", "#######"]];
+// solutions: URUULDRDDLLURDRUUUUUUU / UURRRRDDLULURDRULLLLDRRRDRUUUUUUU / LUDRRULDLLURRULDLUUUUURU / RRRULDLLUUURRDLDDRRULLDLUUUUUUU / LUURLDDRURUDLLURDRUUDDLLLLURRRDRUUUUUU
+async function bpAssets(){if(bpAssets.p)return bpAssets.p;return bpAssets.p=(async()=>{
+  const TL=new THREE.TextureLoader();const tx=async f=>{const t=await TL.loadAsync(V('l7/bp/'+f));t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};
+  const holder=new THREE.Group();let C=null;
+  const S={rig,model,mixer,bones,idleA,walkA,mirrorPairs,shoeMeshes};
+  const [props,A,floor,wall,top]=await Promise.all([glb(V('l7/bp/props.b64.txt')),glb(V('shared/sloucho_jumpfall.b64.txt')),tx('floor.webp'),tx('wall.webp'),tx('top.webp'),
+    loadCharacter(holder,'sloucho').then(()=>{C={rig,model,mixer,bones,idleA,walkA,mirrorPairs};({rig,model,mixer,bones,idleA,walkA,mirrorPairs,shoeMeshes}=S)})]);
+  C.model.position.set(0,0,0);C.rig.position.set(0,0,0);C.rig.rotation.set(0,0,0);C.rig.scale.setScalar(1);C.rig.updateMatrixWorld(true);
+  {const hp=new THREE.Vector3();C.bones.head.getWorldPosition(hp);C.rig.scale.setScalar(.92/(hp.y*1.08))}
+  C.model.traverse(o=>{if(o.isMesh)o.castShadow=true});
+  const P={};props.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material.side=THREE.DoubleSide;P[o.name]=o}});
+  // walk, idle and push: walking legs under the Blender push pose (arms out at chest height, leaning in)
+  const UP=new Set('spine_01 spine_02 spine_03 spine_04 spine_05 neck_01 neck_02 head clavicle_l upperarm_l lowerarm_l hand_l clavicle_r upperarm_r lowerarm_r hand_r'.split(' '));
+  const bn=t=>t.name.slice(0,t.name.lastIndexOf('.'));
+  const wc=C.walkA.getClip(),legs=new THREE.AnimationClip('walkLegs',wc.duration,wc.tracks.filter(t=>!UP.has(bn(t))));
+  const pc=A.animations.find(a=>a.name==='Push'),arms=new THREE.AnimationClip('pushArms',pc.duration,pc.tracks.filter(t=>UP.has(bn(t))&&!/\.position$/.test(t.name)));
+  const fc=A.animations.find(a=>a.name==='Fall'),fall=new THREE.AnimationClip('fallBody',fc.duration,fc.tracks.filter(t=>!/\.scale$/.test(t.name)));
+  // the Blender clip only moves his main bones: every other bone holds the idle's first frame, so nothing drops back to the bind pose
+  {const cov=new Set(fall.tracks.map(bn));C.idleA.getClip().tracks.forEach(tr=>{if(cov.has(bn(tr)))return;const st=tr.getValueSize();fall.tracks.push(new tr.constructor(tr.name,[0],Array.from(tr.values.slice(0,st))))})}
+  const act={idle:C.idleA,walk:C.walkA,legs:C.mixer.clipAction(legs),arms:C.mixer.clipAction(arms),fall:C.mixer.clipAction(fall)};
+  return {holder,C,P,floor,wall,top,act}})()}
+async function sitework({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
+  const need=BPLV.length,touch=matchMedia('(pointer:coarse)').matches;
+  if(!document.getElementById('lo-css')){const st=document.createElement('style');st.id='lo-css';st.textContent=`#ptz .lo-pad{display:flex;gap:8px;pointer-events:auto}
+    #ptz .lo-pad button{width:40px;height:40px;border-radius:50%;border:1px solid #000;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+    #ptz .lo-pad button:hover{background:#222}#ptz .lo-pad svg{width:16px;height:16px}
+    #ptz .affirm.soft{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.15);color:#000;min-width:0;padding:10px 18px}#ptz .affirm.soft:hover{background:rgba(0,0,0,.09)}
+    @media (max-width:480px){#ptz .lo-pad{gap:6px}#ptz .lo-pad button{width:36px;height:36px}#ptz .affirm.soft{padding:9px 13px}}`;document.head.appendChild(st)}
+  const root=document.createElement('div');root.id='ptz';root.className='ow bp';
+  const arrow=r=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${r}deg)"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`;
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Concrete Jungle</div><div class="t2">${touch?'Swipe or use the arrows':'Use the arrows'} to push the sacks into the holes and reach the way out. Drums roll until they hit something.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <canvas></canvas>
+    <div class="ft aff"><span><button class="affirm soft rs" type="button" aria-label="Reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button></span><div class="lo-pad"><button data-d="L" aria-label="Left">${arrow(-90)}</button><button data-d="U" aria-label="Up">${arrow(0)}</button><button data-d="D" aria-label="Down">${arrow(180)}</button><button data-d="R" aria-label="Right">${arrow(90)}</button></div><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
+  document.body.appendChild(root);
+  const cv=root.querySelector('canvas'),dots=[...root.querySelectorAll('.dots i')];cv.style.touchAction='none';
+  const AS=await bpAssets();
+  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0xfafaf9);sc.add(new THREE.HemisphereLight(0xffffff,0xa9a49b,1.5));
+  const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-4,10,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:40});sun.shadow.bias=-.0005;sc.add(sun);
+  const std=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.95},o));
+  const mFloor=std({map:AS.floor}),mWall=std({map:AS.wall}),mTop=std({map:AS.top,color:0xe4e1da}),mPit=std({map:AS.wall,vertexColors:true}),mBlack=new THREE.MeshBasicMaterial({color:0x060606}),
+    mLight=new THREE.MeshBasicMaterial({color:0xfff1c9}),mJoint=new THREE.MeshBasicMaterial({color:0x3c3b38,transparent:true,opacity:.55}),mLip=std({map:AS.top,color:0xd8d4cc}),mFrame=std({color:0x2a2a28,metalness:.4,roughness:.5});
+  const room=new THREE.Group();sc.add(room);const man=AS.holder,CH=AS.C;sc.add(man);man.visible=true;man.scale.setScalar(1);
+  // props: a rubble sack, an oil drum on its side, a stack of pallets — all from the Unfinished Building
+  const prop=(n,k)=>{const m=new THREE.Mesh(AS.P[n].geometry,AS.P[n].material);m.castShadow=m.receiveShadow=true;m.scale.setScalar(k);return m};
+  const sb=new THREE.Box3().setFromObject(AS.P.sack),ss=sb.getSize(new THREE.Vector3()),SK=.8/Math.max(ss.x,ss.z),SH=ss.y*SK;
+  const db=new THREE.Box3().setFromObject(AS.P.drum),ds=db.getSize(new THREE.Vector3()),DK=.86/ds.y,DR=Math.max(ds.x,ds.z)*DK/2;
+  const pb=new THREE.Box3().setFromObject(AS.P.pallet),ps=pb.getSize(new THREE.Vector3()),PK=.92/Math.max(ps.x,ps.z);
+  const mkSack=()=>{const g=new THREE.Group();g.add(prop('sack',SK));return g};
+  const mkDrum=()=>{const g=new THREE.Group(),spin=new THREE.Group();const geo=AS.P.drum.geometry.clone();geo.computeBoundingBox();const b=geo.boundingBox;geo.translate(0,-(b.min.y+b.max.y)/2,0);
+    const m=new THREE.Mesh(geo,AS.P.drum.material);m.castShadow=m.receiveShadow=true;m.scale.setScalar(DK);m.rotation.z=Math.PI/2;spin.add(m);spin.position.y=DR;g.add(spin);g.userData.spin=spin;return g};
+  const mkPallets=()=>{const g=new THREE.Group();for(let i=0;i<4;i++){const m=prop('pallet',PK);m.position.y=i*ps.y*PK;m.rotation.y=i*.04;g.add(m)}return g};
+  // camera: Load-out's angle, fitted between the instructions and the footer
+  const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);const EL=48*Math.PI/180;cam.position.set(0,Math.sin(EL)*30,Math.cos(EL)*30);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+  let W=0,H=0,RW=7,RH=9;const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;gl.setSize(W,H,false);
+    const v=new THREE.Vector3();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(const x of [-RW/2,RW/2])for(const z of [-RH/2,RH/2])for(const y of [0,1]){v.set(x,y,z).applyMatrix4(cam.matrixWorldInverse);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)}
+    const TOP=34,HC=Math.max(1,H-64-14-TOP),cw=(x1-x0)+.04,ch=(y1-y0)+.04,u=Math.max(cw/W,ch/HC),mx=(x0+x1)/2,my=(y0+y1)/2;
+    cam.left=mx-W*u/2;cam.right=mx+W*u/2;cam.top=my+HC*u/2+TOP*u;cam.bottom=cam.top-H*u;cam.updateProjectionMatrix()};
+  // ---- a level
+  let lv=0,G=null,busy=false,done=false,closed=false,anims=[],face=0;
+  const key=(x,y)=>x+','+y;
+  const X=x=>x-(RW-1)/2,Z=y=>y-(RH-1)/2;
+  const build=i=>{for(const c of [...room.children])room.remove(c);const rows=BPLV[i];RH=rows.length;RW=rows[0].length;size();
+    const TS=2,TW=6,TT=6,WH=.9;G={walls:new Set(),holes:new Set(),filled:new Set(),pal:new Set(),sacks:new Map(),drums:new Map(),E:null,p:null};
+    const tileUV=(g,x0,z0)=>{const uv=g.attributes.uv,p=g.attributes.position;for(let k=0;k<uv.count;k++)uv.setXY(k,(p.getX(k)+x0)/TS,(p.getZ(k)+z0)/TS)};
+    const floorTile=(px,pz)=>{const f=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),mFloor);tileUV(f.geometry,px,pz);f.position.set(px,0,pz);f.receiveShadow=true;room.add(f)};
+    rows.forEach((row,y)=>[...row].forEach((ch,x)=>{const px=X(x),pz=Z(y),k=key(x,y);
+      if(ch==='#'){G.walls.add(k);// the near wall is just a low kerb, so nothing in the front row hides behind it
+        const wh=y===RH-1?.14:WH,dn=0,bh=wh+dn;const g=new THREE.BoxGeometry(1,bh,1),uv=g.attributes.uv,p=g.attributes.position;
+        for(let j=0;j<24;j++){const wx=p.getX(j)+px,wy=p.getY(j)+bh/2-dn,wz=p.getZ(j)+pz;if(j<8)uv.setXY(j,wz/TW,wy/TW);else if(j<16)uv.setXY(j,wx/TT,wz/TT);else uv.setXY(j,wx/TW,wy/TW)}
+        const m=new THREE.Mesh(g,[mWall,mWall,mTop,mWall,mWall,mWall]);m.position.set(px,bh/2-dn,pz);m.castShadow=m.receiveShadow=true;room.add(m);return}
+      if(ch==='E'){G.E=k;// the way out: a gap in the far wall, lined with the wall's concrete, a thin dark frame, warm light beyond
+        const l=new THREE.Mesh(new THREE.PlaneGeometry(1,WH),mLight);l.position.set(px,WH/2,pz-.45);room.add(l);floorTile(px,pz);
+        for(const s2 of[-1,1]){const j=new THREE.Mesh(new THREE.BoxGeometry(.1,WH,1),mWall);j.position.set(px+s2*.45,WH/2,pz);j.castShadow=j.receiveShadow=true;room.add(j);
+          const fr=new THREE.Mesh(new THREE.BoxGeometry(.07,WH,.07),mFrame);fr.position.set(px+s2*.47,WH/2,pz+.47);room.add(fr)}return}
+      if(ch==='o'){G.holes.add(k);// a hole through the slab: a broken lip, concrete sides fading into the dark
+        const Dp=1;for(const [dx,dz,ry] of [[0,-.5,0],[0,.5,Math.PI],[-.5,0,Math.PI/2],[.5,0,-Math.PI/2]]){const pg=new THREE.PlaneGeometry(1,Dp,1,10),col=[],p=pg.attributes.position;
+            for(let j=0;j<p.count;j++){const t=(Dp/2-p.getY(j))/Dp,c=.55*Math.exp(-t*Dp*3.2);col.push(c,c,c)}pg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+            const w=new THREE.Mesh(pg,mPit);w.position.set(px+dx,-Dp/2,pz+dz);w.rotation.y=ry;room.add(w);
+            const lip=new THREE.Mesh(new THREE.BoxGeometry(1,.06,.06),mLip);lip.position.set(px+dx*.94,-.03,pz+dz*.94);lip.rotation.y=ry;room.add(lip)}
+        const bot=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),mBlack);bot.position.set(px,-Dp,pz);room.add(bot);return}
+      floorTile(px,pz);
+      if(ch==='P'){G.pal.add(k);const o=mkPallets();o.position.set(px,0,pz);room.add(o)}
+      if(ch==='B'){const o=mkSack();o.position.set(px,0,pz);room.add(o);G.sacks.set(k,o)}
+      if(ch==='D'){const o=mkDrum();o.position.set(px,0,pz);room.add(o);G.drums.set(k,o)}
+      if(ch==='S')G.p=[x,y]}));
+    // below the near kerb: a skirt in the card's own colour, so Sloucho falling through a front-row hole drops out of sight
+    {const sk=new THREE.Mesh(new THREE.PlaneGeometry(RW,3),new THREE.MeshBasicMaterial({color:0xfafaf9}));sk.position.set(0,-1.5,Z(RH-1)+.5);room.add(sk)}
+    // the grid: saw-cut joints in the slab along every cell edge
+    for(let y=0;y<=RH;y++){const j=new THREE.Mesh(new THREE.PlaneGeometry(RW,.035).rotateX(-Math.PI/2),mJoint);j.position.set(0,.004,Z(y)-.5);room.add(j)}
+    for(let x=0;x<=RW;x++){const j=new THREE.Mesh(new THREE.PlaneGeometry(.035,RH).rotateX(-Math.PI/2),mJoint);j.position.set(X(x)-.5,.004,0);room.add(j)}
+    man.visible=true;man.scale.setScalar(1);man.position.set(X(G.p[0]),0,Z(G.p[1]));face=Math.PI;man.rotation.y=face;busy=false;anims=[];setMode('idle')};
+  // idle / walk / push by weights: every bone's weights always add up to 1, so he never drops to his bind pose
+  const ACT=AS.act,WT={idle:1,walk:0,legs:0,arms:0,fall:0};let mode='idle';
+  for(const k in ACT){ACT[k].reset().play();ACT[k].setEffectiveWeight(WT[k])}
+  const setMode=m=>{mode=m;if(m==='fall'){ACT.fall.reset().play();for(const n in WT){WT[n]=n==='fall'?1:0;ACT[n].setEffectiveWeight(WT[n])}}};   // the fall cuts straight in, from its first frame
+  const blend=dt=>{const tg={idle:mode==='idle'?1:0,walk:mode==='walk'?1:0,legs:mode==='push'?1:0,arms:mode==='push'?1:0,fall:mode==='fall'?1:0},k=Math.min(1,dt*14);
+    for(const n in WT){WT[n]+=(tg[n]-WT[n])*k;ACT[n].setEffectiveWeight(WT[n])}ACT.walk.timeScale=ACT.legs.timeScale=2.4};
+  const setWalk=on=>{if(!on)setMode('idle')};
+  const tone=(f,dur,type='sine',gain=.16)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const o=c.createOscillator(),g=c.createGain(),n=c.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);
+    g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(gain,n+.01);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g).connect(AU.world||c.destination);o.start(n);o.stop(n+dur+.05)};
+  const STEPS=[];let stepI=0;const loadSteps=async()=>{if(STEPS.length||!AU.ctx)return;STEPS.push(...await Promise.all([1,2,3,4,5,6,7,8].map(i=>fetch(V('l3/steps/concrete'+i+'.mp3')).then(r=>r.arrayBuffer()).then(b=>AU.ctx.decodeAudioData(b)))))};
+  const step=()=>{const c=AU.ctx;if(!c||c.state!=='running')return;if(!STEPS.length){loadSteps();return}const b=STEPS[(stepI++ + Math.floor(Math.random()*3))%STEPS.length];
+    const src=c.createBufferSource(),g=c.createGain();src.buffer=b;src.playbackRate.value=.95+Math.random()*.1;g.gain.value=.36;src.connect(g).connect(AU.world||c.destination);src.start()};
+  // a heavy load dragged over the slab: low rumble plus gritty, wobbling grit (made from noise; the game has no scrape recording)
+  let NB=null;const noise=()=>{const c=AU.ctx;if(NB)return NB;NB=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=NB.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=w*.5+b*3}return NB};
+  const scrape=(dur,heavy=1)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const n=c.currentTime,src=c.createBufferSource();src.buffer=noise();src.loop=true;src.playbackRate.value=.6+Math.random()*.2;
+    const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=1.1;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;
+    const g=c.createGain();g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.15*heavy,n+.04);for(let t=.05;t<dur;t+=.035)g.gain.setValueAtTime(.15*heavy*(.55+Math.random()*.6),n+t);g.gain.linearRampToValueAtTime(0,n+dur+.06);
+    bp.frequency.setValueAtTime(380,n);bp.frequency.linearRampToValueAtTime(520,n+dur);src.connect(bp).connect(lp).connect(g).connect(AU.world||c.destination);src.start(n,Math.random());src.stop(n+dur+.1)};
+  const MODES=[[143,9],[331,14],[587,18],[912,22],[1386,26]];
+  const clank=(at,amp)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const src=c.createBufferSource();src.buffer=noise();const g=c.createGain();g.gain.setValueAtTime(amp,at);g.gain.exponentialRampToValueAtTime(.001,at+.03);src.connect(g);
+    for(const [f,q] of MODES){const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f*(.97+Math.random()*.06);bp.Q.value=q;const o=c.createGain();o.gain.value=1/(1+f/600);g.connect(bp).connect(o).connect(AU.world||c.destination)}
+    src.start(at,Math.random());src.stop(at+.05)};
+  const roll=(dur,dist)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const n=c.currentTime,turns=dist/(2*Math.PI*DR),hits=Math.max(1,Math.round(turns*2));
+    for(let i=0;i<hits;i++){const k=(i+.5)/hits;clank(n+Math.sqrt(k)*dur*.95,.9-.4*k)}
+    const src=c.createBufferSource();src.buffer=noise();src.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=160;bp.Q.value=5;const g=c.createGain();
+    g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.5,n+.05);g.gain.linearRampToValueAtTime(0,n+dur+.05);src.connect(bp).connect(g).connect(AU.world||c.destination);src.start(n);src.stop(n+dur+.1)};
+  const thud=(f=70)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const n=c.currentTime,src=c.createBufferSource();src.buffer=noise();const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;
+    const g=c.createGain();g.gain.setValueAtTime(.9,n);g.gain.exponentialRampToValueAtTime(.001,n+.45);src.connect(lp).connect(g).connect(AU.world||c.destination);src.start(n);src.stop(n+.5);tone(f,.3,'sine',.25)};
+  const DIRS={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};
+  const openHole=k=>G.holes.has(k)&&!G.filled.has(k);
+  const free=k=>!G.walls.has(k)&&!G.pal.has(k)&&k!==G.E&&!G.sacks.has(k)&&!G.drums.has(k);
+  const tween=(o,to,dur,ease=t=>t*(2-t),after)=>{const from=o.position.clone();anims.push({t:0,dur,fn:k=>o.position.lerpVectors(from,to,ease(k)),after})};
+  const move=d=>{if(busy||done)return;const [dx,dy]=DIRS[d];face=Math.atan2(dx,dy);const [x,y]=G.p,tx=x+dx,ty=y+dy,t=key(tx,ty);
+    if(t===G.E){busy=true;G.p=[tx,ty];setMode('walk');setTimeout(step,120);// he vanishes the moment he reaches the light, so nothing of him shows through or above it
+      const gone=Z(ty)-.3;anims.push({t:0,dur:.5,fn:()=>{if(man.position.z<gone)man.visible=false}});tween(man,new THREE.Vector3(X(tx),0,Z(ty)-.6),.5,t=>t,()=>{man.visible=false;setWalk(false);finish()});return}
+    if(openHole(t)){busy=true;G.p=[tx,ty];setMode('walk');step();const edge=new THREE.Vector3(X(x)+dx*.55,0,Z(y)+dy*.55);
+      tween(man,edge,.18,t=>t,()=>{setMode('fall');tone(220,.5,'sine',.1);setTimeout(()=>tone(70,.3,'sine',.25),250);
+        const v={y:0,s:0};anims.push({t:0,dur:1.1,fn:k=>{man.position.set(X(x)+dx*(.55+.45*Math.min(1,k*3)),-2.2*k*k,Z(y)+dy*(.55+.45*Math.min(1,k*3)))},after:()=>{man.visible=false}});
+        setTimeout(()=>{if(!done&&!closed)build(lv)},1600)});return}
+    if(G.walls.has(t)||G.pal.has(t)){tone(160,.07,'sine',.08);return}
+    const T=.3;let pushed=false;
+    if(G.sacks.has(t)){const u=key(tx+dx,ty+dy);if(!free(u)){tone(160,.07,'sine',.08);return}const o=G.sacks.get(t);G.sacks.delete(t);pushed=true;
+      const dest=new THREE.Vector3(X(tx+dx),0,Z(ty+dy));
+      scrape(T);if(openHole(u)){G.filled.add(u);tween(o,dest,T,t=>t,()=>{tween(o,new THREE.Vector3(dest.x,-SH+.03,dest.z),.28,t=>t*t,()=>thud(60))})}
+      else{G.sacks.set(u,o);tween(o,dest,T,t=>t)}}
+    else if(G.drums.has(t)){const u0=key(tx+dx,ty+dy);if(!free(u0)){tone(160,.07,'sine',.08);return}const o=G.drums.get(t);G.drums.delete(t);pushed=true;
+      // turn it to roll this way, then roll until something stops it, or drop into the first open hole
+      o.rotation.y=dx?Math.PI/2:0;let cx=tx,cy=ty,n=0,hole=false;for(;;){const nk=key(cx+dx,cy+dy);if(!free(nk))break;cx+=dx;cy+=dy;n++;if(openHole(nk)){hole=true;break}}
+      const dest=new THREE.Vector3(X(cx),0,Z(cy)),dur=.12+n*.11,spin=o.userData.spin,s0=spin.rotation.x,sgn=dx?dx:dy;
+      anims.push({t:0,dur,fn:k=>{spin.rotation.x=s0+sgn*k*n/DR}});
+      roll(dur,n+1);if(hole){G.filled.add(key(cx,cy));tween(o,dest,dur,t=>t,()=>{tween(o,new THREE.Vector3(dest.x,-2*DR+.03,dest.z),.28,t=>t*t,()=>{thud(80);clank(AU.ctx&&AU.ctx.currentTime||0,1.2)})})}
+      else{G.drums.set(key(cx,cy),o);tween(o,dest,dur,t=>t,()=>{if(AU.ctx&&AU.ctx.state==='running')clank(AU.ctx.currentTime,1.4)})}}
+    busy=true;G.p=[tx,ty];setMode(pushed?'push':'walk');loadSteps();setTimeout(step,T*400);
+    tween(man,new THREE.Vector3(X(tx),0,Z(ty)),T,t=>t,()=>{busy=false;setTimeout(()=>{if(!busy)setMode('idle')},90)})};
+  const finish=()=>{tone(880,.5,'sine',.16);setTimeout(()=>tone(1320,.6,'sine',.1),90);dots.forEach((d,i)=>d.classList.toggle('on',i<=lv));
+    if(lv+1>=need){done=true;COLL.add(song);onSolve&&onSolve();setTimeout(()=>songWin(root,song,close),900)}else setTimeout(()=>{if(!closed){lv++;build(lv)}},1000)};
+  root._dbg=()=>{const o={};for(const n of ['thigh_l','calf_l','upperarm_l','clavicle_l']){const b=CH.model.getObjectByName(n);o[n]=b.quaternion.toArray().map(v=>+v.toFixed(3))}o.w=Object.fromEntries(Object.entries(WT).map(([k,v])=>[k,+v.toFixed(2)]));o.ft=+ACT.fall.time.toFixed(2);return o};root._move=move;root._st=()=>({lv,p:G&&[...G.p],busy,done}); // for automated tests
+  const reset=()=>{if(done)return;build(lv);tone(500,.06,'square',.04)};
+  root.querySelector('.affirm.soft').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();reset()});
+  root.querySelectorAll('.lo-pad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();move(b.dataset.d)}));
+  let sx=0,sy=0,sid=null,sw=false;cv.addEventListener('pointerdown',e=>{e.preventDefault();sid=e.pointerId;sx=e.clientX;sy=e.clientY;sw=false});
+  cv.addEventListener('pointermove',e=>{if(e.pointerId!==sid||sw)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>28){sw=true;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'))}});
+  cv.addEventListener('pointerup',e=>{if(e.pointerId===sid)sid=null});
+  build(0);
+  let last=performance.now(),raf=0;const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
+    for(const a of [...anims]){a.t=Math.min(1,a.t+dt/a.dur);a.fn(a.t);if(a.t>=1){anims.splice(anims.indexOf(a),1);a.after&&a.after()}}
+    let dr=face-man.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));man.rotation.y+=dr*Math.min(1,dt*16);
+    blend(dt);CH.mixer.update(dt);for(const [src,dst] of CH.mirrorPairs){dst.position.copy(src.position);dst.quaternion.copy(src.quaternion);dst.scale.copy(src.scale)}
+    gl.render(sc,cam);raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+  const onR=()=>{size();[60,250,600].forEach(t=>setTimeout(size,t))};addEventListener('resize',onR);addEventListener('orientationchange',onR);
+  const keyH=e=>{if(e.code==='Escape'){e.stopPropagation();close();return}if(/^(Arrow|Key[WASDE])/.test(e.code)){e.stopPropagation();e.preventDefault();if(e.repeat&&busy)return;
+    const m={ArrowUp:'U',KeyW:'U',ArrowDown:'D',KeyS:'D',ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R'}[e.code];if(m)move(m)}};
+  addEventListener('keydown',keyH,true);
+  const close=()=>{closed=true;stopSongs();cancelAnimationFrame(raf);removeEventListener('resize',onR);removeEventListener('orientationchange',onR);removeEventListener('keydown',keyH,true);
+    sc.remove(man);gl.dispose();gl.forceContextLoss();root.remove();onClose&&onClose(done)};
+  root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
+  return {close}}
+// ============================================================================
 // LOAD-OUT — the studio's mini-game (the storage room keyboard, under the pink token). The storage room from above, in 3D
 // at an angle: the floor is like ice — a pushed flight case (the studio's own SM_FightCase4 model) slides until it hits a
 // wall or a grey block. Like Pokémon's cracked ice, every tile it slides over cracks behind it: slide onto a cracked tile and
@@ -1342,7 +1536,7 @@ function loadout({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   const arrow=r=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${r}deg)"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`;
   root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Load-out</div><div class="t2">${touch?'Swipe or use the arrows':'Use the arrows'} to push the flight case into the van. Careful, it’s fragile!</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <canvas></canvas>
-    <div class="ft aff">${'<span><button class="affirm soft" type="button">Reset</button></span><div class="lo-pad"><button data-d="L" aria-label="Left">'+arrow(-90)+'</button><button data-d="U" aria-label="Up">'+arrow(0)+'</button><button data-d="D" aria-label="Down">'+arrow(180)+'</button><button data-d="R" aria-label="Right">'+arrow(90)+'</button></div>'}<div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
+    <div class="ft aff">${'<span><button class="affirm soft rs" type="button" aria-label="Reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button></span><div class="lo-pad"><button data-d="L" aria-label="Left">'+arrow(-90)+'</button><button data-d="U" aria-label="Up">'+arrow(0)+'</button><button data-d="D" aria-label="Down">'+arrow(180)+'</button><button data-d="R" aria-label="Right">'+arrow(90)+'</button></div>'}<div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
   document.body.appendChild(root);
   const cv=root.querySelector('canvas'),dots=[...root.querySelectorAll('.dots i')];
   // the 3D room
@@ -2056,7 +2250,7 @@ const _v6=new THREE.Vector3(),_w6=new THREE.Vector3(),_u6=new THREE.Vector3(),_x
 // The upper floor (in from Snowbell's door; it won't open again) -> the lit elevator -> the cold blue floor below -> the double doors on to the Ruins.
 // Baked in Blender like Snowbell: one static mesh, one lightmap, a walk grid.
 // ============================================================================
-const L7={tokens:[[.6,1.7,-14.65]], // placeholder: the middle of the upper floor
+const L7={tokens:[[.6,1.7,-14.65]], // Concrete Jungle: the middle of the upper floor
   name:'unfinished',char:'sloucho',dir:'l7/',
   spawn:{x:1.2,y:.1,z:-20.0,face:0,yaw:Math.PI}, // just inside the door from Snowbell, facing the elevator at the far end
   below:{x:3.5,y:.1,z:11.6,face:0,yaw:Math.PI},  // out of the elevator on the floor below, facing the double doors
@@ -2092,7 +2286,7 @@ const L7={tokens:[[.6,1.7,-14.65]], // placeholder: the middle of the upper floo
     const two=(s,n)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=(b[i>>2]>>(6-2*(i&3)))&3;return o};
     R.walk=bits(g.walk,N);R.topS=two(g.top,N);
     R.said={};R.cool={};R.timers=[];
-    await Promise.all([...['wherego','cold'].map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),loadBuf('cantgoback','l6/vo_cantgoback.mp3'),loadBuf('elevator',d+'sfx_elevator.mp3'),loadBuf('eject','l6/sfx_eject.mp3')])},
+    await Promise.all([...['wherego','cold'].map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),loadBuf('cantgoback','l6/vo_cantgoback.mp3'),loadBuf('elevator',d+'sfx_elevator.mp3'),loadBuf('eject','l6/sfx_eject.mp3'),loadBuf('enter','l3/sfx_enter.mp3')])},
   LMS:135,
   unload(R){(R.timers||[]).forEach(clearTimeout);camera.near=.05;camera.updateProjectionMatrix()},
   footKind:()=>'concrete',
@@ -2107,6 +2301,9 @@ const L7={tokens:[[.6,1.7,-14.65]], // placeholder: the middle of the upper floo
     const back=(id,x,z0,z1,label)=>({id,p:new THREE.Vector3(x,F,(z0+z1)/2),zone:{x:[x-.7,x+.7],z:[z0,z1]},label,ok:()=>performance.now()>(R.cool[id]||0),run(){R.cool[id]=performance.now()+3500;R.vo('cantgoback')}});
     return [
       back('back',1.21,-22.2,-21.2,'Open door'),        // Unreal's BP_DoorDouble2: the way back to Snowbell, won't open
+      // under the pink token in the middle of the upper floor: Concrete Jungle (wins Weightless)
+      {id:'jungle',p:new THREE.Vector3(.6,F,-14.65),r:.75,label:'Use',ok:()=>!R.below&&!COLL.has('Weightless')&&!R.mgOpen,
+        run(){playBuf('enter',.9);R.mgOpen=true;state.mode='menu';sitework({song:'Weightless',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
       // Unreal's BP_DoorToUnfinished: the elevator down (its sound over black)
       {id:'down',p:new THREE.Vector3(.45,F,-10),zone:{x:[-.25,1.15],z:[-10.6,-9.4]},label:'Use elevator',ok:()=>!R.below,
         run(){R.below=true;L7.exitCam=L7.downCam;state.mode='scripted';R.endT=0;R.going='down'}},
@@ -2124,7 +2321,9 @@ const L7={tokens:[[.6,1.7,-14.65]], // placeholder: the middle of the upper floo
     return [0,0,false]},
   // Unreal's audio trigger boxes: each plays once
   triggers:[['wherego',.92,-18.43,3.84,.32],['cold',2.48,15.22,6.4,.32]],
-  update(R,dt){if(state.mode!=='play')return;const p=player.pos;
+  update(R,dt){if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('Weightless');if(state.mode!=='play')return;
+    // once the level is up and running, load Concrete Jungle's room and its own Sloucho in the background (not during the level load: both load a character)
+    if(!R.bpPre&&!COLL.has('Weightless')){R.bpPre=true;bpAssets().catch(e=>console.warn('concrete jungle assets',e))}const p=player.pos;
     for(const [k,x,z,ex,ez] of this.triggers)if(!R.said[k]&&Math.abs(p.x-x)<ex&&Math.abs(p.z-z)<ez){R.said[k]=true;R.vo(k)}},
   camera(){return 2.9},
   camFix(R,tgt,c,dt){const dx=c.x-tgt.x,dy=c.y-tgt.y,dz=c.z-tgt.z,W=R.walk;let k=1;const N=48,L=Math.hypot(dx,dy,dz)||1;
