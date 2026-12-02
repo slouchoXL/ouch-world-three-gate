@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796165971";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796222158";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -1060,6 +1060,266 @@ function overheat({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   return {close}}
 // ============================================================================
+// PHOTO ID — Snowbell's corridor mini-game. A passport-photo shot, elbows up: Sloucho, then Super Maramu 2000, then Ras.
+// A white sheet comes at them from behind with their outline cut out of it, at some turn. Drag left/right to spin them on
+// the spot (with a little momentum) so they fit through the hole before it reaches them. Three sheets per character, each
+// set faster and tighter. A clip knocks them back and restarts that character's three. The busts are each character's own
+// model frozen in its idle, cut at the elbows and reduced (l6/pp_*.b64.txt).
+// ============================================================================
+function photoid({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
+  const CH=[{name:'Sloucho',f:'l6/pp_sloucho.b64.txt',yaw0:Math.PI},{name:'Super Maramu 2000',f:'l6/pp_maramu.b64.txt',yaw0:0},{name:'Ras',f:'l6/pp_ras.b64.txt',yaw0:0}];
+  const PER=3,need=CH.length*PER,touch=matchMedia('(pointer:coarse)').matches;
+  const root=document.createElement('div');root.id='ptz';root.className='ow';
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Photo ID</div><div class="t2">${touch?'Swipe':'Drag (or use the arrows)'} to turn them so they fit through the hole</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <canvas></canvas><div class="ft aff"><span class="pp-n" style="font-size:14px"></span><button class="affirm" type="button">Start</button><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
+  document.body.appendChild(root);
+  const cv=root.querySelector('canvas'),pill=root.querySelector('.affirm'),nEl=root.querySelector('.pp-n'),dots=[...root.querySelectorAll('.dots i')];cv.style.touchAction='none';
+  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;
+  const BG=new THREE.Color(0xfafaf9),sc=new THREE.Scene();sc.background=BG;
+  sc.add(new THREE.HemisphereLight(0xffffff,0xa8a49c,2));const key=new THREE.DirectionalLight(0xffffff,1.3);key.position.set(1.5,2.5,4);sc.add(key);
+  const turn=new THREE.Group();sc.add(turn);   // spins about the vertical axis
+  // ---- the characters: loaded once; each sized to the same height, the frame fitted to their widest turn
+  const busts=[];let ready=0;
+  CH.forEach((c,i)=>glb(V(c.f)).then(g=>{const o=g.scene;o.rotation.y=c.yaw0;const w=new THREE.Group();w.add(o);w.updateMatrixWorld(true);
+    let h=0,r=0;const v=new THREE.Vector3();o.traverse(m=>{if(!m.isMesh)return;const p=m.geometry.attributes.position;for(let k=0;k<p.count;k++){v.fromBufferAttribute(p,k).applyMatrix4(m.matrixWorld);h=Math.max(h,v.y);r=Math.max(r,Math.hypot(v.x,v.z))}
+      for(const mt of [].concat(m.material)){mt.side=THREE.FrontSide;if(mt.map)mt.map.anisotropy=8}});
+    const s=1/h;w.scale.setScalar(s);busts[i]={g:w,h:1,r:r*s};ready++;if(i===ci&&!shown)show(ci)}).catch(e=>console.warn(e)));
+  // ---- cameras: the shot (in front and above, looking past them down the space the sheet comes through, so you can see
+  // it coming from far off), and an offscreen straight-on one that draws outlines for the holes
+  const cam=new THREE.PerspectiveCamera(34,1,.05,80),AZ=0,EL=19*Math.PI/180;
+  let FW=1,FH=1,FY0=0;   // the frame: width, height, bottom (world units at the character)
+  let W=0,H=0;const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;gl.setSize(W,H,false);
+    const TOP=34,HC=Math.max(1,H-64-14-TOP);cam.aspect=W/H;
+    // far enough back that the character fills about half the picture's height (or width, on a narrow screen)
+    const need=Math.max(FH*3.4,FW*1.6*HC/W),d=need/(2*Math.tan(cam.fov*Math.PI/360))*(H/HC),tgt=new THREE.Vector3(0,FY0+FH*.05,-2.6);
+    cam.position.set(tgt.x+Math.sin(AZ)*Math.cos(EL)*d,tgt.y+Math.sin(EL)*d,tgt.z+Math.cos(AZ)*Math.cos(EL)*d);cam.lookAt(tgt);
+    const shift=(TOP+H-78)/2-H/2;cam.setViewOffset(W,H,0,-shift,W,H);cam.updateProjectionMatrix()};
+  const MW=200;let MH=200;const rt=new THREE.WebGLRenderTarget(MW,MW),mCam=new THREE.OrthographicCamera(-1,1,1,-1,.1,50);mCam.position.set(0,0,10);
+  const black=new THREE.MeshBasicMaterial({color:0x000000}),maskScene=new THREE.Scene();maskScene.background=new THREE.Color(0xffffff);
+  // the outline of the current character at a given turn, as a MW×MH 0/1 array (row 0 at the top)
+  const outline=yaw=>{const b=busts[ci];const g=b.g;const prev=g.parent;maskScene.add(g);const y0=g.rotation.y;g.rotation.y=yaw;maskScene.overrideMaterial=black;
+    if(rt.height!==MH)rt.setSize(MW,MH);mCam.left=-FW/2;mCam.right=FW/2;mCam.bottom=FY0;mCam.top=FY0+FH;mCam.updateProjectionMatrix();
+    gl.setRenderTarget(rt);gl.render(maskScene,mCam);gl.setRenderTarget(null);const px=new Uint8Array(MW*MH*4);gl.readRenderTargetPixels(rt,0,0,MW,MH,px);
+    maskScene.overrideMaterial=null;g.rotation.y=y0;prev.add(g);const m=new Uint8Array(MW*MH);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)m[(MH-1-y)*MW+x]=px[(y*MW+x)*4]<128?1:0;return m};
+  const dilate=(m,r)=>{const t=new Uint8Array(m.length),o=new Uint8Array(m.length);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){let v=0;for(let d=-r;d<=r&&!v;d++){const xx=x+d;if(xx>=0&&xx<MW&&m[y*MW+xx])v=1}t[y*MW+x]=v}
+    for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){let v=0;for(let d=-r;d<=r&&!v;d++){const yy=y+d;if(yy>=0&&yy<MH&&t[yy*MW+x])v=1}o[y*MW+x]=v}return o};
+  // ---- the sheet: a white panel the size of the frame, with the hole cut out
+  const sheetC=document.createElement('canvas'),sheetT=new THREE.CanvasTexture(sheetC);sheetT.colorSpace=THREE.SRGBColorSpace;
+  const sheetM=new THREE.MeshBasicMaterial({map:sheetT,transparent:true,depthWrite:false,side:THREE.DoubleSide}),sheet=new THREE.Mesh(new THREE.PlaneGeometry(1,1),sheetM);sheet.visible=false;sc.add(sheet);
+  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1,1)),new THREE.LineBasicMaterial({color:0x8f8b83,transparent:true}));sheet.add(edge);
+  const MX=1.7,MY=1.35;   // the sheet is bigger than the frame (a wall, not a card); the hole sits in the middle of it
+  // (a new character's frame is a different shape, so the sheet's GPU copy has to be remade, not written over)
+  const drawSheet=hole=>{const S=3,cw=Math.round(MW*MX*S),chh=Math.round(MH*MY*S);
+    if(sheetC.width!==cw||sheetC.height!==chh){sheetC.width=cw;sheetC.height=chh;sheetT.dispose()}
+    const k=sheetC.getContext('2d'),img=k.createImageData(MW,MH);
+    for(let i=0;i<MW*MH;i++){const e=hole[i]&&(!hole[i-1]||!hole[i+1]||!hole[i-MW]||!hole[i+MW]);const p=i*4;
+      if(hole[i]&&!e){img.data[p+3]=0}else if(e){img.data[p]=img.data[p+1]=img.data[p+2]=70;img.data[p+3]=255}else{img.data[p]=226;img.data[p+1]=224;img.data[p+2]=218;img.data[p+3]=255}}
+    const tmp=document.createElement('canvas');tmp.width=MW;tmp.height=MH;tmp.getContext('2d').putImageData(img,0,0);k.imageSmoothingEnabled=true;k.fillStyle='rgb(226,224,218)';k.fillRect(0,0,sheetC.width,sheetC.height);const ox=(sheetC.width-MW*S)/2,oy=(sheetC.height-MH*S)/2;k.clearRect(ox,oy,MW*S,MH*S);k.drawImage(tmp,ox,oy,MW*S,MH*S);sheetT.needsUpdate=true};
+  // ---- state
+  let ci=0,shown=false,cur=null,yaw=0,vel=0,run=false,over=false,done=false,n=0,sh=null,fade=0,fadeTo=null,knock=0;
+  const tone=(f,dur,type='sine',gain=.16)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AU.world||c.destination);o.start(t);o.stop(t+dur+.05)};
+  const show=i=>{const b=busts[i];if(!b)return;if(cur)turn.remove(cur);cur=b.g;turn.add(cur);shown=true;yaw=Math.random()*Math.PI*2;vel=0;knock=0;
+    FW=b.r*2*1.12+.08;FH=b.h*1.12;FY0=-.04;MH=Math.max(40,Math.round(MW*FH/FW));size();nEl.textContent=CH[i].name};
+  const setDots=()=>dots.forEach((d,i)=>d.classList.toggle('on',i<ci*PER+n));
+  // a new sheet: a turn well away from where they're facing now; faster and tighter for each character
+  const newSheet=()=>{let ty;do{ty=Math.random()*Math.PI*2}while(Math.abs(((ty-yaw)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI)<1.1);
+    const tol=[.045,.034,.026][ci]-n*.003,T=[5,4.2,3.5][ci]-n*.25;const tgt=outline(ty),r=Math.max(2,Math.round(tol*MW)),hole=dilate(tgt,r);drawSheet(hole);
+    sh={hole,tgt,r,ty,t:0,T,state:'come'};sheet.visible=true;sheet.scale.set(FW*MX,FH*MY,1);sheet.position.set(0,FY0+FH/2,-14);tone(300,.25,'triangle',.06)};
+  // does it fit? both ways: nothing of them sticks out past the hole, and they fill the hole (a narrower pose that merely
+  // slips through doesn't count) — each within the sheet's tolerance
+  const fits=()=>{const m=outline(turn.rotation.y),dm=dilate(m,sh.r);let a=0,out=0,miss=0;for(let i=0;i<m.length;i++){if(sh.tgt[i])a++;if(m[i]&&!sh.hole[i])out++;if(sh.tgt[i]&&!dm[i])miss++}return (out+miss)/Math.max(1,a)<[.05,.035,.025][ci]};
+  const begin=()=>{run=true;over=false;n=0;setDots();pill.style.visibility='hidden';tone(660,.15,'square',.08);setTimeout(()=>{if(run)newSheet()},400)};
+  pill.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!run&&!over&&!done&&busts[ci])begin()});
+  root._st=()=>({ci,n,run,over,done,yaw:+(((turn.rotation.y%(2*Math.PI))+2*Math.PI)%(2*Math.PI)).toFixed(2),ty:sh&&+sh.ty.toFixed(2),t:sh&&+(sh.t/sh.T).toFixed(2),state:sh&&sh.state,ready});
+  root._yaw=v=>{yaw=v;vel=0}; // for automated tests
+  // drag to spin (a flick keeps it turning a little)
+  let drag=null,lastX=0,lastT=0;
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();drag=e.pointerId;lastX=e.clientX;lastT=performance.now();vel=0;cv.setPointerCapture&&cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(e.pointerId!==drag)return;const dx=e.clientX-lastX,now=performance.now(),dt=Math.max(1,now-lastT)/1000;const k=4.2/Math.max(200,W);yaw+=dx*k;vel=vel*.5+(dx*k/dt)*.5;lastX=e.clientX;lastT=now});
+  const up=e=>{if(e.pointerId===drag){drag=null;if(performance.now()-lastT>80)vel=0}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  const held={};
+  const step=dt=>{
+    if(drag===null){yaw+=vel*dt;vel*=Math.pow(.06,dt)}if(held.L)yaw-=2.4*dt;if(held.R)yaw+=2.4*dt;
+    turn.rotation.y=yaw;turn.rotation.x=knock>0?Math.min(.5,knock*2):0;turn.position.y=knock>0?-knock*.6:0;
+    if(sh){sh.t+=dt;const k=Math.min(1,sh.t/sh.T);
+      if(sh.state==='come'){const e=k*(.55+.45*k);sheet.position.z=-14+14.2*e;sheet.scale.set(FW*MX,FH*MY,1);sheet.position.y=FY0+FH/2;sheetM.opacity=Math.min(1,k*5);edge.material.opacity=sheetM.opacity;
+        if(k>=1){if(fits()){sh.state='through';sh.t=0;n++;setDots();tone(880,.18,'sine',.12);tone(1320,.12,'sine',.06)}else{sh.state='hit';sh.t=0;knock=.001;tone(110,.4,'sawtooth',.14);tone(70,.4,'sine',.3)}}}
+      else if(sh.state==='through'){const e=Math.min(1,sh.t/.45);sheet.position.z=.2+3*e;sheetM.opacity=edge.material.opacity=1-e;
+        if(e>=1){sheet.visible=false;sh=null;if(n>=PER){run=false;nextChar()}else setTimeout(()=>{if(run)newSheet()},350)}}
+      else if(sh.state==='hit'){knock+=dt;if(sh.t>1.3){sheet.visible=false;sh=null;knock=0;run=false;over=true;n=0;setDots();setTimeout(()=>{over=false;pill.textContent='Try again';pill.style.visibility=''},150)}}}
+    // fade between characters
+    if(fadeTo!==null){fade=Math.min(1,fade+dt*3);if(fade>=1){const i=fadeTo;fadeTo=null;show(i);fadeIn=true}}else if(fade>0&&fadeIn){fade=Math.max(0,fade-dt*3);if(!fade){fadeIn=false;if(!done){run=true;n=0;setTimeout(()=>{if(run)newSheet()},300)}}}
+    cv.style.opacity=String(1-fade)};
+  let fadeIn=false;
+  const nextChar=()=>{if(ci+1>=CH.length){done=true;tone(880,.5,'sine',.16);setTimeout(()=>tone(1320,.6,'sine',.1),90);COLL.add(song);onSolve&&onSolve();setTimeout(()=>songWin(root,song,close),900);return}
+    ci++;if(busts[ci]){fadeTo=ci}else{const w=setInterval(()=>{if(busts[ci]){clearInterval(w);fadeTo=ci}},100)}};
+  let last=performance.now(),raf=0;const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);gl.render(sc,cam);raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+  const onR=()=>{size();[60,250,600].forEach(t=>setTimeout(size,t))};addEventListener('resize',onR);addEventListener('orientationchange',onR);
+  const keyD=e=>{if(e.code==='Escape'){e.stopPropagation();close();return}if(/^(Arrow|Key[WASDE]|Space|Enter)/.test(e.code)){e.stopPropagation();e.preventDefault();
+    if(e.code==='ArrowLeft'||e.code==='KeyA')held.L=1;else if(e.code==='ArrowRight'||e.code==='KeyD')held.R=1;else if((e.code==='Space'||e.code==='Enter')&&!run&&!over&&!done&&busts[ci])begin()}};
+  const keyU=e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')held.L=0;if(e.code==='ArrowRight'||e.code==='KeyD')held.R=0};
+  addEventListener('keydown',keyD,true);addEventListener('keyup',keyU,true);
+  const close=()=>{stopSongs();cancelAnimationFrame(raf);removeEventListener('resize',onR);removeEventListener('orientationchange',onR);removeEventListener('keydown',keyD,true);removeEventListener('keyup',keyU,true);
+    sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{for(const k in m){const v=m[k];if(v&&v.isTexture)v.dispose()}m.dispose()})}});
+    rt.dispose();gl.dispose();gl.forceContextLoss();root.remove();onClose&&onClose(done)};
+  root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
+  return {close}}
+// ============================================================================
+// FLOOR'S ON THE ROOF — the Unfinished Building's mini-game ("the wall is on the floor and the floor is on the roof"). A room seen
+// from above, Sloucho inside. Turn the whole room a quarter at a time and he drops to whatever's now the floor, until something
+// stops him. Get him out through the lit door; fall out through a hole in the walls and the room starts again. Five rooms, each
+// dressed as one of the game's places (the office, Snowbell, the Kibo lab, the server maze, the Unfinished Building), with the
+// office's filing cabinets and Sloucho's own rig (his Blender jump / fall / land clips). Rooms are fixed (generated offline with a
+// solver: every one solvable, with dead ends and holes along the way). L = turn the room anticlockwise.
+// ============================================================================
+const FROOMS=[{g:["..#....", ".......", "##..S..", "....#..", "...#...", ".......", "#....#."],door:[4, -1],holes:[[-1, 4], [6, 7]]},
+  {g:[".#.....", ".#...#.", "...#...", "..#....", "#......", "....#S.", ".....#."],door:[7, 2],holes:[[-1, 3], [4, -1], [7, 6]]},
+  {g:["..#....", "#.....#", ".......", ".....#.", "S..##.#", "#......", "..#...."],door:[3, 7],holes:[[-1, 4], [6, 7], [7, 5]]},
+  {g:["#......", ".#...#.", "......#", ".......", ".S##...", ".#...#.", "....#.#"],door:[7, 3],holes:[[-1, 3], [3, -1], [5, -1], [5, 7]]},
+  {g:["...#...", ".##.#.#", "....#..", ".......", ".......", ".#S#...", "..#.##."],door:[7, 1],holes:[[1, 7], [2, 7], [5, -1], [7, 3]]}];
+// solutions: LRRL LLRRR RRLRRL RRLLRRL LLLLRRRRR
+async function frAssets(){if(frAssets.p)return frAssets.p;return frAssets.p=(async()=>{
+  const TL=new THREE.TextureLoader();const tx=async(f,rx=1,ry=1)=>{const t=await TL.loadAsync(V('l7/fr/'+f));t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t};
+  const holder=new THREE.Group();
+  const N=7,TX={};let C=null;
+  const list={oFloor:['office_MI_CarpetOrange.webp',N/2],oWall:['office_MI_woodPanels.webp',1],oSteel:['office_MI_Steel.webp',1],
+    sFloor:['snow_MI_Capet_Rect.jpeg',N],sTop:['snow_MI_Ceilings.jpeg',1],
+    kFloor:['kibo_MM_tile_010.webp',N/2],kWall:['kibo_MM_tile_03.webp',1],kSteel:['kibo_MI_Steel.webp',1],
+    mFloor:['maze_MI_Carpet.webp',N/2],uFloor:['unf_floor.webp',N/3],uWall:['unf_wall.webp',1],uTop:['unf_top.webp',1],mWall:['maze_tile08_boost.webp',1],mBump:['maze_tile08_bump.webp',1]};
+  // a second Sloucho for the card: loadCharacter fills the player's globals, so keep the player's and hand the new ones to the mini-game
+  const S={rig,model,mixer,bones,idleA,walkA,mirrorPairs,shoeMeshes};
+  const [props,A]=await Promise.all([glb(V('l6/fr_cabinet.b64.txt')),glb(V('shared/sloucho_jumpfall.b64.txt')),loadCharacter(holder,'sloucho').then(()=>{
+    const C={rig,model,mixer,bones,idleA,walkA,mirrorPairs};({rig,model,mixer,bones,idleA,walkA,mirrorPairs,shoeMeshes}=S);return C}).then(c=>{C=c}),...Object.entries(list).map(async([k,[f,r]])=>{TX[k]=await tx(f,r,r)})]);
+  TX.mBump.colorSpace=THREE.NoColorSpace;
+  C.model.position.set(0,0,0);C.rig.position.set(0,0,0);C.rig.rotation.set(0,0,0);C.rig.scale.setScalar(1);C.rig.updateMatrixWorld(true);{const hp=new THREE.Vector3();C.bones.head.getWorldPosition(hp);C.rig.scale.setScalar(.92/(hp.y*1.08))}
+  C.model.traverse(o=>{if(o.isMesh)o.castShadow=true});
+  // the cabinet file carries no metal/roughness map: matte it so it isn't read as polished metal
+  props.scene.traverse(o=>{if(o.isMesh){o.material.metalness=0;o.material.roughness=.7}});
+  const MAJ=new Set('pelvis spine_01 spine_02 spine_03 spine_04 spine_05 neck_01 neck_02 head clavicle_l upperarm_l lowerarm_l hand_l clavicle_r upperarm_r lowerarm_r hand_r thigh_l calf_l foot_l ball_l thigh_r calf_r foot_r ball_r'.split(' '));
+  const act={idle:C.idleA};C.walkA.stop();
+  A.animations.forEach(c=>{c.tracks=c.tracks.filter(t=>{const d=t.name.lastIndexOf('.'),n=t.name.slice(0,d),p=t.name.slice(d+1);return MAJ.has(n)&&p!=='scale'&&(p!=='position'||n==='pelvis')});
+    const cov=new Set(c.tracks.map(t=>t.name.split('.')[0]));C.idleA.getClip().tracks.forEach(tr=>{if(cov.has(tr.name.split('.')[0]))return;const st=tr.getValueSize();c.tracks.push(new tr.constructor(tr.name,[0],Array.from(tr.values.slice(0,st))))});
+    const a=C.mixer.clipAction(c);if(c.name!=='Fall'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}act[c.name]=a});
+  return {TX,props,holder,act,C}})()}
+async function floorroof({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
+  const N=7,need=FROOMS.length,touch=matchMedia('(pointer:coarse)').matches;
+  if(!document.getElementById('lo-css')){const st=document.createElement('style');st.id='lo-css';st.textContent=`#ptz .lo-pad{display:flex;gap:8px;pointer-events:auto}
+    #ptz .lo-pad button{width:40px;height:40px;border-radius:50%;border:1px solid #000;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+    #ptz .lo-pad button:hover{background:#222}#ptz .lo-pad svg{width:16px;height:16px}
+    #ptz .affirm.soft{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.15);color:#000;min-width:0;padding:10px 18px}#ptz .affirm.soft:hover{background:rgba(0,0,0,.09)}
+    @media (max-width:480px){#ptz .lo-pad{gap:6px}#ptz .lo-pad button{width:36px;height:36px}#ptz .affirm.soft{padding:9px 13px}}`;document.head.appendChild(st)}
+  const root=document.createElement('div');root.id='ptz';root.className='ow';
+  const turnIcon=f=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(${f})"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg>`;
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">OUCH™ Escape Room</div><div class="t2">Use the arrows to rotate the room and help Sloucho escape the OUCH™ Headquarters.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <canvas></canvas>
+    <div class="ft aff"><span><button class="affirm soft" type="button">Reset</button></span><div class="lo-pad"><button data-m="1" aria-label="Turn left">${turnIcon(1)}</button><button data-m="-1" aria-label="Turn right">${turnIcon(-1)}</button></div><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
+  document.body.appendChild(root);
+  const cv=root.querySelector('canvas'),dots=[...root.querySelectorAll('.dots i')];cv.style.touchAction='none';
+  const AS=await frAssets();
+  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0xfafaf9);
+  sc.add(new THREE.HemisphereLight(0xffffff,0xa9a49b,1.5));const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(-2.5,3,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:30});sun.shadow.bias=-.0005;sc.add(sun);
+  const room=new THREE.Group();sc.add(room);const D=1.4;   // the room's depth (front to back)
+  const std=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.9},o));
+  const X=AS.TX,mVoid=new THREE.MeshBasicMaterial({color:0x050505});
+  // the four looks from the style sheets: level 1 Office, 2 Snowbell, 3 Kibo, 4 Maze, 5 the Unfinished Building
+  const THEMES=[
+    {floor:std({map:X.oFloor}),wall:std({map:X.oWall}),frame:std({map:X.oSteel,metalness:.5,roughness:.35}),exit:0xffe4a8,bg:0xfafaf9,hemi:1.5},
+    {floor:std({map:X.sFloor}),wall:std({color:0xe9e6df}),top:std({map:X.sTop}),frame:std({color:0x111111}),exit:0xfff0c8,bg:0xfafaf9,hemi:1.5},
+    {floor:std({map:X.kFloor}),wall:std({map:X.kWall}),frame:std({map:X.kSteel,metalness:.5,roughness:.35}),exit:0xcfe8ff,bg:0xfafaf9,hemi:1.5},
+    {floor:std({map:X.mFloor}),wall:std({map:X.mWall,bumpMap:X.mBump,bumpScale:2}),frame:std({color:0x0b0b0b}),exit:0xffd9e9,bg:0xfafaf9,hemi:1.2},
+    {floor:std({map:X.uFloor}),wall:std({map:X.uWall}),top:std({map:X.uTop}),frame:std({color:0x2a2a28,metalness:.4,roughness:.5}),exit:0xfff1c9,bg:0xfafaf9,hemi:1.4}];
+  const LOOK=[0,1,2,3,4];let TH=THEMES[0];const hemi=sc.children.find(o=>o.isHemisphereLight);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(N,N),TH.floor);floor.position.z=-D/2;floor.receiveShadow=true;room.add(floor);
+  // the office's filing cabinets, a pair to a cell, standing upright on the floor
+  const raw=n=>{let s=null;AS.props.scene.traverse(o=>{if(!s&&o.isMesh&&o.name===n)s=o});const m=new THREE.Mesh(s.geometry,s.material);m.castShadow=m.receiveShadow=true;return m};
+  const cabinet=()=>{const pair=new THREE.Group();for(const sx of[-.27,.27]){const one=new THREE.Group();one.add(raw('SM_FileCabinets'));for(let k=0;k<4;k++){const d=raw('SM_FileCabinets_Drawer');d.position.y=k*.31;one.add(d)}one.position.x=sx;pair.add(one)}
+    const g0=new THREE.Group();g0.add(pair);const bb=new THREE.Box3().setFromObject(pair),sz=bb.getSize(new THREE.Vector3()),c=bb.getCenter(new THREE.Vector3());pair.position.sub(new THREE.Vector3(c.x,bb.min.y,c.z));g0.scale.setScalar(Math.min(.92/sz.x,.95/sz.y,D*.75/sz.z));
+    const g=new THREE.Group();g.add(g0);g.rotation.x=Math.PI/2;return g};
+  let CAB;{const p=cabinet();p.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(p);CAB={hx:Math.max(-bb.min.x,bb.max.x),hy:Math.max(-bb.min.y,bb.max.y)}}
+  // Sloucho: the game's own rig and clips, always the right way up
+  const man=AS.holder,act=AS.act;sc.add(man);man.visible=true;man.scale.setScalar(1);man.rotation.set(0,0,0);
+  let cur=null;const to=(a,f=.15,ts=1)=>{a.timeScale=ts;if(a===cur)return;a.reset().setEffectiveWeight(1).play();if(cur)a.crossFadeFrom(cur,f,false);cur=a};
+  for(const a of Object.values(act))a.stop();act.idle.reset().play();cur=act.idle;
+  // the camera: straight on, the room tipped 8° on x (top back, bottom towards you) so the depth shows; fitted between the instructions and the footer
+  const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);cam.position.set(0,-26*Math.sin(8*Math.PI/180),26*Math.cos(8*Math.PI/180));cam.lookAt(0,0,0);cam.updateMatrixWorld();
+  let W=0,H=0;const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;gl.setSize(W,H,false);
+    const h=(N+2)/2,v=new THREE.Vector3();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(const x of [-h,h])for(const y of [-h,h])for(const z of [-D/2-.1,D/2+.1]){v.set(x,y,z).applyMatrix4(cam.matrixWorldInverse);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)}
+    const TOP=34,HC=Math.max(1,H-64-14-TOP),cw=(x1-x0)+.6,ch=(y1-y0)+.6,u=Math.max(cw/W,ch/HC),mx=(x0+x1)/2,my=(y0+y1)/2;
+    cam.left=mx-W*u/2;cam.right=mx+W*u/2;cam.top=my+HC*u/2+TOP*u;cam.bottom=cam.top-H*u;cam.updateProjectionMatrix()};size();
+  // ---- the room
+  let lv=0,R=null,parts=[],pos=[0,0],t=0,busy=false,anim=null,done=false,closed=false;
+  const shell=(x,y)=>x===-1||x===N||y===-1||y===N;
+  const grav=t=>{let x=0,y=-1;for(let i=0;i<((t%4)+4)%4;i++)[x,y]=[y,-x];return [x,y]};
+  const key=(x,y)=>x+','+y;
+  const box=new THREE.BoxGeometry(1,1,D+.3),TS=2;
+  const build=i=>{for(const p of parts)room.remove(p);parts=[];TH=THEMES[LOOK[i]%THEMES.length];floor.material=TH.floor;sc.background.set(TH.bg);hemi.intensity=TH.hemi;const mLight=new THREE.MeshBasicMaterial({color:TH.exit});const F=FROOMS[i],blocks=new Set();let st=null;
+    F.g.forEach((row,j)=>{const y=N-1-j;[...row].forEach((c,x)=>{if(c==='#')blocks.add(key(x,y));if(c==='S')st=[x,y]})});
+    const holes=new Set(F.holes.map(h=>key(...h))),door=key(...F.door);
+    const add=(o,x,y,z=0)=>{o.position.set(x-(N-1)/2,y-(N-1)/2,z);room.add(o);parts.push(o);return o};
+    for(const b of blocks){const [x,y]=b.split(',').map(Number);const c=cabinet();add(c,x,y,-D/2)}
+    for(let x=-1;x<=N;x++)for(let y=-1;y<=N;y++){if(!shell(x,y))continue;const k=key(x,y);
+      if(holes.has(k)){add(new THREE.Mesh(box,mVoid),x,y);continue}   // a hole in the wall: just black
+      if(k===door){// the way out: a steel door frame, lit warm from beyond
+        add(new THREE.Mesh(new THREE.BoxGeometry(1,1,.1),mLight),x,y,-D/2+.05);const v=x===-1||x===N;
+        for(const s of[-1,1]){const f=new THREE.Mesh(new THREE.BoxGeometry(v?1:.08,v?.08:1,D+.3),TH.frame);f.castShadow=true;add(f,x+(v?0:s*.46),y+(v?s*.46:0))}continue}
+      // wood-panelled wall; the top runs its texture on across the whole ring
+      const g=box.clone(),uv=g.attributes.uv,ps=g.attributes.position;for(let i=16;i<20;i++)uv.setXY(i,(ps.getX(i)+x-(N-1)/2)/TS,(ps.getY(i)+y-(N-1)/2)/TS);
+      const w=TH.wall,o=new THREE.Mesh(g,[w,w,w,w,TH.top||w,w]);o.castShadow=o.receiveShadow=true;add(o,x,y)}
+    R={blocks,holes,door,start:st};pos=[...st];t=0;room.rotation.z=0;room.updateMatrixWorld(true);busy=false;anim=null;man.visible=true;man.scale.setScalar(1);to(act.idle,.01);place()};
+  const cellW=(x,y,a)=>{const cx=x-(N-1)/2,cy=y-(N-1)/2,c=Math.cos(a),s=Math.sin(a);return [cx*c-cy*s,cx*s+cy*c]};
+  // his feet sit on whatever is below him: a cabinet is shallower than its cell, a wall fills it
+  const gapUnder=(x,y,tt=t)=>{const [dx,dy]=grav(tt);return R&&R.blocks.has(key(x+dx,y+dy))?.5-(dx?CAB.hx:CAB.hy):0};
+  const place=(x=pos[0],y=pos[1],gap=gapUnder(pos[0],pos[1]))=>{const [wx,wy]=cellW(x,y,room.rotation.z);man.position.set(wx,wy-.45-gap,-D/2+.2)};
+  const tone=(f,dur,type='sine',gain=.16)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const o=c.createOscillator(),g=c.createGain(),n=c.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);
+    g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(gain,n+.01);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g).connect(AU.world||c.destination);o.start(n);o.stop(n+dur+.05)};
+  // where he ends up after a turn: straight "down" until a block or the shell stops him; out through the door; or out through a hole
+  const fallPath=()=>{const [dx,dy]=grav(t);let [x,y]=pos;const path=[[x,y]];
+    for(;;){const nx=x+dx,ny=y+dy,k=key(nx,ny);
+      if(shell(nx,ny)){if(k===R.door){path.push([nx,ny]);return {path,end:'door'}}if(R.holes.has(k)){path.push([nx,ny]);return {path,end:'hole'}}return {path,end:'rest'}}
+      if(R.blocks.has(k))return {path,end:'rest'};x=nx;y=ny;path.push([x,y])}};
+  const turn=m=>{if(busy||done)return;busy=true;const a0=t*Math.PI/2,g0=gapUnder(pos[0],pos[1]);t+=m;anim={k:'turn',a0,a1:t*Math.PI/2,s:0,g0};to(act.Jump,.12,1.05);tone(m>0?300:260,.18,'triangle',.12)};
+  root._turn=turn;root._st=()=>{const p=man.position.clone();place();const e=p.distanceTo(man.position);man.position.copy(p);return {lv,pos:[...pos],t,busy,done,err:+e.toFixed(3)}}; // for automated tests
+  const reset=()=>{if(done)return;build(lv);tone(500,.06,'square',.04)};
+  root.querySelector('.affirm.soft').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();reset()});
+  root.querySelectorAll('.lo-pad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();turn(+b.dataset.m)}));
+  let sx=0,sid=null,sw=false;cv.addEventListener('pointerdown',e=>{e.preventDefault();sid=e.pointerId;sx=e.clientX;sw=false});
+  cv.addEventListener('pointermove',e=>{if(e.pointerId!==sid||sw)return;const dx=e.clientX-sx;if(Math.abs(dx)>30){sw=true;turn(dx<0?1:-1)}});
+  cv.addEventListener('pointerup',e=>{if(e.pointerId===sid)sid=null});
+  const step=dt=>{if(!anim){if(cur===act.Land&&act.Land.time>.75)to(act.idle,.3);return}
+    if(anim.k==='turn'){anim.s=Math.min(1,anim.s+dt/.38);const e=anim.s*anim.s*(3-2*anim.s);room.rotation.z=anim.a0+(anim.a1-anim.a0)*e;room.updateMatrixWorld(true);place(pos[0],pos[1],anim.g0);
+      if(anim.s>=1){const f=fallPath();if(f.path.length<2){anim={k:'settle',g0:anim.g0,g1:gapUnder(pos[0],pos[1]),s:0};to(act.idle,.25);tone(200,.08,'sine',.08);return}
+        const L=f.path[f.path.length-1];anim={k:'fall',f,d:0,v:-2.2,g0:anim.g0,g1:f.end==='rest'?gapUnder(L[0],L[1]):0,air:0}}}
+    else if(anim.k==='settle'){// he didn't move, but what's under him did: slide his feet onto it
+      anim.s=Math.min(1,anim.s+dt/.15);place(pos[0],pos[1],anim.g0+(anim.g1-anim.g0)*anim.s);if(anim.s>=1){anim=null;busy=false}}
+    else if(anim.k==='fall'){anim.air+=dt;anim.v+=dt*26;anim.d+=anim.v*dt;const P=anim.f.path,n=P.length-1,dd=Math.max(0,anim.d),i=Math.min(n,Math.floor(dd)),j=Math.min(n,i+1),k=Math.min(1,dd-i);
+      // a little hop off the push, then gravity
+      const hop=anim.d<0?-anim.d:0,gap=anim.g0+(anim.g1-anim.g0)*Math.min(1,dd/Math.max(1,n));
+      place(P[i][0]+(P[j][0]-P[i][0])*k,P[i][1]+(P[j][1]-P[i][1])*k,gap-hop);
+      if(anim.air>.16&&cur===act.Jump)to(act.Fall,.18);
+      if(anim.f.end==='door'&&anim.d>=n-1.4)man.scale.setScalar(Math.min(1,Math.max(.01,(n-anim.d)/.4)));
+      if(anim.d>=n){const end=anim.f.end;
+        if(end==='rest'){place(...P[n],anim.g1);pos=[...P[n]];anim=null;busy=false;to(act.Land,.06);tone(130,.12,'sine',.25)}
+        else if(end==='hole'){anim=null;man.visible=false;tone(220,.5,'sine',.1);setTimeout(()=>tone(70,.3,'sine',.25),250);setTimeout(()=>{if(!done&&!closed)build(lv)},1300)}
+        else{anim=null;man.visible=false;tone(880,.5,'sine',.16);setTimeout(()=>tone(1320,.6,'sine',.1),90);dots.forEach((d,i)=>d.classList.toggle('on',i<=lv));
+          if(lv+1>=need){done=true;COLL.add(song);onSolve&&onSolve();setTimeout(()=>songWin(root,song,close),900)}else setTimeout(()=>{if(!closed){lv++;build(lv)}},1000)}}}};
+  build(0);
+  let last=performance.now(),raf=0;const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);
+    AS.C.mixer.update(dt);for(const [src,dst] of AS.C.mirrorPairs){dst.position.copy(src.position);dst.quaternion.copy(src.quaternion);dst.scale.copy(src.scale)}
+    gl.render(sc,cam);raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+  const onR=()=>{size();[60,250,600].forEach(t=>setTimeout(size,t))};addEventListener('resize',onR);addEventListener('orientationchange',onR);
+  const keyH=e=>{if(e.code==='Escape'){e.stopPropagation();close();return}if(/^(Arrow|Key[WASDE])/.test(e.code)){e.stopPropagation();e.preventDefault();if(e.repeat)return;
+    if(e.code==='ArrowLeft'||e.code==='KeyA')turn(1);else if(e.code==='ArrowRight'||e.code==='KeyD')turn(-1)}};
+  addEventListener('keydown',keyH,true);
+  const close=()=>{closed=true;stopSongs();cancelAnimationFrame(raf);removeEventListener('resize',onR);removeEventListener('orientationchange',onR);removeEventListener('keydown',keyH,true);
+    sc.remove(man);   // Sloucho and the shared textures stay loaded for next time
+    gl.dispose();gl.forceContextLoss();root.remove();onClose&&onClose(done)};
+  root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
+  return {close}}
+// ============================================================================
 // LOAD-OUT — the studio's mini-game (the storage room keyboard, under the pink token). The storage room from above, in 3D
 // at an angle: the floor is like ice — a pushed flight case (the studio's own SM_FightCase4 model) slides until it hits a
 // wall or a grey block. Like Pokémon's cracked ice, every tile it slides over cracks behind it: slide onto a cracked tile and
@@ -1793,7 +2053,7 @@ const _v6=new THREE.Vector3(),_w6=new THREE.Vector3(),_u6=new THREE.Vector3(),_x
 // The upper floor (in from Snowbell's door; it won't open again) -> the lit elevator -> the cold blue floor below -> the double doors on to the Ruins.
 // Baked in Blender like Snowbell: one static mesh, one lightmap, a walk grid.
 // ============================================================================
-const L7={tokens:[[.6,1.7,-14.65]], // placeholder: the middle of the upper floor
+const L7={tokens:[[.6,1.7,-14.65]], // Floor's on the Roof: the middle of the upper floor
   name:'unfinished',char:'sloucho',dir:'l7/',
   spawn:{x:1.2,y:.1,z:-20.0,face:0,yaw:Math.PI}, // just inside the door from Snowbell, facing the elevator at the far end
   below:{x:3.5,y:.1,z:11.6,face:0,yaw:Math.PI},  // out of the elevator on the floor below, facing the double doors
@@ -1829,7 +2089,7 @@ const L7={tokens:[[.6,1.7,-14.65]], // placeholder: the middle of the upper floo
     const two=(s,n)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=(b[i>>2]>>(6-2*(i&3)))&3;return o};
     R.walk=bits(g.walk,N);R.topS=two(g.top,N);
     R.said={};R.cool={};R.timers=[];
-    await Promise.all([...['wherego','cold'].map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),loadBuf('cantgoback','l6/vo_cantgoback.mp3'),loadBuf('elevator',d+'sfx_elevator.mp3'),loadBuf('eject','l6/sfx_eject.mp3')])},
+    await Promise.all([...['wherego','cold'].map(k=>loadBuf(k,d+'vo_'+k+'.mp3')),loadBuf('cantgoback','l6/vo_cantgoback.mp3'),loadBuf('elevator',d+'sfx_elevator.mp3'),loadBuf('eject','l6/sfx_eject.mp3'),loadBuf('enter','l3/sfx_enter.mp3')])},
   LMS:135,
   unload(R){(R.timers||[]).forEach(clearTimeout);camera.near=.05;camera.updateProjectionMatrix()},
   footKind:()=>'concrete',
@@ -1844,6 +2104,9 @@ const L7={tokens:[[.6,1.7,-14.65]], // placeholder: the middle of the upper floo
     const back=(id,x,z0,z1,label)=>({id,p:new THREE.Vector3(x,F,(z0+z1)/2),zone:{x:[x-.7,x+.7],z:[z0,z1]},label,ok:()=>performance.now()>(R.cool[id]||0),run(){R.cool[id]=performance.now()+3500;R.vo('cantgoback')}});
     return [
       back('back',1.21,-22.2,-21.2,'Open door'),        // Unreal's BP_DoorDouble2: the way back to Snowbell, won't open
+      // under the pink token in the middle of the upper floor: Floor's on the Roof (wins Wiggidy Woo)
+      {id:'roof',p:new THREE.Vector3(.6,F,-14.65),r:.75,label:'Use',ok:()=>!R.below&&!COLL.has('Wiggidy Woo')&&!R.mgOpen,
+        run(){playBuf('enter',.9);R.mgOpen=true;state.mode='menu';floorroof({song:'Wiggidy Woo',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
       // Unreal's BP_DoorToUnfinished: the elevator down (its sound over black)
       {id:'down',p:new THREE.Vector3(.45,F,-10),zone:{x:[-.25,1.15],z:[-10.6,-9.4]},label:'Use elevator',ok:()=>!R.below,
         run(){R.below=true;L7.exitCam=L7.downCam;state.mode='scripted';R.endT=0;R.going='down'}},
@@ -1861,7 +2124,9 @@ const L7={tokens:[[.6,1.7,-14.65]], // placeholder: the middle of the upper floo
     return [0,0,false]},
   // Unreal's audio trigger boxes: each plays once
   triggers:[['wherego',.92,-18.43,3.84,.32],['cold',2.48,15.22,6.4,.32]],
-  update(R,dt){if(state.mode!=='play')return;const p=player.pos;
+  update(R,dt){if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('Wiggidy Woo');if(state.mode!=='play')return;
+    // once the level is up and running, load the mini-game's rooms and its own Sloucho in the background (not during the level load: both load a character)
+    if(!R.frPre&&!COLL.has('Wiggidy Woo')){R.frPre=true;frAssets().catch(e=>console.warn('floorroof assets',e))}const p=player.pos;
     for(const [k,x,z,ex,ez] of this.triggers)if(!R.said[k]&&Math.abs(p.x-x)<ex&&Math.abs(p.z-z)<ez){R.said[k]=true;R.vo(k)}},
   camera(){return 2.9},
   camFix(R,tgt,c,dt){const dx=c.x-tgt.x,dy=c.y-tgt.y,dz=c.z-tgt.z,W=R.walk;let k=1;const N=48,L=Math.hypot(dx,dy,dz)||1;
@@ -2240,7 +2505,7 @@ function lerpAng(a,b,k){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 setTimeout(()=>{fade.style.opacity=0},50);
 initAudio();progInit();preloadFirst();
 loop();
-window.__g={glb:f=>glb(f),affirm:o=>affirmations(o),doom:o=>doomscroll(o),load:o=>loadout(o),THREE,levelMove:(p,dx,dz)=>LV.move(R,p,dx,dz),AU,amb,state,player,get INTERACT(){return INTERACT},act,setCam:(y,p)=>{camYaw=y;camPitch=p},get camYaw(){return camYaw},keys,cam:camera,R:renderer,get S(){return scene},get lvl(){return R},nextLevel,begin,MIX,mixG,mixKey,playBuf,vid,get level(){return LV&&LV.name},get LV(){return LV},get levelIndex(){return state.level}};
+window.__g={glb:f=>glb(f),affirm:o=>affirmations(o),doom:o=>doomscroll(o),load:o=>loadout(o),THREE,levelMove:(p,dx,dz)=>LV.move(R,p,dx,dz),AU,amb,state,player,get INTERACT(){return INTERACT},act,setCam:(y,p)=>{camYaw=y;camPitch=p},get camYaw(){return camYaw},keys,cam:camera,R:renderer,get S(){return scene},get lvl(){return R},nextLevel,begin,MIX,mixG,mixKey,playBuf,vid,get level(){return LV&&LV.name},get LV(){return LV},get rig(){return rig},get levelIndex(){return state.level}};
 </script>
 </body>
 </html>
