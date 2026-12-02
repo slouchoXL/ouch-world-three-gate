@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sloucho – Angel (Need You)</title>
+  <link rel="icon" href="/favicon.ico?v=2" />
+
+  <script>
+    // ================= CONFIG (copy this folder for each new release) =================
+    window.RELEASE = {
+      artist:  "Sloucho",
+      title:   "Angel (Need You)",
+      artwork: "cover.jpg",                 // put the cover art in this folder, or "" to hide
+      pixelId: "PASTE_META_PIXEL_ID",       // Events Manager → Data sources
+      links: {
+        spotify:      "https://open.spotify.com/track/PASTE_ANGEL_TRACK_ID",
+        spotifyPlaylistId: "",              // optional: continue into your own playlist after the track
+        appleMusic:   "PASTE_APPLE_MUSIC_LINK",
+        youtubeMusic: "PASTE_YOUTUBE_MUSIC_LINK"
+      }
+    };
+    // ===================================================================================
+  </script>
+
+  <!-- Meta Pixel -->
+  <script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+    document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', window.RELEASE.pixelId);
+    fbq('track', 'PageView');
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #0b0d0e; color: #fff; font-family: Arial, sans-serif; }
+    .wrap { max-width: 380px; margin: 0 auto; padding: 48px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .art { width: 250px; height: 250px; border-radius: 14px; object-fit: cover; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+    .name { font-size: 14px; opacity: .75; margin: 10px 0 14px; text-align: center; }
+    .btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 18px 20px;
+           background: #1c1f21; border: 1px solid #2c3033; border-radius: 12px; color: #fff; text-decoration: none;
+           font-size: 17px; font-weight: bold; }
+    .btn:active { background: #26292c; }
+    .btn .arrow { opacity: .6; font-size: 13px; }
+    .spotify { color: #1DB954; } .apple { color: #fa2d48; } .ytm { color: #ff3b30; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <img id="art" class="art" alt="" />
+    <div id="name" class="name"></div>
+    <a class="btn" data-platform="spotify"><span class="spotify">Spotify</span><span class="arrow">▶</span></a>
+    <a class="btn" data-platform="appleMusic"><span class="apple">Apple Music</span><span class="arrow">▶</span></a>
+    <a class="btn" data-platform="youtubeMusic"><span class="ytm">YouTube Music</span><span class="arrow">▶</span></a>
+  </div>
+
+  <script>
+    const R = window.RELEASE;
+    const isAndroid = /Android/i.test(navigator.userAgent);
+
+    document.getElementById("name").textContent = R.artist + " – " + R.title;
+    const art = document.getElementById("art");
+    if (R.artwork) art.src = R.artwork; else art.remove();
+
+    // Android package names: intent:// forces the app open from Instagram/TikTok in-app browsers
+    const PKG = {
+      spotify:      "com.spotify.music",
+      appleMusic:   "com.apple.android.music",
+      youtubeMusic: "com.google.android.apps.youtube.music"
+    };
+
+    function webUrl(platform) {
+      let u = R.links[platform];
+      if (platform === "spotify" && R.links.spotifyPlaylistId) {
+        u += (u.includes("?") ? "&" : "?") + "context=" +
+             encodeURIComponent("spotify:playlist:" + R.links.spotifyPlaylistId);
+      }
+      return u;
+    }
+
+    function appUrl(platform) {
+      const web = webUrl(platform);
+      if (!isAndroid) return web;                      // iOS: normal links open the apps
+      const noScheme = web.replace(/^https?:\/\//, "");
+      return "intent://" + noScheme + "#Intent;scheme=https;package=" + PKG[platform] +
+             ";S.browser_fallback_url=" + encodeURIComponent(web) + ";end";
+    }
+
+    document.querySelectorAll(".btn").forEach(btn => {
+      const platform = btn.dataset.platform;
+      if (!R.links[platform] || R.links[platform].startsWith("PASTE")) { btn.remove(); return; }
+      btn.href = appUrl(platform);
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        // Same event the SubmitHub page reports, so Meta keeps optimising for button taps
+        fbq('track', 'ViewContent', { content_name: R.title, content_category: platform });
+        setTimeout(() => { location.href = btn.href; }, 250);  // give the pixel time to send
+      });
+    });
+  </script>
+</body>
+</html>

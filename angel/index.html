@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Sloucho – Angel (Need You)</title>
+  <link rel="icon" href="/favicon.ico?v=2" />
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: Arial, sans-serif; }
+    .wrap { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+    .title { font-size: 14px; opacity: .6; letter-spacing: .04em; }
+    #open { display: none; color: #000; background: #1DB954; text-decoration: none; font-weight: bold;
+            font-size: 18px; padding: 14px 28px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title">Sloucho – Angel (Need You)</div>
+    <a id="open" href="#">Open in Spotify</a>
+  </div>
+
+  <script>
+    // ===== CONFIG =====
+    // Paste the Angel track ID: the part after /track/ in the Spotify link (no ?si=...)
+    const TRACK_ID = "https://open.spotify.com/track/2kpO0iWua0IE5oubq7cvN0?si=bd1f502872ce4aa1";
+    // Optional: your own Sloucho playlist ID (after /playlist/), so playback continues
+    // into your other tracks after Angel. Leave "" to open the track on its own.
+    const PLAYLIST_ID = "";
+    // ==================
+
+    const ctx = PLAYLIST_ID ? "?context=" + encodeURIComponent("spotify:playlist:" + PLAYLIST_ID) : "";
+    const web = "https://open.spotify.com/track/" + TRACK_ID + ctx;
+    const isAndroid = /Android/i.test(navigator.userAgent);
+
+    // Android: intent:// makes Instagram's in-app browser hand off to the Spotify app,
+    // falling back to the web player if Spotify isn't installed.
+    // iOS: the normal link already opens the app.
+    const url = isAndroid
+      ? "intent://open.spotify.com/track/" + TRACK_ID + ctx +
+        "#Intent;scheme=https;package=com.spotify.music;S.browser_fallback_url=" +
+        encodeURIComponent(web) + ";end"
+      : web;
+
+    const btn = document.getElementById("open");
+    btn.href = url;
+    location.href = url;                                   // try automatically
+    setTimeout(() => { btn.style.display = "inline-block"; }, 1200); // tap fallback if blocked
+  </script>
+</body>
+</html>

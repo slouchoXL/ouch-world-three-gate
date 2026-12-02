@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796148374";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796165971";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -1663,7 +1663,7 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
 // ============================================================================
 // Recentred from Unreal: x = UEx/100-261.31, y = UEz/100-4.87, z = UEy/100-60. The drums turn about their own axis (x 0, y 11.9).
 // Two halves: the left desk turns drum 1 (or 3) a quarter clockwise, the right desk turns drum 2 (or 4) a quarter anticlockwise (seen from the entrance)
-const L6={tokens:[[.27,1.7,41.5],[7.9,1.7,-20.9]], // placeholders: halfway down the corridor; and one hidden on drum 4 (see DRUMTOK)
+const L6={tokens:[[.27,1.7,41.5]], // placeholder: halfway down the corridor
   name:'snowbell',char:'sloucho',dir:'l6/',
   spawn:{x:.28,y:0,z:51.46,face:Math.PI,yaw:0}, // Unreal's PlayerStart2, the sideways corridor, facing the hall
   hall:{x:.18,y:0,z:27.2,face:Math.PI,yaw:0},     // PlayerStart7, just inside the hall door
@@ -1760,13 +1760,7 @@ const L6={tokens:[[.27,1.7,41.5],[7.9,1.7,-20.9]], // placeholders: halfway down
   // Unreal's audio trigger boxes: each plays once
   triggers:[['floorroof',.26,48.64,1.6,.32],['upsidedown',-.03,23.09,3.2,.32],['lineup',-7.51,8.6,1.6,.32],['middle',7.59,8.8,1.6,.32],['halfway',.09,-3.7,3.2,.32],
     ['tryagain',7.49,-15.5,1.6,.32],['anticipation',-7.51,-15.9,1.6,.32],['reset',-.12,-31.24,.96,.32]],
-  // the hidden token: on a stretch of drum 4 that's only floor when the drum is turned twice (upside down from the start) — not part
-  // of the solve (drum 4 stays at 0 or goes to 3). It rides round with the drum, upright, and only shows while drum 4 turns or sits there.
-  DRUMTOK:{drum:3,st:2,local:new THREE.Vector3(-7.9,10.2,1.0)},
   update(R,dt){const p=player.pos;
-    if(R.tokens&&R.tokens[1]){const T=this.DRUMTOK,d=R.drum[T.drum],a=d.rotation.z,v=T.local,tk=R.tokens[1];
-      tk.position.x=d.position.x+v.x*Math.cos(a)-v.y*Math.sin(a);tk.userData.y=d.position.y+v.x*Math.sin(a)+v.y*Math.cos(a);tk.position.z=d.position.z+v.z;
-      tk.visible=R.turning===T.drum||R.st[T.drum]===T.st}
     // the desks: the camera goes up to Unreal's fixed aerial view while you're in a booth (and the desk prompt's sound when you step in)
     const s=state.mode!=='cut'?this.inStation(p):null;R.aer+=((s?1:0)-R.aer)*Math.min(1,dt*2.2);if(s)R.aerCam=this.aerial[s.cam];
     if(!!s!==!!R.wasIn&&state.mode==='play')playBuf('ui',.8);R.wasIn=!!s;
@@ -1799,7 +1793,7 @@ const _v6=new THREE.Vector3(),_w6=new THREE.Vector3(),_u6=new THREE.Vector3(),_x
 // The upper floor (in from Snowbell's door; it won't open again) -> the lit elevator -> the cold blue floor below -> the double doors on to the Ruins.
 // Baked in Blender like Snowbell: one static mesh, one lightmap, a walk grid.
 // ============================================================================
-const L7={tokens:[[.6,1.7,-14.65]], // placeholder: the middle of the upper floor (the second one moved to Snowbell's drum 4)
+const L7={tokens:[[.6,1.7,-14.65]], // placeholder: the middle of the upper floor
   name:'unfinished',char:'sloucho',dir:'l7/',
   spawn:{x:1.2,y:.1,z:-20.0,face:0,yaw:Math.PI}, // just inside the door from Snowbell, facing the elevator at the far end
   below:{x:3.5,y:.1,z:11.6,face:0,yaw:Math.PI},  // out of the elevator on the floor below, facing the double doors
