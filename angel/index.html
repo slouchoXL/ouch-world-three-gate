@@ -12,23 +12,26 @@
     .title { font-size: 14px; opacity: .6; letter-spacing: .04em; }
     #open { display: none; color: #000; background: #1DB954; text-decoration: none; font-weight: bold;
             font-size: 18px; padding: 14px 28px; border-radius: 999px; }
+    #web { display: none; color: #fff; opacity: .5; font-size: 13px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="title">Sloucho – Angel (Need You)</div>
     <a id="open" href="#">Open in Spotify</a>
+    <a id="web" href="#">Not opening? Listen in your browser</a>
   </div>
 
   <script>
     // ===== CONFIG =====
     // Paste the Angel track ID: the part after /track/ in the Spotify link (no ?si=...)
-    const TRACK_ID = "https://open.spotify.com/track/2kpO0iWua0IE5oubq7cvN0?si=bd1f502872ce4aa1";
+    const TRACK_INPUT = "2kpO0iWua0IE5oubq7cvN0";   // ID or full Spotify song link, both work
     // Optional: your own Sloucho playlist ID (after /playlist/), so playback continues
     // into your other tracks after Angel. Leave "" to open the track on its own.
     const PLAYLIST_ID = "";
     // ==================
 
+    const TRACK_ID = (TRACK_INPUT.match(/track\/([A-Za-z0-9]+)/) || [, TRACK_INPUT])[1];
     const ctx = PLAYLIST_ID ? "?context=" + encodeURIComponent("spotify:playlist:" + PLAYLIST_ID) : "";
     const web = "https://open.spotify.com/track/" + TRACK_ID + ctx;
     const isAndroid = /Android/i.test(navigator.userAgent);
@@ -43,9 +46,14 @@
       : web;
 
     const btn = document.getElementById("open");
+    const webLink = document.getElementById("web");
     btn.href = url;
+    webLink.href = web;                                    // plain link: never worse than before
     location.href = url;                                   // try automatically
-    setTimeout(() => { btn.style.display = "inline-block"; }, 1200); // tap fallback if blocked
+    setTimeout(() => {                                     // tap fallbacks if the jump is blocked
+      btn.style.display = "inline-block";
+      webLink.style.display = "inline";
+    }, 1200);
   </script>
 </body>
 </html>
