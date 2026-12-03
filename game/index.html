@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796252076";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796254114";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -421,7 +421,8 @@ const SONGS=[{"title": "fall4me", "feat": null, "featInstagram": null, "bpm": "9
 // the song cutscenes: each one collects its single
 // the demos (as on /portal, same order): unlocked at Ras's terminal at the end of the game, listed under the 12 songs
 const DEMOS=[{title:'brokenspirit_[demo_071024]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_071024].mp3'},{title:'brokenspirit_[demo_151124]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_151124].mp3'},{title:'brokenspirit_[demo_161124]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_161124].mp3'},{title:'brokenspirit_[demo_170125]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_170125].mp3'},{title:'brokenspirit_[demo_240125]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_240125].mp3'},{title:'brokenspirit_[demo_120225]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_120225].mp3'},{title:'brokenspirit_[demo_260225]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_260225].mp3'},{title:'brokenspirit_[demo_300225]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_300225].mp3'},{title:'brokenspirit_[demo_040325]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_040325].mp3'},{title:'brokenspirit_[demo_180625]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_180625].mp3'},{title:'brokenspirit_[demo_020526]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_020526].mp3'},{title:'brokenspirit_[demo_070325]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_070325].mp3'},{title:'brokenspirit_[demo_070626]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_070626].mp3'},{title:'brokenspirit_[demo_080325]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_080325].mp3'},{title:'brokenspirit_[demo_170325]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_170325].mp3'},{title:'brokenspirit_[demo_271024]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_271024].mp3'}];
-const demosOn=()=>{try{return localStorage.getItem('ouch_demos')==='1'}catch(e){return false}};
+let demosNow=false;   // set at Ras's terminal; kept on this device too, so a finished game keeps them
+const demosOn=()=>{if(demosNow)return true;try{return localStorage.getItem('ouch_demos')==='1'}catch(e){return false}};
 const ALLT=()=>demosOn()?SONGS.concat(DEMOS):SONGS;const tIdx=t=>ALLT().indexOf(t);
 const SONG_CUTS={'l2/terminal.mp4':'Something Else','l5/cutscene.mp4':'Angel','l4/mirror.mp4':'Catfished V2','l6/cutscene.mp4':'Fake','l8/cutscene.mp4':'Love is Fear'};
 const COLL={key:'ouch_songs',_m:[],get(){return this._m},
@@ -2180,38 +2181,17 @@ const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof):
           // the door itself: its bake was blotchy; light it evenly (as the wall beside it) so the door's own texture reads clean
           if(mn==='MI_DoorParts'||mn==='MI_Keylock'){for(let t=gr.start;t<gr.start+gr.count;t+=3){const id=[0,1,2].map(k=>I?I.getX(t+k):t+k);id.forEach((n,k)=>q[k].fromBufferAttribute(P,n).applyMatrix4(o.matrixWorld));
               const c=v.copy(q[0]).add(q[1]).add(q[2]).divideScalar(3);if(c.z<-39.85&&c.z>-40.3&&c.x>-1.1&&c.x<1)id.forEach(n=>U.setXY(n,.9868,.0586))}continue}
+          // outside, the wall panel round the lift's doorway was baked black: light it from the wall panel beside it (same height, its edge by the door)
+          if(mn==='MI_Walls'){for(let t=gr.start;t<gr.start+gr.count;t+=3){const id=[0,1,2].map(k=>I?I.getX(t+k):t+k);id.forEach((n,k)=>q[k].fromBufferAttribute(P,n).applyMatrix4(o.matrixWorld));
+              const c=v.copy(q[0]).add(q[1]).add(q[2]).divideScalar(3),nz=e1.subVectors(q[1],q[0]).cross(e2.subVectors(q[2],q[0])).normalize().z;
+              if(nz>.9&&c.z>-30.8&&c.z<-30.68&&c.x>-1.7&&c.x<1.34&&c.y<3)id.forEach((n,k)=>U.setXY(n,.7649-(Math.max(0,Math.min(3,q[k].y))+.02)*.0209,.4985))}continue}
           if(mn!=='MI_Walls_Col2')continue;
           for(let t=gr.start;t<gr.start+gr.count;t+=3){const id=[0,1,2].map(k=>I?I.getX(t+k):t+k);id.forEach((n,k)=>q[k].fromBufferAttribute(P,n).applyMatrix4(o.matrixWorld));
             const c=v.copy(q[0]).add(q[1]).add(q[2]).divideScalar(3),nz=e1.subVectors(q[1],q[0]).cross(e2.subVectors(q[2],q[0])).normalize().z;
             if(Math.abs(nz)>.9&&c.z<-40&&c.z>-40.2&&c.x>-1.8&&c.x<1.45)id.forEach((n,k)=>{const y=Math.max(0,Math.min(3,q[k].y));U.setXY(n,q[k].x<-.2?.9700+y*.00297:.9832+y*.0030,q[k].x<-.2?.0676:.0586)})}}
         U.needsUpdate=true})}
     dress(stat.scene,lm,LM);scene.add(stat.scene);
-    // the wall the lift is set into, facing the hall: only a few big triangles, so its baked light was a smear. Take it out and put in
-    // a painted plaster wall: lit evenly at the bottom, falling off into the dark of the hall above, with the lift's opening left clear
-    {const WC=Q.get('wc')?Number(Q.get('wc')):.15,cut=[];stat.scene.updateMatrixWorld(true);const q=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e1=new THREE.Vector3(),e2=new THREE.Vector3();
-      stat.scene.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,P=g.attributes.position,I=g.index,mats=[].concat(o.material);if(!I)return;
-        const groups=g.groups.length?g.groups:[{start:0,count:I.count,materialIndex:0}];
-        for(const gr of groups){if(!mats[gr.materialIndex]||mats[gr.materialIndex].name!=='MI_Walls')continue;
-          for(let t=gr.start;t<gr.start+gr.count;t+=3){[0,1,2].forEach(k=>q[k].fromBufferAttribute(P,I.getX(t+k)).applyMatrix4(o.matrixWorld));
-            const cz=(q[0].z+q[1].z+q[2].z)/3,nz=e1.subVectors(q[1],q[0]).cross(e2.subVectors(q[2],q[0])).normalize().z;
-            if(nz>.9&&cz>-31.3&&cz<-30.5){cut.push(...q.map(v=>v.clone()));const a0=I.getX(t);I.setX(t+1,a0);I.setX(t+2,a0)}}   // gone: all three corners on one point
-          I.needsUpdate=true}});
-      if(cut.length){const pos=[],uv=[],col=[];const z=Math.max(...cut.map(v=>v.z))+.004;
-        // the wall's outline from the triangles taken out, less the lift's opening (its steel frame stays in front)
-        const x0=Math.min(...cut.map(v=>v.x)),x1=Math.max(...cut.map(v=>v.x)),y1=Math.max(...cut.map(v=>v.y));
-        const rect=(a,b,c,d)=>{const c4=[[a,c],[b,c],[b,d],[a,c],[b,d],[a,d]];for(const [x,y] of c4){pos.push(x,y,z);uv.push(x/1.6,y/1.6);const k=y<2.2?1:Math.max(.08,1-(y-2.2)/5.5);col.push(k,k,k)}};
-        const steps=[0,1,2.2,3,4,5.5,7.5,y1];   // rows, so the fall-off up the wall is smooth
-        for(let i=0;i<steps.length-1;i++){const a=steps[i],b=steps[i+1];if(b<=2.8){rect(x0,-1.16,a,b);rect(1.27,x1,a,b)}else if(a<2.8){rect(x0,-1.16,a,2.8);rect(1.27,x1,a,2.8);rect(x0,x1,2.8,b)}else rect(x0,x1,a,b)}
-        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-        const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d'),im=x.createImageData(256,256);
-        let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;const nz=new Float32Array(256*256).map(()=>rnd());
-        const sm=(i,j)=>nz[((j&255)<<8)|(i&255)];
-        for(let j=0;j<256;j++)for(let i=0;i<256;i++){let v=0,w=0;for(const [s2,a2] of [[32,.5],[8,.3],[2,.2]]){const fi=i/s2,fj=j/s2,i0=Math.floor(fi),j0=Math.floor(fj),u=fi-i0,t=fj-j0;
-            const n=(sm(i0*s2,j0*s2)*(1-u)+sm((i0+1)*s2,j0*s2)*u)*(1-t)+(sm(i0*s2,(j0+1)*s2)*(1-u)+sm((i0+1)*s2,(j0+1)*s2)*u)*t;v+=n*a2;w+=a2}
-          const g2=226+(v/w-.5)*22+(rnd()-.5)*6,o=(j*256+i)*4;im.data[o]=g2;im.data[o+1]=g2-3;im.data[o+2]=g2-10;im.data[o+3]=255}
-        x.putImageData(im,0,0);const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;
-        const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,vertexColors:true,color:new THREE.Color(WC,WC*.97,WC*.88)}));m.name='liftWall';scene.add(m)}}
-    stat.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m&&m.name==='MI_CarpetOrange2'){m.polygonOffset=true;m.polygonOffsetFactor=-4;m.polygonOffsetUnits=-16}});   // the red carpet lies exactly at the drums' green carpet height (both pulled forward the same): pull it further so the two never flicker over each otherdress(corr.scene,clm,Number(Q.get('clm'))||2.0);scene.add(corr.scene);
+    stat.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m&&m.name==='MI_CarpetOrange2'){m.polygonOffset=true;m.polygonOffsetFactor=-4;m.polygonOffsetUnits=-16}});dress(corr.scene,clm,Number(Q.get('clm'))||2.0);scene.add(corr.scene);   // the red carpet lies exactly at the drums' green carpet height (both pulled forward the same): pull it further so the two never flicker over each other
     // the drums: each on a pivot at its axis, turned a quarter at a time
     camera.near=.1;camera.updateProjectionMatrix();
     R.drum=[d1,d2,d3,d4].map((g,i)=>{dress(g.scene,[l1,l2,l3,l4][i],DLM);const p=new THREE.Group();p.position.set(0,this.AXY,this.DZ[i]);p.add(g.scene);scene.add(p);return p});
@@ -2500,7 +2480,7 @@ const L8={
       // Unreal's BP_DoorToMaramu: talk to the Protector. Until all three LostForms are with him he sends you away; then his cutscene, and the way on is open
       {id:'prot',p:new THREE.Vector3(17.1,FY(17.1,17.6),17.6),zone:{x:[15.6,18.6],z:[16.6,18.5]},label:'Talk',ok:()=>!R.open&&!R.inCut&&performance.now()>(R.cool.prot||0),
         run(){if(R.found<3){R.cool.prot=performance.now()+3000;R.vo('notfound');return}
-          R.inCut=true;state.mode='scripted';R.swing=0;   // first the camera swings round behind Sloucho, facing the Protector, and holds there; then his cutscene
+          R.inCut=true;state.mode='scripted';R.swing=0;shoulderOn=false;   // first the camera swings round behind Sloucho, facing the Protector, and holds there; then his cutscene
           R.afterSwing=()=>{playCut('l8/protector.mp4',()=>{R.open=true;state.mode='play'});
           setTimeout(()=>{for(const G of R.ghosts){G.gone=true;G.g.visible=false}for(const o of [...R.prot,...R.doorway])o.visible=false},400)}}}]},
   // where the LostForms wait beside the Protector (as at the start of his cutscene): two on his left, one on his right
@@ -2530,7 +2510,9 @@ const L8={
     // Unreal's BP_CutTriggerLoveisFear: meet Super Maramu 2000, then on to the skies
     if(R.open&&!R.lif&&Math.abs(p.x-17.06)<9.6&&Math.abs(p.z-53.95)<1.28){R.lif=true;state.mode='scripted';
       playCut('l8/cutscene.mp4',()=>{state.mode='scripted';setTimeout(()=>playBuf('woosh',1),700);setTimeout(()=>nextLevel(),900)},{hold:true})}},   // the end of the level: no cut back to the ruins
-  scripted(R,dt){if(R.afterSwing){const p=player.pos,want=Math.atan2(p.x-17.1,p.z-17.6);   // the camera's yaw that looks from behind Sloucho to the Protector
+  scripted(R,dt){if(R.afterSwing){const p=player.pos;
+      if(!R.protC){const b=new THREE.Box3();for(const o of R.prot)b.expandByObject(o);R.protC=b.isEmpty()?new THREE.Vector3(17.1,0,19.6):b.getCenter(new THREE.Vector3())}   // where the Protector actually stands
+      const want=Math.atan2(p.x-R.protC.x,p.z-R.protC.z);   // the camera's yaw that puts it behind Sloucho, looking past him to the Protector
       player.face=lerpAng(player.face,want+Math.PI,Math.min(1,dt*6));camYaw=lerpAng(camYaw,want,Math.min(1,dt*3.2));camPitch+=(.12-camPitch)*Math.min(1,dt*3.2);
       R.swing+=dt;if(R.swing>1.3){const f=R.afterSwing;R.afterSwing=null;f()}}
     return [0,0,false]},
@@ -2598,7 +2580,7 @@ const L9={
     return [
       // Unreal's BP_AlbumTerminal: the whole Broken Spirit playlist, all twelve songs
       {id:'term',p:new THREE.Vector3(-2.9,F,-17.7),zone:{x:[-4.0,-1.8],z:[-18.1,-16.9]},label:'Use terminal',ok:()=>R.seen&&!document.getElementById('songsMenu'),
-        run(){for(const t of SONGS)COLL.add(t.title);try{localStorage.setItem('ouch_demos','1')}catch(e){}openSongs()}}]},
+        run(){for(const t of SONGS)COLL.add(t.title);demosNow=true;try{localStorage.setItem('ouch_demos','1')}catch(e){}openSongs()}}]},
   // Unreal's BP_AudioTriggerBox29 ("Finally made it to the end"), then the trigger for Ras's cutscene at the end of the walkway
   triggers:[['end',-1.95,-2.95,2.24,.32]],
   cutZone:{x:-2.0,z:-12.6,ex:2.3,ez:.5},
