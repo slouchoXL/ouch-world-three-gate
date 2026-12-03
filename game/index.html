@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796317890";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796318360";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -591,7 +591,9 @@ function openSongs({reveal,grow,popAt,mode,medal}={}){if(document.getElementById
     const kids=[...pn.children];kids.forEach(k=>k.style.opacity=0);
     pn.animate([{height:'58px'},{height:full+'px'}],{duration:520,easing:'cubic-bezier(.7,0,.3,1)'}).finished.then(()=>kids.forEach(k=>k.animate([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'}).finished.then(()=>k.style.opacity=1)))}}
 {ouchCSS();if(document.fonts)['400 22px PPMori','500 22px PPMori','600 22px PPMori'].forEach(f=>document.fonts.load(f).catch(()=>{}));const b=document.createElement('button');b.id='songsBtn';b.type='button';b.setAttribute('aria-label','Songs');b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';b.onclick=e=>{e.stopPropagation();const now=performance.now();if(now-(b._t||0)<450)return;b._t=now;   // one press, one action: a phone's tap can arrive twice, which used to open and close it at once
-    const m=document.getElementById('songsMenu');if(m)m._close();else openSongs()};b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('touchstart',e=>e.stopPropagation());document.body.appendChild(b);setInterval(()=>{if(typeof uiPre==='function')uiPre();b.style.display=(typeof state!=='undefined'&&(state.mode==='title'||state.mode==='cut'||(typeof LV!=='undefined'&&LV&&LV.name==='final')))?'none':''},250);siteNav()}
+    const m=document.getElementById('songsMenu');if(m)m._close();else openSongs()};b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('touchstart',e=>e.stopPropagation());document.body.appendChild(b);setInterval(()=>{if(typeof uiPre==='function')uiPre();const fin=typeof LV!=='undefined'&&LV&&LV.name==='final'&&performance.now()>(window.songsBtnKeep||0);
+    if(fin&&b.style.display!=='none'&&!b.dataset.fading){b.dataset.fading=1;b.animate([{opacity:1},{opacity:0}],{duration:400,easing:'ease-in'}).finished.then(()=>{b.style.display='none';delete b.dataset.fading})}   // the final room: gone once Love is Fear's arrival chime and shake are over
+    else if(!b.dataset.fading)b.style.display=(typeof state!=='undefined'&&(state.mode==='title'||state.mode==='cut'||fin))?'none':''},250);siteNav()}
 
 // ============================================================================
 // THE SITE'S TOP NAV — the same ••• menu (top left) and account button (top right) as the rest of ouch.world,
@@ -2668,8 +2670,8 @@ const L9={
     const bits=(s,n)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=(b[i>>3]>>(7-(i&7)))&1;return o};
     const two=(s,n)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=(b[i>>2]>>(6-2*(i&3)))&3;return o};
     R.walk=bits(g.walk,N);R.topS=two(g.top,N);
-    // Ras, Gemma and Kibo block the floor round them (the player's centre stays 0.55 m away, so their bodies never overlap)
-    for(const [x,z] of [[-1.55,-18.6],...Object.values(R.npcAt)])for(let dz=-.6;dz<=.6;dz+=.05)for(let dx=-.6;dx<=.6;dx+=.05)if(dx*dx+dz*dz<=.55*.55){const k=L9.cellOf(R,x+dx,z+dz);if(k>=0)R.walk[k]=0}
+    // Ras, Gemma and Kibo block the floor round them: the player's centre stays 0.8 m from theirs, so shoulders and arms never overlap
+    for(const [x,z] of [[-1.55,-18.6],...Object.values(R.npcAt)])for(let dz=-.85;dz<=.85;dz+=.05)for(let dx=-.85;dx<=.85;dx+=.05)if(dx*dx+dz*dz<=.8*.8){const k=L9.cellOf(R,x+dx,z+dz);if(k>=0)R.walk[k]=0}
     R.said={};R.cool={};R.timers=[];
     await Promise.all([loadBuf('end',d+'vo_end.mp3'),...[['enter','sfx_enter'],['chime','sfx_chime'],['damn','vo_damn']].map(([k,f])=>loadBuf(k,'l3/'+f+'.mp3'))])},   // the mini-games' sounds, for Kibo's replays
   unload(R){(R.timers||[]).forEach(clearTimeout);camera.near=.05;camera.updateProjectionMatrix()},
@@ -2684,10 +2686,10 @@ const L9={
     R.vo=k=>{playBuf(k,VO_GAIN);R.sub(SUB[k])};
     return [
       // Ras: the Songs menu (the only way to it here: the Songs button is hidden in the final room)
-      {id:'ras',p:new THREE.Vector3(-1.75,F,-17.85),r:.8,label:'Talk',ok:()=>R.seen&&!document.getElementById('songsMenu')&&!R.mgOpen,run(){openSongs()}},
+      {id:'ras',p:new THREE.Vector3(-1.7,F,-17.6),r:.8,label:'Talk',ok:()=>R.seen&&!document.getElementById('songsMenu')&&!R.mgOpen,run(){openSongs()}},
       // Gemma: the demos; Kibo: every mini-game again (a missed song can still be won)
-      {id:'gemma',p:new THREE.Vector3(-5.2,F,-18.0),r:.8,label:'Talk',ok:()=>!document.getElementById('songsMenu')&&!R.mgOpen,run(){openSongs({mode:'demos'})}},
-      {id:'kibo',p:new THREE.Vector3(1.8,F,-18.0),r:.8,label:'Talk',ok:()=>!document.getElementById('songsMenu')&&!R.mgOpen,run(){openSongs({mode:'games'})}}]},
+      {id:'gemma',p:new THREE.Vector3(-5.25,F,-17.8),r:.8,label:'Talk',ok:()=>!document.getElementById('songsMenu')&&!R.mgOpen,run(){openSongs({mode:'demos'})}},
+      {id:'kibo',p:new THREE.Vector3(1.85,F,-17.8),r:.8,label:'Talk',ok:()=>!document.getElementById('songsMenu')&&!R.mgOpen,run(){openSongs({mode:'games'})}}]},
   // Unreal's BP_AudioTriggerBox29 ("Finally made it to the end"), then the trigger for Ras's cutscene at the end of the walkway
   triggers:[['end',-1.95,-2.95,2.24,.32]],
   cutZone:{x:-2.0,z:-12.6,ex:2.3,ez:.5},
@@ -2737,7 +2739,7 @@ function fitStart(){if(!LV||!LV.camFix&&!LV.clampCam)return 0;let moved=0;
     if(_fc.distanceTo(_ft)>=want*.93)break;
     const x=player.pos.x,z=player.pos.z;LV.move(R,player.pos,-_fd.x/Math.hypot(_fd.x,_fd.z)*.1,-_fd.z/Math.hypot(_fd.x,_fd.z)*.1);if(Math.hypot(player.pos.x-x,player.pos.z-z)<.05)break;moved+=.1}
   camDist=LV.camera(R,_ft,_fd);return moved}
-function startLevel(i,L){LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i);amb.volume=LV.ambVol||.55;
+function startLevel(i,L){window.songsBtnKeep=Infinity;LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i);amb.volume=LV.ambVol||.55;
   renderer.toneMapping=LV.render.tone;renderer.toneMappingExposure=Number(Q.get('exp'))||LV.render.exp;
   if(AU.world)AU.world.gain.value=LV.world;if(AU.ui)AU.ui.gain.value=LV.world;if(AU.duck&&!document.getElementById('songsMenu')){AU.duck.gain.cancelScheduledValues(0);AU.duck.gain.value=1}wall=R.wall||null;
   INTERACT=LV.interactions(R);said={};
@@ -2747,7 +2749,7 @@ function startLevel(i,L){LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i);amb.
   fitStart();
   if(LV.intro)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;fitStart();if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
   else{state.mode='play';amb.play();fade.style.transition='none';fade.style.opacity=0}
-  if(LV.arriveSong&&COLL.has(LV.arriveSong))setTimeout(songGot,1500)}
+  if(LV.arriveSong&&COLL.has(LV.arriveSong)){setTimeout(songGot,1500);window.songsBtnKeep=performance.now()+1500+1100+1700}else window.songsBtnKeep=0}
 let said={};
 // the loading screen: the still image (masked figure, "Loading...") fades in and holds until the next part's intro is playing
 const loadEl=$('loading'),holdEl=$('hold');
