@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796316942";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796317890";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -2633,7 +2633,7 @@ const L9={
   intro:null,
   FY:3.01, // the export's floor height: the level is lowered by this so the floor sits at 0
   LMS:1.7,
-  async load(scene,R){const d=this.dir;
+  async load(scene,R){const d=this.dir;if(window.__DONE)for(const t of SONGS)COLL.add(t.title);   // testing only (#part9done): a signed-in account's saved progress can reset the songs after the page loads, so set them again here
     const LM=Number(Q.get('lm'))||L9.LMS,TINT=(Q.get('tint')||'.8,1.06,1.06').split(',').map(Number).map(x=>x.toFixed(3)).join(','),SAT=Number(Q.get('sat'))||1.4;   // TINT: Unreal's cool blue-grey; SAT: and its richer colour
     const grade=m=>{if(!m.lightMap)return m;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>',`{vec3 c=gl_FragColor.rgb*vec3(${TINT});float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor.rgb=max(mix(vec3(l),c,${SAT.toFixed(3)}),0.);}
 #include <tonemapping_fragment>`)};m.customProgramCacheKey=()=>'l9grade';return m};
@@ -2767,7 +2767,7 @@ async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').c
 function finale(){unloadLevel();state.mode='end'}
 // the first part loads while the title screen shows; the tap starts it
 let START=location.hash==='#done'||location.hash==='#part9'?8:location.hash==='#part8'?7:location.hash==='#part7'?6:location.hash==='#part6'?5:location.hash==='#part5'?4:location.hash==='#part4'?3:location.hash==='#part3'?2:location.hash==='#part2'?1:0; // #part2-#part7 in the address start at that level (for testing)
-if(/done$/.test(location.hash)){for(const t of SONGS)COLL.add(t.title);try{localStorage.removeItem('ouch_stars')}catch(e){}}   // TESTING ONLY: the whole game played (every song, no Kibo stars yet), from the final room
+if(/done$/.test(location.hash)){window.__DONE=true;for(const t of SONGS)COLL.add(t.title);try{localStorage.removeItem('ouch_stars')}catch(e){}}   // TESTING ONLY: the whole game played (every song, no Kibo stars yet), from the final room
 // TESTING ONLY - jump straight to a level from the title screen: keys 1-6, 8 (level 7) and 9 (level 8) on a computer, 7 = the mirror room; or tap the top-left corner three times on a phone (cycles through them)
 let JUMP=null; // testing only: 7 starts the server maze outside the mirror room
 function pickLevel(i){if(state.mode!=='title')return;const j=i===6?'mirror':null;if(i===6)i=4;else if(i===7)i=6;else if(i===8)i=7;else if(i===9)i=8;if((i===START&&j===JUMP)||i<0||i>=LEVELS.length)return;const same=i===START;START=i;JUMP=j;$('lvlTxt').textContent=j?'Level 5 · mirror room':i?'Level '+(i+1):'';if(!same)preloadFirst()}
