@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796254114";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796259858";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -2173,7 +2173,7 @@ const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof):
     // drums 2-4 left out the textures drum 1 already has (same materials): take them from there by name
     const maps=new Map();for(const g of [d1,d2,d3,d4])g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(m.map&&!maps.has(m.name))maps.set(m.name,m.map);else if(!m.map&&m.userData.shareTex&&maps.has(m.name))m.map=maps.get(m.name)}});
     // the wall round the door out to the Unfinished Building: that panel was exported back to front, so its light was baked black;
-    // light it from the wall either side of it (the left edge from the wall on the left, the right edge from the wall on the right)
+    // light it from the wall beside it, evenly across
     {stat.scene.updateMatrixWorld(true);const v=new THREE.Vector3(),q=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e1=new THREE.Vector3(),e2=new THREE.Vector3();
       stat.scene.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.uv1)return;const g=o.geometry,P=g.attributes.position,U=g.attributes.uv1,I=g.index,mats=[].concat(o.material);
         const groups=g.groups.length?g.groups:[{start:0,count:I?I.count:P.count,materialIndex:0}];
@@ -2183,14 +2183,30 @@ const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof):
               const c=v.copy(q[0]).add(q[1]).add(q[2]).divideScalar(3);if(c.z<-39.85&&c.z>-40.3&&c.x>-1.1&&c.x<1)id.forEach(n=>U.setXY(n,.9868,.0586))}continue}
           // outside, the wall panel round the lift's doorway was baked black: light it from the wall panel beside it (same height, its edge by the door)
           if(mn==='MI_Walls'){for(let t=gr.start;t<gr.start+gr.count;t+=3){const id=[0,1,2].map(k=>I?I.getX(t+k):t+k);id.forEach((n,k)=>q[k].fromBufferAttribute(P,n).applyMatrix4(o.matrixWorld));
-              const c=v.copy(q[0]).add(q[1]).add(q[2]).divideScalar(3),nz=e1.subVectors(q[1],q[0]).cross(e2.subVectors(q[2],q[0])).normalize().z;
-              if(nz>.9&&c.z>-30.8&&c.z<-30.68&&c.x>-1.7&&c.x<1.34&&c.y<3)id.forEach((n,k)=>U.setXY(n,.7649-(Math.max(0,Math.min(3,q[k].y))+.02)*.0209,.4985))}continue}
-          if(mn!=='MI_Walls_Col2')continue;
-          for(let t=gr.start;t<gr.start+gr.count;t+=3){const id=[0,1,2].map(k=>I?I.getX(t+k):t+k);id.forEach((n,k)=>q[k].fromBufferAttribute(P,n).applyMatrix4(o.matrixWorld));
-            const c=v.copy(q[0]).add(q[1]).add(q[2]).divideScalar(3),nz=e1.subVectors(q[1],q[0]).cross(e2.subVectors(q[2],q[0])).normalize().z;
-            if(Math.abs(nz)>.9&&c.z<-40&&c.z>-40.2&&c.x>-1.8&&c.x<1.45)id.forEach((n,k)=>{const y=Math.max(0,Math.min(3,q[k].y));U.setXY(n,q[k].x<-.2?.9700+y*.00297:.9832+y*.0030,q[k].x<-.2?.0676:.0586)})}}
+              const c=v.copy(q[0]).add(q[1]).add(q[2]).divideScalar(3),N=e1.subVectors(q[1],q[0]).cross(e2.subVectors(q[2],q[0])).normalize();
+              // every outside face of the room's box (front, sides, back), up to the roof line, shares one smooth light that only changes with height: no seams between panels
+              const out=c.y<3&&((N.z>.9&&c.z>-30.8&&c.z<-30.68&&c.x>-5.05&&c.x<4.7)||(N.x<-.9&&c.x<-4.9&&c.x>-5.05&&c.z<-30.6&&c.z>-40.5)||(N.x>.9&&c.x>4.55&&c.x<4.7&&c.z<-30.6&&c.z>-40.5)||(N.z<-.9&&c.z<-40.2&&c.z>-40.45&&c.x>-5.05&&c.x<4.7));
+              if(out)id.forEach(n=>{const y=Math.max(0,Math.min(3,v.fromBufferAttribute(P,n).applyMatrix4(o.matrixWorld).y));U.setXY(n,.7649-(y+.02)*.0209,.4950)});v.copy(c)}continue}
+}
         U.needsUpdate=true})}
     dress(stat.scene,lm,LM);scene.add(stat.scene);
+    // the final room's walls (round the door to the Unfinished Building, the window bays): their bake was streaky, so they're lit
+    // evenly instead, as in the cutscene: one soft wash that only brightens a little towards the top, no light map
+    {const RW=Q.get('rw')?Number(Q.get('rw')):.25,pos=[],col=[],q=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e1=new THREE.Vector3(),e2=new THREE.Vector3();let src=null;
+      stat.scene.updateMatrixWorld(true);
+      stat.scene.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,P=g.attributes.position,I=g.index,mats=[].concat(o.material);
+        const groups=g.groups.length?g.groups:[{start:0,count:I?I.count:P.count,materialIndex:0}];
+        for(const gr of groups){const m=mats[gr.materialIndex];if(!m||m.name!=='MI_Walls_Col2')continue;src=m;
+          for(let t=gr.start;t<gr.start+gr.count;t+=3){const id=[0,1,2].map(k=>I?I.getX(t+k):t+k);id.forEach((n,k)=>q[k].fromBufferAttribute(P,n).applyMatrix4(o.matrixWorld));
+            const cr=e1.subVectors(q[1],q[0]).cross(e2.subVectors(q[2],q[0])),area=cr.length()/2,N=cr.normalize();
+            if(Math.abs(N.y)>.5&&area>.5)continue;   // walls, window bays and sills only: the floor and ceiling keep their light
+            const f=Math.abs(N.y)>.5?(N.y>0?.62:.48):.58+.42*Math.abs(N.z);   // a little shape: faces turned from the room's length (window reveals, sills) a touch darker
+            for(const w of q){pos.push(w.x,w.y,w.z);const k=f*(.86+.14*Math.max(0,Math.min(1,w.y/3)));col.push(k,k,k)}
+            if(I){const a0=I.getX(t);I.setX(t+1,a0);I.setX(t+2,a0)}}   // and taken out of the baked mesh
+          if(I)I.needsUpdate=true}});
+      if(src&&pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+        const m=grade(new THREE.MeshBasicMaterial({color:src.color.clone().multiplyScalar(LM*RW),vertexColors:true,side:src.side,name:'roomWalls'}));
+        const w=new THREE.Mesh(g,m);w.name='roomWalls';scene.add(w)}}
     stat.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m&&m.name==='MI_CarpetOrange2'){m.polygonOffset=true;m.polygonOffsetFactor=-4;m.polygonOffsetUnits=-16}});dress(corr.scene,clm,Number(Q.get('clm'))||2.0);scene.add(corr.scene);   // the red carpet lies exactly at the drums' green carpet height (both pulled forward the same): pull it further so the two never flicker over each other
     // the drums: each on a pivot at its axis, turned a quarter at a time
     camera.near=.1;camera.updateProjectionMatrix();
