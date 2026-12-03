@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796318874";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796319688";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -2671,7 +2671,9 @@ const L9={
     const two=(s,n)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=(b[i>>2]>>(6-2*(i&3)))&3;return o};
     R.walk=bits(g.walk,N);R.topS=two(g.top,N);
     // Ras, Gemma and Kibo block the floor round them: the player's centre stays 0.8 m from theirs, so shoulders and arms never overlap
-    for(const [x,z] of [[-1.55,-18.6],...Object.values(R.npcAt)])for(let dz=-.85;dz<=.85;dz+=.05)for(let dx=-.85;dx<=.85;dx+=.05)if(dx*dx+dz*dz<=.8*.8){const k=L9.cellOf(R,x+dx,z+dz);if(k>=0)R.walk[k]=0}
+    // (cell by cell over the grid itself: stepping 5 cm in floating point skipped every few cells, which left gaps you could walk through)
+    for(const [x,z] of [[-1.55,-18.6],...Object.values(R.npcAt)]){const RD=.8,i0=Math.floor((x-RD-g.x0)/g.c),i1=Math.floor((x+RD-g.x0)/g.c),j0=Math.floor((z-RD-g.z0)/g.c),j1=Math.floor((z+RD-g.z0)/g.c);
+      for(let j=Math.max(0,j0);j<=Math.min(g.h-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(g.w-1,i1);i++){const cx=g.x0+(i+.5)*g.c-x,cz=g.z0+(j+.5)*g.c-z;if(cx*cx+cz*cz<=RD*RD)R.walk[j*g.w+i]=0}}
     R.said={};R.cool={};R.timers=[];
     await Promise.all([loadBuf('end',d+'vo_end.mp3'),...[['enter','sfx_enter'],['chime','sfx_chime'],['damn','vo_damn']].map(([k,f])=>loadBuf(k,'l3/'+f+'.mp3'))])},   // the mini-games' sounds, for Kibo's replays
   unload(R){(R.timers||[]).forEach(clearTimeout);camera.near=.05;camera.updateProjectionMatrix()},
