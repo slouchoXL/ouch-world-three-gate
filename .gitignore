@@ -7,3 +7,4 @@ game/mix.command
 game/mixserve.py
 game/index.test.html
 game/test.command
+game/test_done.command

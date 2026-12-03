@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796307543";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796316942";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -269,10 +269,6 @@ const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge tab
         if(m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0.05)m.emissiveIntensity=Math.max(m.emissiveIntensity||1,2.5)})}
       if(o.name==='SM_ElevatorDoors13'){R.doorA=o;R.doorA0=o.position.z}if(o.name==='SM_ElevatorDoors14'){R.doorB=o;R.doorB0=o.position.z}});
     scene.add(arch.scene,props.scene);
-    // Gemma and Kibo, standing side by side to the right of the elevator, facing the lobby, in Sloucho's idle (look-only cameos for now; no colliders)
-    R.npcMix=[];[['gemma.b64.txt',96.8,0],['kibo.b64.txt',96.0,1.7]].forEach(([f,z,t0])=>glb(d+f).then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;for(const m of [].concat(o.material)){m.envMapIntensity=.6;if(/Hair|Brows|Cloth/.test(m.name))m.side=THREE.DoubleSide}}});
-      g.scene.position.set(9.9,F,z);g.scene.rotation.y=Math.PI/2;scene.add(g.scene);
-      loopBlend(g.animations[0],.7);const mx=new THREE.AnimationMixer(g.scene);mx.clipAction(g.animations[0]).play();mx.update(t0);R.npcMix.push(mx)})); // ease the clip's end back into its start, as Sloucho's idle does
     // soft glow under each ceiling light (stands in for UE bloom)
     const gt=glowTex('rgba(255,236,205,1)','rgba(255,214,160,.35)','rgba(255,200,140,0)');
     lights.filter(l=>l.k==='warm'&&l.y<18).forEach(l=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:gt,color:0xffe0b8,transparent:true,opacity:GLOW,blending:THREE.AdditiveBlending,depthWrite:false}));sp.position.set(l.x,l.y-.35,l.z);sp.scale.setScalar(l.s*1.5);sp.renderOrder=5;scene.add(sp)});
@@ -426,9 +422,8 @@ const SONGS=[{"title": "fall4me", "feat": null, "featInstagram": null, "bpm": "9
 // the song cutscenes: each one collects its single
 // the demos (as on /portal, same order): unlocked at Ras's terminal at the end of the game, listed under the 12 songs
 const DEMOS=[{title:'brokenspirit_[demo_071024]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_071024].mp3'},{title:'brokenspirit_[demo_151124]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_151124].mp3'},{title:'brokenspirit_[demo_161124]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_161124].mp3'},{title:'brokenspirit_[demo_170125]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_170125].mp3'},{title:'brokenspirit_[demo_240125]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_240125].mp3'},{title:'brokenspirit_[demo_120225]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_120225].mp3'},{title:'brokenspirit_[demo_260225]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_260225].mp3'},{title:'brokenspirit_[demo_300225]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_300225].mp3'},{title:'brokenspirit_[demo_040325]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_040325].mp3'},{title:'brokenspirit_[demo_180625]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_180625].mp3'},{title:'brokenspirit_[demo_020526]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_020526].mp3'},{title:'brokenspirit_[demo_070325]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_070325].mp3'},{title:'brokenspirit_[demo_070626]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_070626].mp3'},{title:'brokenspirit_[demo_080325]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_080325].mp3'},{title:'brokenspirit_[demo_170325]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_170325].mp3'},{title:'brokenspirit_[demo_271024]',demo:true,src:'https://ouch.world/assets/bsalbum demos/brokenspirit_[demo_271024].mp3'}];
-let demosNow=false;   // set at Ras's terminal; kept on this device too, so a finished game keeps them
-const demosOn=()=>{if(demosNow)return true;try{return localStorage.getItem('ouch_demos')==='1'}catch(e){return false}};
-const ALLT=()=>demosOn()?SONGS.concat(DEMOS):SONGS;const tIdx=t=>ALLT().indexOf(t);
+// the demos have their own playlist, opened only by talking to Gemma in the final room; the Songs menu never lists them
+const ALLT=()=>document.getElementById('songsMenu')?.dataset.mode==='demos'?DEMOS:SONGS;const tIdx=t=>ALLT().indexOf(t);
 const SONG_CUTS={'l2/terminal.mp4':'Something Else','l5/cutscene.mp4':'Angel','l4/mirror.mp4':'Catfished V2','l6/cutscene.mp4':'Fake','l8/cutscene.mp4':'Love is Fear'};
 const COLL={key:'ouch_songs',_m:[],get(){return this._m},
   add(t){if(!this._m.includes(t))this._m.push(t)},has(t){return this._m.includes(t)}};try{localStorage.removeItem('ouch_songs')}catch(e){} // one playthrough only: a page load is a new game
@@ -463,7 +458,7 @@ function ouchCSS(){if(document.getElementById('ouch-css'))return;const st=docume
   #songsBtn{position:fixed;left:calc(50% - 15px);top:max(20px,env(safe-area-inset-top));width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#000;display:flex;align-items:center;justify-content:center;padding:0;z-index:4;cursor:pointer;transition:border-color .2s,background .2s}#songsBtn.open{z-index:75}#songsBtn:hover{border-color:rgba(0,0,0,.3);background:#fff}#songsBtn svg{width:14px;height:14px}
   #songsMenu{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-start;justify-content:center;padding-top:calc(max(12px,env(safe-area-inset-top)) + 54px);background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:owIn .25s ease;touch-action:pan-y}
   #songsMenu .panel{width:min(94vw,520px);max-height:calc(100vh - 2*max(12px,env(safe-area-inset-top)) - 54px);max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - max(24px,env(safe-area-inset-bottom) + 16px));display:flex;flex-direction:column;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.10);overflow:hidden}
-  #songsMenu .hd{text-align:center;padding:18px 16px 16px}
+  #songsMenu .hd{text-align:center;padding:18px 16px 16px;position:relative}#songsMenu .hd .x{position:absolute;top:12px;right:12px}
   #songsMenu .a{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:1}#songsMenu .b{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:1;color:rgba(0,0,0,.45)}
   #songsMenu .c{font-size:13px;color:rgba(0,0,0,.45);margin-top:8px}
   #songsMenu .sec{font-size:13px;color:rgba(0,0,0,.45);margin:18px 4px 8px}
@@ -539,12 +534,45 @@ function stopSongs(){owAudio.pause();if(owCur)owCur.classList.remove('playing');
 // the Songs menu: all 12, locked until you collect them
 // the Songs menu: gameplay sound (ambience, footsteps, voices, effects) fades out while it's open and back in when it closes; the menu's own sounds and the songs aren't affected
 function duckGame(on){const c=AU.ctx;if(!c||!AU.duck)return;const g=AU.duck.gain,t=c.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(on?0:1,t+(on?.4:.6))}
-function openSongs({reveal,grow,popAt}={}){if(document.getElementById('songsMenu'))return;duckGame(true);ouchCSS();if(!grow)uiSound('open');const got=COLL.get();
-  const m=document.createElement('div');m.id='songsMenu';m.className='ow';
-  m.innerHTML=`<div class="panel"><div class="hd"><div><div class="a">Sloucho</div><div class="b">Broken Spirit</div><div class="c">${got.length} of ${SONGS.length} collected</div></div></div><div class="list"></div><div class="np"><button class="circ-btn np-play" aria-label="Play"><span class="play-icon"></span><span class="pause-icon"></span></button><div class="np-info"><div class="np-t"></div><div class="np-a"></div></div><div class="np-wave"><canvas></canvas></div><div class="np-time">0:00 / 0:00</div></div></div>`;
+// THE MINI-GAMES — Kibo's list in the final room: every mini-game, opened in its own card. A song you missed can still be won here;
+// a game whose song you already have is a replay for a medal: bronze, silver, gold for its three difficulties (only the first exists
+// so far, so a replay win is bronze). The best is kept on this device and shown beside its name.
+const GAMES=[{n:'Daily Affirmations',song:'fall4me',par:20,f:o=>affirmations(o)},{n:'Doomscroll',song:'Goodbye',par:25,f:o=>doomscroll(o)},
+  {n:'Pack an Order',song:'Don’t Panic!',par:20,f:o=>packOrder(o)},{n:'Load-out',song:'All Night',par:150,f:o=>loadout(o)},
+  {n:'Server Farming',song:'Nothing Like Me',par:50,f:o=>overheat(o)},{n:'The Escape Room',song:'Wiggidy Woo',par:120,f:o=>floorroof(o)},
+  {n:'Concrete Jungle',song:'Weightless',par:120,f:o=>sitework(o)}];
+let MG_LEVEL=0;   // which star a replay is for: 0, 1, 2 (stars already earned, capped at 2); it's played at difficulty tier MG_LEVEL+1 (tier 0 is the game's own) and winning earns star MG_LEVEL+1
+const starsGet=()=>{let m={};try{m=JSON.parse(localStorage.getItem('ouch_stars')||'{}')}catch(e){}for(const k in m)if(typeof m[k]==='string')m[k]=['bronze','silver','gold'].indexOf(m[k])+1;return m};
+function starsSave(n,k){const m=starsGet();if(!(m[n]>=k)){m[n]=k;try{localStorage.setItem('ouch_stars',JSON.stringify(m))}catch(e){}}}
+const PINK='#ff2d9b',STAR_SVG=on=>`<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill="${on?PINK:'none'}" stroke="${on?PINK:'rgba(0,0,0,.28)'}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+let MGRUN=null;   // the mini-game started from Kibo's list: {g, t0, had (the song was already collected)}
+// a row: the game's name, and three stars (one per difficulty, pink once won) if its song is collected; none while the song is still to win
+function gamePill(g,hold){const d=document.createElement('div');d.className='track-pill';const k=starsGet()[g.n]||0,has=COLL.get().includes(g.song);
+  const st=has?`<span class="stars" style="display:flex;gap:2px">${[0,1,2].map(i=>`<span class="star" style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center">${STAR_SVG(i<k&&i!==hold)}</span>`).join('')}</span>`:'<span style="height:40px"></span>';
+  d.innerHTML=`<div class="pill-row" style="grid-template-columns:1fr auto;padding:9px 9px 9px 19px;min-height:58px;box-sizing:border-box"><div class="pill-meta"><div class="pill-title">${g.n}</div></div>${st}</div>`;
+  d.querySelector('.pill-row').onclick=()=>{const m=document.getElementById('songsMenu');if(m)m._close(true);mgLaunch(g)};return d}
+function mgLaunch(g){MG_LEVEL=Math.min(2,starsGet()[g.n]||0);if(R)R.mgOpen=true;playBuf('enter',.9);state.mode='menu';MGRUN={g,t0:performance.now(),had:COLL.get().includes(g.song)};
+  g.f({song:g.song,tier:COLL.get().includes(g.song)?MG_LEVEL+1:0,onClose(){if(R)R.mgOpen=false;if(state.mode==='menu')state.mode='play';const back=MGRUN&&!MGRUN.won;MGRUN=null;if(back)openSongs({mode:'games'})}})}
+// a replay win: as a song win, the card folds up into a pill and Kibo's list grows down out of it; the new medal pops in on its row with the shake and pink flash
+function medalWin(root,close){const r=MGRUN,k=MG_LEVEL+1,isNew=!((starsGet()[r.g.n]||0)>=k);starsSave(r.g.n,k);r.won=true;const md=isNew?{n:r.g.n,i:MG_LEVEL}:null;
+  setTimeout(()=>uiSound('collect'),450);const popAt=performance.now()+450+1180;const ft=root.querySelector('.ft');if(ft)ft.style.opacity=0;
+  setTimeout(()=>{if(!root.isConnected)return;const c=root.querySelector('.card'),b=c.getBoundingClientRect();
+    [...c.children].forEach(k=>k.animate([{opacity:getComputedStyle(k).opacity},{opacity:0}],{duration:200,fill:'forwards'}));
+    c.animate([{height:b.height+'px',width:b.width+'px'},{height:'58px',width:Math.min(innerWidth*.94,520)+'px'}],{duration:460,delay:140,easing:'cubic-bezier(.7,0,.3,1)',fill:'forwards'}).finished.then(()=>{openSongs({mode:'games',grow:true,medal:md,popAt});close()})},220)}
+function openSongs({reveal,grow,popAt,mode,medal}={}){if(document.getElementById('songsMenu'))return;duckGame(true);ouchCSS();if(!grow)uiSound('open');const got=COLL.get();
+  const m=document.createElement('div');m.id='songsMenu';m.className='ow';m.dataset.mode=mode||'songs';const demos=mode==='demos';
+  const games=mode==='games';
+  m.innerHTML=`<div class="panel"><div class="hd"><div><div class="a">Sloucho</div><div class="b">${games?'Mini-games':'Broken Spirit'+(demos?' Demos':'')}</div><div class="c">${games?GAMES.length+' mini-games':demos?DEMOS.length+' demos':got.length+' of '+SONGS.length+' collected'}</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="list"></div><div class="np"><button class="circ-btn np-play" aria-label="Play"><span class="play-icon"></span><span class="pause-icon"></span></button><div class="np-info"><div class="np-t"></div><div class="np-a"></div></div><div class="np-wave"><canvas></canvas></div><div class="np-time">0:00 / 0:00</div></div></div>`;
   const list=m.querySelector('.list');
-  if(demosOn())requestAnimationFrame(()=>{const h=document.createElement('p');h.className='sec';h.textContent='Demos';list.appendChild(h);DEMOS.forEach(t=>list.appendChild(songPill(t,false)));npWire(m)});
-  SONGS.forEach(t=>{const p=songPill(t,t.title===reveal||!got.includes(t.title));list.appendChild(p);
+  if(demos)DEMOS.forEach(t=>list.appendChild(songPill(t,false)));
+  if(games)GAMES.forEach(g=>{const fresh=medal&&medal.n===g.n;const p=gamePill(g,fresh?medal.i:-1);list.appendChild(p);
+    if(!fresh)return;const ic=p.querySelectorAll('.star')[medal.i];p.classList.add('rv');setTimeout(()=>p.scrollIntoView({block:'center',behavior:'smooth'}),500);
+    setTimeout(()=>{if(!ic.isConnected)return;   // the new star: on the collect chime, the Songs button's shake and pink flash, then it stays pink
+      ic.animate([{transform:'scale(1) rotate(0)'},{transform:'scale(1.25) rotate(-14deg)'},{transform:'scale(1.25) rotate(12deg)'},{transform:'scale(1.18) rotate(-9deg)'},{transform:'scale(1.1) rotate(6deg)'},{transform:'scale(1.05) rotate(-3deg)'},{transform:'scale(1) rotate(0)'}],{duration:900,easing:'ease-out'});
+      ic.animate([{boxShadow:'0 0 0 0 rgba(255,45,155,.9)',background:PINK,color:'#fff'},{boxShadow:'0 0 0 12px rgba(255,45,155,0)',background:PINK,offset:.6},{boxShadow:'0 0 0 0 rgba(255,45,155,0)'}],{duration:1600,easing:'ease-out'});
+      const path=ic.querySelector('path');path.setAttribute('stroke','#fff');setTimeout(()=>{path.setAttribute('fill',PINK);path.setAttribute('stroke',PINK)},950);
+      setTimeout(()=>p.classList.remove('rv'),1200)},Math.max(0,(popAt||0)-performance.now()))});
+  if(!demos&&!games)SONGS.forEach(t=>{const p=songPill(t,t.title===reveal||!got.includes(t.title));list.appendChild(p);
     if(t.title!==reveal)return;
     // the unlock: the padlock pops open, then the pill turns into the song
     p.classList.add('rv');setTimeout(()=>p.scrollIntoView({block:'center',behavior:'smooth'}),500);
@@ -554,15 +582,16 @@ function openSongs({reveal,grow,popAt}={}){if(document.getElementById('songsMenu
       const q=songPill(t,false),info=q.querySelector('.info-btn');Object.assign(q.style,{position:'absolute',left:p.offsetLeft+'px',top:p.offsetTop+'px',width:p.offsetWidth+'px',margin:0,pointerEvents:'none',background:'transparent',borderColor:'transparent'});info.style.opacity=0;
       setTimeout(()=>{if(!p.isConnected)return;p.after(q);q.animate([{opacity:0,transform:'translateY(4px)',filter:'blur(3px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:560,easing:E})},240);
       setTimeout(()=>{if(!p.isConnected)return;ic.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-in',fill:'forwards'}).finished.then(()=>{q.removeAttribute('style');q.classList.add('rv');p.replaceWith(q);requestAnimationFrame(()=>requestAnimationFrame(()=>q.classList.remove('rv')));info.animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'}).finished.then(()=>info.style.opacity='')})},820)},pd)});
-  const close=()=>{uiSound('close');stopSongs();m.remove();duckGame(false);removeEventListener('keydown',key,true);document.getElementById('songsBtn')?.classList.remove('open')};m._close=close;const key=e=>{if(e.code==='Escape'){e.stopPropagation();close()}else e.stopPropagation()};
+  const close=q=>{if(q!==true)uiSound('close');stopSongs();m.remove();duckGame(false);removeEventListener('keydown',key,true);document.getElementById('songsBtn')?.classList.remove('open')};m._close=close;const key=e=>{if(e.code==='Escape'){e.stopPropagation();close()}else e.stopPropagation()};
   document.getElementById('songsBtn')?.classList.add('open');const opened=performance.now();m.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===m&&performance.now()-opened>450)close()});['touchstart','wheel'].forEach(t=>m.addEventListener(t,e=>e.stopPropagation()));addEventListener('keydown',key,true);
+  m.querySelector('.hd .x').onclick=e=>{e.stopPropagation();close()};
   document.body.appendChild(m);npWire(m);
   if(grow){m.style.animation='none';const pn=m.querySelector('.panel'),full=pn.getBoundingClientRect().height;const dy=innerHeight/2-29-pn.getBoundingClientRect().top;
     // the pill grows open (easy ease), and only once it has fully opened does its text fade in
     const kids=[...pn.children];kids.forEach(k=>k.style.opacity=0);
     pn.animate([{height:'58px'},{height:full+'px'}],{duration:520,easing:'cubic-bezier(.7,0,.3,1)'}).finished.then(()=>kids.forEach(k=>k.animate([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'}).finished.then(()=>k.style.opacity=1)))}}
 {ouchCSS();if(document.fonts)['400 22px PPMori','500 22px PPMori','600 22px PPMori'].forEach(f=>document.fonts.load(f).catch(()=>{}));const b=document.createElement('button');b.id='songsBtn';b.type='button';b.setAttribute('aria-label','Songs');b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';b.onclick=e=>{e.stopPropagation();const now=performance.now();if(now-(b._t||0)<450)return;b._t=now;   // one press, one action: a phone's tap can arrive twice, which used to open and close it at once
-    const m=document.getElementById('songsMenu');if(m)m._close();else openSongs()};b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('touchstart',e=>e.stopPropagation());document.body.appendChild(b);setInterval(()=>{if(typeof uiPre==='function')uiPre();b.style.display=(typeof state!=='undefined'&&(state.mode==='title'||state.mode==='cut'))?'none':''},250);siteNav()}
+    const m=document.getElementById('songsMenu');if(m)m._close();else openSongs()};b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('touchstart',e=>e.stopPropagation());document.body.appendChild(b);setInterval(()=>{if(typeof uiPre==='function')uiPre();b.style.display=(typeof state!=='undefined'&&(state.mode==='title'||state.mode==='cut'||(typeof LV!=='undefined'&&LV&&LV.name==='final')))?'none':''},250);siteNav()}
 
 // ============================================================================
 // THE SITE'S TOP NAV — the same ••• menu (top left) and account button (top right) as the rest of ouch.world,
@@ -690,7 +719,7 @@ function progInit(){const p=progLocal();if(p&&p.level>0&&p.level<LEVELS.length){
 // THE SONG WIN — every mini-game ends with this: collect sound, the game card folds up into a pill (top fixed),
 // the Songs menu grows down out of it, the padlock opens on the collect chime (1.18 s in) and the song appears
 // root: the mini-game overlay (its .card folds; its .ft footer fades), song: the title to collect, close: removes the mini-game
-function songWin(root,song,close){COLL.add(song);
+function songWin(root,song,close){if(MGRUN&&MGRUN.had&&MGRUN.g.song===song)return medalWin(root,close);if(MGRUN)MGRUN.won=true;COLL.add(song);
   setTimeout(()=>uiSound('collect'),450);const popAt=performance.now()+450+1180;const ft=root.querySelector('.ft');if(ft)ft.style.opacity=0;
   setTimeout(()=>{if(!root.isConnected)return;const c=root.querySelector('.card'),r=c.getBoundingClientRect();
     [...c.children].forEach(k=>k.animate([{opacity:getComputedStyle(k).opacity},{opacity:0}],{duration:200,fill:'forwards'}));
@@ -871,7 +900,7 @@ function packOrder({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
 const AFFIRM=['I am good at my job','My contributions have value','I am respected by my colleagues','Mistakes are just opportunities for learning','My employer has my best interests at heart']; // always in this order
 function affCSS(){if(!document.getElementById('aff-css')){const st=document.createElement('style');st.id='aff-css';st.textContent=`#ptz .ft.aff{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}#ptz .ft.aff .dots{justify-self:end}
     #ptz .affirm{pointer-events:auto;min-width:120px;padding:10px 22px;border-radius:999px;border:1px solid #000;background:#000;color:#fff;font-family:inherit;font-weight:500;font-size:14px;line-height:1;cursor:pointer;touch-action:manipulation}#ptz .affirm:hover{background:#222}#ptz .affirm:active{transform:scale(.97)}`;document.head.appendChild(st)}}
-function affirmations({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
+function affirmations({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS();
   const touch=matchMedia('(pointer:coarse)').matches;
   const root=document.createElement('div');root.id='ptz';root.className='ow';
   root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Daily Affirmations</div><div class="t2">${touch?'Tap Affirm':'Click Affirm or press Space'} when the needle is in the black.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -885,7 +914,7 @@ function affirmations({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
   let conf=0,shown=0,t=0,done=false,lock=0,band=0,miss=0;
   // the words on screen are always the affirmation to say now (1 → 5); fade 1 = fading out to show the next one
   const textFor=c=>({s:AFFIRM[Math.min(c,AFFIRM.length-1)],grey:false});let tx={...textFor(0),a:1,fade:0,next:null};
-  const BAND=[.30,.26,.23,.20,.18],SPD=[1.9,2.1,2.3,2.5,2.7];
+  const BAND=[.30,.26,.23,.20,.18],SPD=[1.9,2.1,2.3,2.5,2.7].map(v=>v*[1,1.3,1.6,1.95][tier]);   // tier: 0 in the game, 1-3 Kibo's replays for each star (the needle faster each time)
   const newBand=()=>{band=(Math.random()*2-1)*.55};newBand();
   const ang=()=>Math.sin(t)*Math.PI/2;
   const tone=(f,dur,type='sine',gain=.18)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const o=c.createOscillator(),g=c.createGain(),n=c.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);
@@ -2627,6 +2656,11 @@ const L9={
       if(rg){const g=rg.scene;const X=-1.55+(Number(Q.get('rx'))||0),Z=-18.6+(Number(Q.get('rz'))||0);g.position.set(X,Number(Q.get('ry'))||0,Z);g.rotation.y=Math.atan2(-2.4-X,-14-Z);
         g.traverse(o=>{if(o.isMesh){o.frustumCulled=false;for(const m of [].concat(o.material))m.envMapIntensity=.6}});scene.add(g);
         const mx=new THREE.AnimationMixer(g);if(rg.animations[0])mx.clipAction(rg.animations[0]).play();R.npcMix=[mx]}}
+    // Gemma (the demos) on Ras's left and Kibo (the mini-games) on his right, in Sloucho's idle, turned to the walkway like Ras
+    R.npcAt={gemma:[-5.4,-18.8],kibo:[2.0,-18.8]};R.npcMix=R.npcMix||[];
+    await Promise.all(Object.entries(R.npcAt).map(([k,[x,z]],n)=>glb('l1/'+k+'.b64.txt').then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;for(const m of [].concat(o.material)){m.envMapIntensity=.6;if(/Hair|Brows|Cloth/.test(m.name))m.side=THREE.DoubleSide}}});
+      g.scene.position.set(x,0,z);g.scene.rotation.y=Math.atan2(-2.0-x,-13-z);scene.add(g.scene);
+      loopBlend(g.animations[0],.7);const mx=new THREE.AnimationMixer(g.scene);mx.clipAction(g.animations[0]).play();mx.update(n*1.7);R.npcMix.push(mx)}).catch(e=>console.warn(k+' missing',e))));
     // Sloucho is lit live: the cool white of the ceiling panels
     scene.add(new THREE.HemisphereLight(0xdfe6f0,0x0a0b0d,Number(Q.get('hemi'))||.8));
     const key=new THREE.DirectionalLight(0xeef2ff,Number(Q.get('key'))||.6);key.position.set(-2,6,2);key.target.position.set(-2,0,-6);scene.add(key,key.target);
@@ -2634,8 +2668,10 @@ const L9={
     const bits=(s,n)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=(b[i>>3]>>(7-(i&7)))&1;return o};
     const two=(s,n)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=(b[i>>2]>>(6-2*(i&3)))&3;return o};
     R.walk=bits(g.walk,N);R.topS=two(g.top,N);
+    // Ras, Gemma and Kibo block the floor round them (the player's centre stays 0.55 m away, so their bodies never overlap)
+    for(const [x,z] of [[-1.55,-18.6],...Object.values(R.npcAt)])for(let dz=-.6;dz<=.6;dz+=.05)for(let dx=-.6;dx<=.6;dx+=.05)if(dx*dx+dz*dz<=.55*.55){const k=L9.cellOf(R,x+dx,z+dz);if(k>=0)R.walk[k]=0}
     R.said={};R.cool={};R.timers=[];
-    await Promise.all([loadBuf('end',d+'vo_end.mp3')])},
+    await Promise.all([loadBuf('end',d+'vo_end.mp3'),...[['enter','sfx_enter'],['chime','sfx_chime'],['damn','vo_damn']].map(([k,f])=>loadBuf(k,'l3/'+f+'.mp3'))])},   // the mini-games' sounds, for Kibo's replays
   unload(R){(R.timers||[]).forEach(clearTimeout);camera.near=.05;camera.updateProjectionMatrix()},
   footKind:()=>'carpet',
   cellOf(R,x,z){const g=R.grid,i=Math.floor((x-g.x0)/g.c),j=Math.floor((z-g.z0)/g.c);return i<0||j<0||i>=g.w||j>=g.h?-1:j*g.w+i},
@@ -2647,9 +2683,11 @@ const L9={
     R.sub=lines=>{(R.subT||[]).forEach(clearTimeout);let t=0;R.subT=lines.map(([txt,s])=>{const h=setTimeout(()=>say(txt,s),t*1000);t+=s;return h})};
     R.vo=k=>{playBuf(k,VO_GAIN);R.sub(SUB[k])};
     return [
-      // Unreal's BP_AlbumTerminal: the whole Broken Spirit playlist, all twelve songs
-      {id:'term',p:new THREE.Vector3(-2.9,F,-17.7),zone:{x:[-4.0,-1.8],z:[-18.1,-16.9]},label:'Use terminal',ok:()=>R.seen&&!document.getElementById('songsMenu'),
-        run(){for(const t of SONGS)COLL.add(t.title);demosNow=true;try{localStorage.setItem('ouch_demos','1')}catch(e){}openSongs()}}]},
+      // Ras: the Songs menu (the only way to it here: the Songs button is hidden in the final room)
+      {id:'ras',p:new THREE.Vector3(-1.75,F,-17.85),r:.8,label:'Talk',ok:()=>R.seen&&!document.getElementById('songsMenu')&&!R.mgOpen,run(){openSongs()}},
+      // Gemma: the demos; Kibo: every mini-game again (a missed song can still be won)
+      {id:'gemma',p:new THREE.Vector3(-5.2,F,-18.0),r:.8,label:'Talk',ok:()=>!document.getElementById('songsMenu')&&!R.mgOpen,run(){openSongs({mode:'demos'})}},
+      {id:'kibo',p:new THREE.Vector3(1.8,F,-18.0),r:.8,label:'Talk',ok:()=>!document.getElementById('songsMenu')&&!R.mgOpen,run(){openSongs({mode:'games'})}}]},
   // Unreal's BP_AudioTriggerBox29 ("Finally made it to the end"), then the trigger for Ras's cutscene at the end of the walkway
   triggers:[['end',-1.95,-2.95,2.24,.32]],
   cutZone:{x:-2.0,z:-12.6,ex:2.3,ez:.5},
@@ -2728,7 +2766,8 @@ async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').c
 // after the last level: hold on black (no "complete" screen); Restart stays in the corner
 function finale(){unloadLevel();state.mode='end'}
 // the first part loads while the title screen shows; the tap starts it
-let START=location.hash==='#part9'?8:location.hash==='#part8'?7:location.hash==='#part7'?6:location.hash==='#part6'?5:location.hash==='#part5'?4:location.hash==='#part4'?3:location.hash==='#part3'?2:location.hash==='#part2'?1:0; // #part2-#part7 in the address start at that level (for testing)
+let START=location.hash==='#done'||location.hash==='#part9'?8:location.hash==='#part8'?7:location.hash==='#part7'?6:location.hash==='#part6'?5:location.hash==='#part5'?4:location.hash==='#part4'?3:location.hash==='#part3'?2:location.hash==='#part2'?1:0; // #part2-#part7 in the address start at that level (for testing)
+if(/done$/.test(location.hash)){for(const t of SONGS)COLL.add(t.title);try{localStorage.removeItem('ouch_stars')}catch(e){}}   // TESTING ONLY: the whole game played (every song, no Kibo stars yet), from the final room
 // TESTING ONLY - jump straight to a level from the title screen: keys 1-6, 8 (level 7) and 9 (level 8) on a computer, 7 = the mirror room; or tap the top-left corner three times on a phone (cycles through them)
 let JUMP=null; // testing only: 7 starts the server maze outside the mirror room
 function pickLevel(i){if(state.mode!=='title')return;const j=i===6?'mirror':null;if(i===6)i=4;else if(i===7)i=6;else if(i===8)i=7;else if(i===9)i=8;if((i===START&&j===JUMP)||i<0||i>=LEVELS.length)return;const same=i===START;START=i;JUMP=j;$('lvlTxt').textContent=j?'Level 5 · mirror room':i?'Level '+(i+1):'';if(!same)preloadFirst()}
