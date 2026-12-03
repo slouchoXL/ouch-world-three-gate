@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796324063";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796324819";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -820,10 +820,12 @@ function packOrderCSS(){if(!document.getElementById('ptz-css')){const st=documen
     #ptz .affirm.soft.rs{width:40px!important;height:40px!important}#ptz .dots{gap:4px!important;width:46px}#ptz .dots i{width:6px!important;height:6px!important}}`;document.head.appendChild(st)}}
 // PACK AN ORDER — a 2D overlay in the style of ouch.world: flick the Broken Spirit NFC card into the box, 5 in a row wins a song
 // ============================================================================
-function packOrder({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
+function packOrder({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS();
+  // Kibo's tiers: throw the LostForm, then the Protector, then Super Maramu 2000 (sprites rendered from their Ruins models, flipping end over end like the card, about its size), in stronger wind that blows from the first throw
+  const TH=[null,'lostform','protector','maramu'][tier],WK=[1,1.35,1.7,2.05][tier];let sprite=null;if(TH){const im=new Image();im.onload=()=>sprite=im;im.src=V('l3/throw_'+TH+'.webp')}
 
   const root=document.createElement('div');root.id='ptz';root.className='ow';
-  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Pack an Order</div><div class="t2">Swipe up to throw, these orders aren’t going to pack themselves.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Pack an Order</div><div class="t2">Swipe up to throw, these orders aren’t going to pack themselves.${['',' The wind’s picking up.',' The wind’s stronger.',' It’s blowing a gale.'][tier]}</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <canvas></canvas><div class="ft"><div class="pill wind"></div><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
   document.body.appendChild(root);
   const cv=root.querySelector('canvas'),cx=cv.getContext('2d'),windEl=root.querySelector('.wind'),dots=[...root.querySelectorAll('.dots i')],t2=root.querySelector('.t2');
@@ -838,7 +840,7 @@ function packOrder({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
   const WIDE=()=>W>H*1.1,HZ=()=>WIDE()?.05:.40,SW=()=>WIDE()?Math.min(W,H*1.29):W;
   const P=(x,y,z)=>{const d=z-CAM.z,F=SW()*1.05;return [W/2+x/d*F,H*HZ()-(y-CAM.y)/d*F,F/d]};
   let ball,streak=0,wind=0,done=false,flash=0,msg='',shut=0,shutGo=false;
-  const newWind=()=>{wind=streak===0?0:(Math.random()<.5?-1:1)*(.7+streak*.35)*(.55+Math.random()*.45);   // stronger, and never close to calm once it's blowing
+  const newWind=()=>{wind=streak===0&&!tier?0:(Math.random()<.5?-1:1)*(.7+streak*.35)*(.55+Math.random()*.45)*WK;   // stronger, and never close to calm once it's blowing
     windEl.textContent=wind===0?'No wind':`Wind ${wind<0?'←':'→'} ${Math.abs(wind).toFixed(1)}`};
   const reset=()=>{ball={x:0,y:.95,z:0,vx:0,vy:0,vz:0,fly:false,rest:false,inBox:false,t:0,spin:0,thud:false}};reset();newWind();if(Q.get('autowin')){streak=need-1;wind=0;windEl.textContent='No wind'} // testing only: ?autowin starts one throw from the win
   // flick: how fast and how far you swipe up sets the throw; sideways drift aims it
@@ -869,6 +871,7 @@ function packOrder({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
   const poly=(pts,fill,stroke)=>{cx.beginPath();pts.forEach((p,i)=>{const q=P(...p);i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])});cx.closePath();if(fill){cx.fillStyle=fill;cx.fill()}if(stroke){cx.strokeStyle=stroke;cx.lineWidth=1;cx.stroke()}};
   const drawBall=b=>{const [sx,sy,f]=P(b.x,b.y,b.z),w=CW*f,h=CH*f,[gx,gy]=P(b.x,0,b.z);
     if(!b.inBox){cx.fillStyle='rgba(0,0,0,.10)';cx.beginPath();cx.ellipse(gx,gy,w*.6,w*.16,0,0,7);cx.fill()}
+    if(TH){if(!sprite)return;const n=36,i=((Math.round(b.spin/(Math.PI*2)*n)%n)+n)%n,d=.27*f;cx.save();cx.shadowColor='rgba(0,0,0,.18)';cx.shadowBlur=6;cx.drawImage(sprite,(i%6)*160,(i/6|0)*160,160,160,sx-d/2,sy-d/2,d,d);cx.restore();return}
     if(frames){const i=((Math.round(b.spin/(Math.PI*2)*FR)%FR)+FR)%FR;cx.save();cx.shadowColor='rgba(0,0,0,.18)';cx.shadowBlur=6;cx.drawImage(frames[i],sx-w*MG/2,sy-h*MG/2,w*MG,h*MG);cx.restore();return}
   };
   const draw=()=>{cx.clearRect(0,0,W,H);
