@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796319688";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796322719";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -899,13 +899,17 @@ function packOrder({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
 // Stop the needle in the black band to say the affirmation like you mean it; each one fills the gauge a little more pink.
 // 5 affirmations wins the song. A miss knocks one off (it doesn't reset to zero). Same card, layout and ending as Pack an Order.
 // ============================================================================
+// Kibo's replays: five new affirmations per tier, in this order
+const AFFIRM_T=[null,['My workload is manageable','I thrive under pressure','Overtime is an investment in myself','I am more than my performance review','My salary reflects my worth'],
+  ['My targets are achievable','I am paid fairly for my time','My skills are transferable','My job is secure','My colleagues speak highly of me'],
+  ['I have friends outside the office','My work contributes to society','My taxes are worth paying','My job cannot be replaced by AI','Rás cares about my wellbeing']];
 const AFFIRM=['I am good at my job','My contributions have value','I am respected by my colleagues','Mistakes are just opportunities for learning','My employer has my best interests at heart']; // always in this order
 function affCSS(){if(!document.getElementById('aff-css')){const st=document.createElement('style');st.id='aff-css';st.textContent=`#ptz .ft.aff{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}#ptz .ft.aff .dots{justify-self:end}
     #ptz .affirm{pointer-events:auto;min-width:120px;padding:10px 22px;border-radius:999px;border:1px solid #000;background:#000;color:#fff;font-family:inherit;font-weight:500;font-size:14px;line-height:1;cursor:pointer;touch-action:manipulation}#ptz .affirm:hover{background:#222}#ptz .affirm:active{transform:scale(.97)}`;document.head.appendChild(st)}}
 function affirmations({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS();
   const touch=matchMedia('(pointer:coarse)').matches;
   const root=document.createElement('div');root.id='ptz';root.className='ow';
-  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Daily Affirmations</div><div class="t2">${touch?'Tap Affirm':'Click Affirm or press Space'} when the needle is in the black.</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Daily Affirmations</div><div class="t2">${touch?'Tap Affirm':'Click Affirm or press Space'} when the needle is in the black.${['',' Now the black moves too.',' The black moves faster.',' The black grows and shrinks.'][tier]}</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <canvas></canvas><div class="ft aff"><span></span><button class="affirm" type="button">Affirm</button><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
   document.body.appendChild(root);
   affCSS();
@@ -915,20 +919,25 @@ function affirmations({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderC
   // the needle sweeps -90°..+90° (a sine, so it slows at the ends); the band moves each round and narrows as confidence grows
   let conf=0,shown=0,t=0,done=false,lock=0,band=0,miss=0;
   // the words on screen are always the affirmation to say now (1 → 5); fade 1 = fading out to show the next one
-  const textFor=c=>({s:AFFIRM[Math.min(c,AFFIRM.length-1)],grey:false});let tx={...textFor(0),a:1,fade:0,next:null};
+  const AF=AFFIRM_T[tier]||AFFIRM,textFor=c=>({s:AF[Math.min(c,AF.length-1)],grey:false});let tx={...textFor(0),a:1,fade:0,next:null};
   const BAND=[.30,.26,.23,.20,.18],SPD=[1.9,2.1,2.3,2.5,2.7].map(v=>v*[1,1.3,1.6,1.95][tier]);   // tier: 0 in the game, 1-3 Kibo's replays for each star (the needle faster each time)
   const newBand=()=>{band=(Math.random()*2-1)*.55};newBand();
+  // Kibo's tiers: the black band also slides along the arc (faster each tier), bouncing off the ends; at tier 3 it also grows and shrinks
+  const BV=[0,.22,.4,.55][tier];let bdir=Math.random()<.5?-1:1,bt=0;
+  const bw=()=>BAND[Math.min(conf,BAND.length-1)]*(tier===3?.85+.35*Math.sin(bt*2.4):1);   // the band's width now (tier 3: between half and 1.2× its usual width)
+  const moveBand=dt=>{if(!BV)return;bt+=dt;const lim=.95-bw()/2;band+=bdir*BV*dt;
+    if(band>lim){band=lim;bdir=-1}else if(band<-lim){band=-lim;bdir=1}};
   const ang=()=>Math.sin(t)*Math.PI/2;
   const tone=(f,dur,type='sine',gain=.18)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const o=c.createOscillator(),g=c.createGain(),n=c.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);
     g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(gain,n+.01);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g).connect(AU.world||c.destination);o.start(n);o.stop(n+dur+.05)};
-  const hit=()=>{if(done||lock>0)return;const a=ang(),w=BAND[Math.min(conf,BAND.length-1)]*Math.PI/2;
+  const hit=()=>{if(done||lock>0)return;const a=ang(),w=bw()*Math.PI/2;
     if(Math.abs(a-band*Math.PI/2)<=w/2){conf++;if(conf<need){tx.fade=1;tx.hold=.15;tx.next=textFor(conf)}tone(880,.5,'sine',.16);setTimeout(()=>tone(1320,.6,'sine',.1),90);lock=1.35}
     else{miss=1;conf=Math.max(0,conf-1);tx.grey=true;tx.fade=1;tx.hold=.3;tx.next=textFor(conf);tone(150,.25,'triangle',.2);lock=1.5}
     dots.forEach((d,i)=>d.classList.toggle('on',i<conf));
     if(conf>=need){done=true;COLL.add(song);onSolve&&onSolve();setTimeout(()=>songWin(root,song,close),900);return}
     setTimeout(()=>{if(!done)newBand()},750)};
   const btn=root.querySelector('.affirm');btn.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();hit()});
-  root._in=()=>!done&&lock<=0&&Math.abs(ang()-band*Math.PI/2)<=BAND[Math.min(conf,BAND.length-1)]*Math.PI/4*.8; // for automated tests: is the needle inside the band right now
+  root._in=()=>!done&&lock<=0&&Math.abs(ang()-band*Math.PI/2)<=bw()*Math.PI/4*.8; // for automated tests: is the needle inside the band right now
   // the words: the last affirmation said : a hit moves on to the next; a miss greys it out and brings back the one before (or the same one, on the first)
   const wrap=(txt,max)=>{const out=[];let cur='';for(const w of txt.split(' ')){const tr=cur?cur+' '+w:w;if(cx.measureText(tr).width>max&&cur){out.push(cur);cur=w}else cur=tr}out.push(cur);return out};
   const draw=()=>{cx.clearRect(0,0,W,H);cx.fillStyle='#fafaf9';cx.fillRect(0,0,W,H);
@@ -944,7 +953,7 @@ function affirmations({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderC
     // confidence fill: pink from the left, eased
     shown+=(conf-shown)*.12;if(shown>.01)arc(-Math.PI/2,-Math.PI/2+Math.PI*shown/need,'#ff2d9b',th*.38);
     // the band
-    const w=BAND[Math.min(conf,BAND.length-1)]*Math.PI/2,bc=band*Math.PI/2;if(!done)arc(bc-w/2,bc+w/2,'#000');
+    const w=bw()*Math.PI/2,bc=band*Math.PI/2;if(!done)arc(bc-w/2,bc+w/2,'#000');
     // ticks
     cx.strokeStyle='rgba(0,0,0,.18)';cx.lineWidth=1;for(let k=0;k<=10;k++){const a=-Math.PI+k*Math.PI/10,r0=R+th/2+4,r1=r0+(k%5?5:9);cx.beginPath();cx.moveTo(gx+Math.cos(a)*r0,gy+Math.sin(a)*r0);cx.lineTo(gx+Math.cos(a)*r1,gy+Math.sin(a)*r1);cx.stroke()}
     // needle
@@ -953,7 +962,7 @@ function affirmations({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderC
     // label under the gauge
     cx.font=`400 13px ${FONT}`;cx.fillStyle='rgba(0,0,0,.45)';cx.fillText(`${Math.round(shown/need*100)}%`,gx,gy+26)};
   let last=performance.now(),raf=0;
-  const loop=now=>{const dt=Math.min(.033,(now-last)/1000);last=now;if(!done&&lock<=0)t+=dt*SPD[Math.min(conf,SPD.length-1)];lock-=dt;miss=Math.max(0,miss-dt*1.6);
+  const loop=now=>{const dt=Math.min(.033,(now-last)/1000);last=now;if(!done&&lock<=0){t+=dt*SPD[Math.min(conf,SPD.length-1)];moveBand(dt)}lock-=dt;miss=Math.max(0,miss-dt*1.6);
     if(tx.fade){if(tx.hold>0)tx.hold-=dt;else{tx.a-=dt/.6;if(tx.a<=0){tx={...tx.next,a:0,fade:0,next:null}}}}else tx.a=Math.min(1,tx.a+dt/.6);draw();raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
   const onR=()=>{size();[60,250,600].forEach(t=>setTimeout(size,t))};addEventListener('resize',onR);addEventListener('orientationchange',onR);
   const key=e=>{if(e.code==='Escape'){e.stopPropagation();close()}else if(e.code==='Space'||e.code==='KeyE'||e.code==='Enter'){e.stopPropagation();e.preventDefault();if(!e.repeat)hit()}else if(/^(Key[WASD]|Arrow)/.test(e.code))e.stopPropagation()};addEventListener('keydown',key,true);
