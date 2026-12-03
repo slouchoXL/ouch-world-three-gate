@@ -75,12 +75,13 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796291443";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796307543";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 // ============================================================================
 // OUCH™ — one continuous game. Each level is a block of data + a few hooks;
@@ -179,7 +180,7 @@ const fadeTo=(o,s=.9)=>{fade.style.transition=`opacity ${s}s`;fade.style.opacity
 const player={pos:new THREE.Vector3(),face:0};
 let camYaw=0,camPitch=.18;
 let rig=null,model=null,mixer=null,bones={},walkW=0,idleA=null,walkA=null,shoeMeshes=[],mirrorPairs=[];
-const WALK_SPEED=2.4; // m/s
+const WALK_SPEED=2.4*3; // m/s  TESTING ONLY: x3 for quick test runs - set back to 2.1 before going live
 const WALK_FOOT_SPEED=2.35; // m/s the walk clip's feet travel at timeScale 1
 function loopBlend(clip,B){const d=clip.duration,q0=new THREE.Quaternion(),q=new THREE.Quaternion();
   clip.tracks.forEach(tr=>{const n=tr.getValueSize(),v=tr.values,t=tr.times;const first=Array.from(v.slice(0,n));const quat=tr.ValueTypeName==='quaternion';
@@ -268,6 +269,10 @@ const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge tab
         if(m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0.05)m.emissiveIntensity=Math.max(m.emissiveIntensity||1,2.5)})}
       if(o.name==='SM_ElevatorDoors13'){R.doorA=o;R.doorA0=o.position.z}if(o.name==='SM_ElevatorDoors14'){R.doorB=o;R.doorB0=o.position.z}});
     scene.add(arch.scene,props.scene);
+    // Gemma and Kibo, standing side by side to the right of the elevator, facing the lobby, in Sloucho's idle (look-only cameos for now; no colliders)
+    R.npcMix=[];[['gemma.b64.txt',96.8,0],['kibo.b64.txt',96.0,1.7]].forEach(([f,z,t0])=>glb(d+f).then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;for(const m of [].concat(o.material)){m.envMapIntensity=.6;if(/Hair|Brows|Cloth/.test(m.name))m.side=THREE.DoubleSide}}});
+      g.scene.position.set(9.9,F,z);g.scene.rotation.y=Math.PI/2;scene.add(g.scene);
+      loopBlend(g.animations[0],.7);const mx=new THREE.AnimationMixer(g.scene);mx.clipAction(g.animations[0]).play();mx.update(t0);R.npcMix.push(mx)})); // ease the clip's end back into its start, as Sloucho's idle does
     // soft glow under each ceiling light (stands in for UE bloom)
     const gt=glowTex('rgba(255,236,205,1)','rgba(255,214,160,.35)','rgba(255,200,140,0)');
     lights.filter(l=>l.k==='warm'&&l.y<18).forEach(l=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:gt,color:0xffe0b8,transparent:true,opacity:GLOW,blending:THREE.AdditiveBlending,depthWrite:false}));sp.position.set(l.x,l.y-.35,l.z);sp.scale.setScalar(l.s*1.5);sp.renderOrder=5;scene.add(sp)});
@@ -310,7 +315,7 @@ const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge tab
     if(t>3.6&&t<4.4)player.face=lerpAng(player.face,Math.PI/2,dt*4);
     if(t>5.8&&!R.leaving){R.leaving=true;nextLevel()}
     return [mx,mz,true]},
-  update(R,dt){if(R.recMixer)R.recMixer.update(dt);if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('fall4me')},
+  update(R,dt){if(R.recMixer)R.recMixer.update(dt);if(R.npcMix)for(const m of R.npcMix)m.update(dt);if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('fall4me')},
   camera(R,tgt,dir){ray.set(tgt,dir);ray.far=3.2;const hit=ray.intersectObjects(R.camBlockers,false)[0];return hit?Math.max(.6,hit.distance-.25):2.9},
   // as the warehouse: the line from Sloucho to the camera (after the over-the-shoulder shift) must not pass through a wall;
   // it pulls in at once and eases back out, and he's hidden if the camera ends up inside his head
@@ -804,7 +809,7 @@ function packOrder({need=5,song,onSolve,onClose}){ouchCSS();packOrderCSS();
   let ball,streak=0,wind=0,done=false,flash=0,msg='',shut=0,shutGo=false;
   const newWind=()=>{wind=streak===0?0:(Math.random()<.5?-1:1)*(.7+streak*.35)*(.55+Math.random()*.45);   // stronger, and never close to calm once it's blowing
     windEl.textContent=wind===0?'No wind':`Wind ${wind<0?'←':'→'} ${Math.abs(wind).toFixed(1)}`};
-  const reset=()=>{ball={x:0,y:.95,z:0,vx:0,vy:0,vz:0,fly:false,rest:false,inBox:false,t:0,spin:0,thud:false}};reset();newWind();
+  const reset=()=>{ball={x:0,y:.95,z:0,vx:0,vy:0,vz:0,fly:false,rest:false,inBox:false,t:0,spin:0,thud:false}};reset();newWind();if(Q.get('autowin')){streak=need-1;wind=0;windEl.textContent='No wind'} // testing only: ?autowin starts one throw from the win
   // flick: how fast and how far you swipe up sets the throw; sideways drift aims it
   let st=null;
   cv.addEventListener('pointerdown',e=>{e.stopPropagation();if(ball.fly||done)return;cv.setPointerCapture(e.pointerId);st={x:e.clientX,y:e.clientY,t:performance.now(),pts:[]}});
@@ -1763,6 +1768,17 @@ const L5={tokens:[[.4,1.6,14.45]], // Load-out: in the storage room, over the ke
     const uo=leaves.scene.getObjectByName('SM_DoorStudy');if(uo)uo.visible=false; // Unreal's open leaf swings into the control room; the door really opens into the storage corridor
     R.leaf=leaves.scene.getObjectByName('Door');R.hinge=new THREE.Group();R.hinge.position.set(1.40,0,4.58);leaves.scene.add(R.hinge);leaves.scene.updateMatrixWorld(true);if(R.leaf)R.hinge.attach(R.leaf);
     scene.add(arch.scene,near.scene,far.scene,leaves.scene);
+    // the studio's engineer, in the director's chair beside the big desk (the chair turned 90° clockwise to face it), on his sitting idle
+    {let chair=null;near.scene.traverse(o=>{if(o.isMesh&&[].concat(o.material).some(m=>/MI_ChairDirector/.test(m.name||'')))chair=o});
+      const npc=await glb(d+'studioguy.b64.txt').catch(e=>{console.warn('studio npc missing',e);return null});
+      if(chair&&npc){near.scene.updateMatrixWorld(true);const c=new THREE.Box3().setFromObject(chair).getCenter(new THREE.Vector3());
+        const M=new THREE.Matrix4().makeTranslation(c.x,0,c.z).multiply(new THREE.Matrix4().makeRotationY(-Math.PI/2)).multiply(new THREE.Matrix4().makeTranslation(-c.x,0,-c.z));
+        const pw=chair.parent.matrixWorld,pi=pw.clone().invert();chair.applyMatrix4(pi.clone().multiply(M).multiply(pw));chair.updateMatrixWorld(true);
+        const g=npc.scene;g.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false;for(const m of [].concat(o.material)){m.envMapIntensity=.6;if(/Hair/.test(m.name))m.side=THREE.DoubleSide}}});
+        g.rotation.y=-Math.PI/2;scene.add(g);const mix=new THREE.AnimationMixer(g);if(npc.animations[0])mix.clipAction(npc.animations[0]).play();mix.update(0);
+        // his hips over the middle of the seat, feet on the floor
+        g.updateMatrixWorld(true);let pel=null;g.traverse(o=>{if(o.isBone&&o.name==='pelvis')pel=o});const hp=pel?pel.getWorldPosition(new THREE.Vector3()):new THREE.Vector3();
+        const SX=Number(Q.get('npcx'))||0,SZ=Number(Q.get('npcz'))||0;g.position.set(c.x-hp.x+.06+SX,0,c.z-hp.z+SZ);R.npcMix=mix;R.npc=g}}
     // light for Sloucho only (everything else is baked): warm, like the studio spots
     scene.add(new THREE.HemisphereLight(0xffe2c4,0x1a120c,Number(Q.get('hemi'))||.55));
     const key=new THREE.DirectionalLight(0xffd6a8,Number(Q.get('key'))||.5);key.position.set(4,6,2);key.target.position.set(3,0,0);scene.add(key,key.target);
@@ -1777,7 +1793,7 @@ const L5={tokens:[[.4,1.6,14.45]], // Load-out: in the storage room, over the ke
   // the mix plays from the control-room monitors and never stops: a change swaps to the new version at the same point in the loop
   playMix(R,k){const c=AU.ctx;if(!c||!R.mixRaw[k])return;const tok=R.mixTok=(R.mixTok||0)+1;
     if(!R.mixBus){R.mixBus=c.createGain();R.mixBus.gain.value=MIXG*mixG('l5/mix_*.mp3');mixReg('l5/mix_*.mp3',R.mixBus,MIXG);R.mixBus.connect(AU.world)}
-    c.decodeAudioData(R.mixRaw[k].slice(0)).then(b=>{if(tok!==R.mixTok||!R.mixBus)return;const LOOP=Math.min(b.duration,36.936);
+    c.decodeAudioData(R.mixRaw[k].slice(0)).then(b=>{if(tok!==R.mixTok||!R.mixBus)return;const LOOP=Math.min(b.duration,29.538); // 16 bars at 130 bpm
       const at=R.mixT0===undefined?0:((c.currentTime-R.mixT0)%LOOP+LOOP)%LOOP;if(R.mixT0===undefined)R.mixT0=c.currentTime;
       this.stopMix(R,.03);const s=c.createBufferSource();s.buffer=b;s.loop=true;s.loopEnd=LOOP;const g=c.createGain();g.gain.setValueAtTime(0,c.currentTime);g.gain.setTargetAtTime(1,c.currentTime,.03);s.connect(g).connect(R.mixBus);s.start(c.currentTime,at);R.mixSrc=[s,g]}).catch(()=>{})},
   stopMix(R,fade=.04){const c=AU.ctx;if(!R.mixSrc||!c)return;const [s,g]=R.mixSrc;R.mixSrc=null;g.gain.setTargetAtTime(0,c.currentTime,fade);try{s.stop(c.currentTime+fade*6)}catch(e){}},
@@ -1794,7 +1810,7 @@ const L5={tokens:[[.4,1.6,14.45]], // Load-out: in the storage room, over the ke
     R.sub=lines=>{(R.subT||[]).forEach(clearTimeout);let t=0;R.subT=lines.map(([txt,s])=>{const h=setTimeout(()=>say(txt,s),t*1000);t+=s;return h})};
     R.vo=k=>{playBuf(k,VO_GAIN);R.sub(SUB[k])};R.timers=[];
     // which version each piece of gear gives each part (as in the Unreal playthrough): k = sounds right
-    const GEAR={tape:['d','d','c','d'],comp:['f','f','d','c'],corner:['k','c','k','f'],pedals:['c','k','f','k']};
+    const GEAR={tape:['d','d','c','d'],comp:['k','f','d','c'],corner:['f','c','k','f'],pedals:['c','k','f','k']}; // drums: the unit on the immediate right; bass: the centre unit
     const LINE={c:'crunchy',d:'distorted',f:'filtered'},OK=['drumsok','bassok','musicok'];
     const use=id=>({ok:()=>!R.done&&!R.busy&&R.mixReady&&performance.now()>(R.cool.gear||0),run(){const s=R.stem,v=GEAR[id][s];R.cool.gear=performance.now()+1800;
       if(v!=='k'){L5.playMix(R,s+v);R.vo(LINE[v]);return}
@@ -1823,7 +1839,7 @@ const L5={tokens:[[.4,1.6,14.45]], // Load-out: in the storage room, over the ke
   exitCam:{pos:[1.68,1.9,15.7],look:[1.68,1.6,19.2]},
   scripted(R,dt){if(R.final){const p=player.pos,k=Math.min(1,dt*3);p.x+=(3.98-p.x)*k;p.z+=(.75-p.z)*k;player.face=lerpAng(player.face,-Math.PI/2,Math.min(1,dt*6));return [0,0,false]}R.endT+=dt;player.face=lerpAng(player.face,0,Math.min(1,dt*6));if(R.endT>1.1&&!R.leaving){R.leaving=true;nextLevel()}return [0,0,false]},
   // Unreal's audio trigger box in the storage corridor: plays once
-  update(R,dt){const p=player.pos;if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('All Night');
+  update(R,dt){const p=player.pos;if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('All Night');if(R.npcMix)R.npcMix.update(dt);
     if(state.mode==='play'&&!R.mixReady){R.mixReady=true;R.timers.push(setTimeout(()=>{L5.playMix(R,'0w');R.vo('weak')},900))} // after the intro: the mix starts, drums weak
     if(R.mixBus&&AU.ctx&&!R.mixOff)R.mixBus.gain.setTargetAtTime(state.mode==='cut'?0:MIXG,AU.ctx.currentTime,.15);
     if(state.mode!=='play')return;
@@ -2028,6 +2044,13 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
     // light for Sloucho only (everything else is baked)
     scene.add(new THREE.HemisphereLight(0xdfe6f2,0x14161c,Number(Q.get('hemi'))||.5));
     const key=new THREE.DirectionalLight(0xf2f5fb,Number(Q.get('key'))||.6);key.position.set(140,12,10);key.target.position.set(140,FY4,0);scene.add(key,key.target);
+    // the guard agent, twice: running on the treadmill (facing the way in), and sitting in the office chair at the boss's desk. A light cameo model
+    {const gd=await glb(d+'guard.b64.txt').catch(e=>{console.warn('guard missing',e);return null});
+      if(gd){R.npcMix=[];const put=(clip,x,y,z,ry)=>{const g=SkeletonUtils.clone(gd.scene);g.traverse(o=>{if(o.isMesh){o.frustumCulled=false;for(const m of [].concat(o.material))m.envMapIntensity=.6}});
+          g.rotation.y=ry;g.position.set(x,y,z);scene.add(g);const mx=new THREE.AnimationMixer(g);const c=gd.animations.find(a=>a.name===clip);if(c)mx.clipAction(c).play();mx.update(Math.random()*3);R.npcMix.push(mx);return g};
+        const TX=Number(Q.get('tx'))||0,TY=Number(Q.get('ty'))||0;
+        put('Run',145.3+TX,-1.85+.19+TY,-.2,-Math.PI/2);
+        put('Sit',130.4,FY4,19.3,-.09)}}
     R.floor={tiles:fl.tiles,y:FY4};const BODY=Number(Q.get('body'))||.28;R.boxes=fl.boxes.filter(([x0,x1,z0,z1])=>!(x0>=123.7&&x1<=124.72&&z0>=13&&z1<=14.23)).map(([x0,x1,z0,z1,h])=>({x0,x1,z0,z1,h,r:BODY}));   // (minus the chair's corner of the Lady's desk, so you can walk into it)
     // coarse grid so collision and the camera only look at nearby boxes
     R.grid=new Map();const G=4;for(const b of R.boxes)for(let gx=Math.floor((b.x0-1)/G);gx<=Math.floor((b.x1+1)/G);gx++)for(let gz=Math.floor((b.z0-1)/G);gz<=Math.floor((b.z1+1)/G);gz++){const k=gx+','+gz;if(!R.grid.has(k))R.grid.set(k,[]);R.grid.get(k).push(b)}
@@ -2045,7 +2068,7 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
     s.connect(g).connect(p).connect(R.bus);if(c.state==='running')s.start();else c.resume().then(()=>s.start()).catch(()=>{});(R.srcs||(R.srcs=[])).push(s);return s},
   startLoops(R){if(R.loopsOn)return;R.loopsOn=true;const y=FY4+1;
     [[129.9,-2.84],[133.97,-8.72],[142.37,18.47],[155.97,22.84]].forEach(([x,z])=>{let f=null,bd=4;for(const l of R.portalL||[]){const d=Math.hypot(l.x-x,l.z-z);if(d<bd&&(l.fx||l.fz)){bd=d;f=[l.fx||0,l.fz||0]}}
-      this.posSound(R,'portalhum',x,y,z,{gain:.5,loop:true,max:5,face:f})});   // PortalHumming x4, Unreal volume 0.5: a short reach, and only out of the front of the portal
+      this.posSound(R,'portalhum',x,y,z,{gain:.5,loop:true,max:9,face:f})});   // PortalHumming x4, Unreal volume 0.5: a short reach, and only out of the front of the portal
     this.posSound(R,'treadmill',144.42,FY4+.3,-.16,{gain:.7,loop:true,max:6});                                                                    // Threadmil, volume 0.7
   },
   unload(R){(R.srcs||[]).forEach(s=>{try{s.stop()}catch(e){}});R.srcs=[]},
@@ -2087,7 +2110,7 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
     ['madeit',160.53,2.34,.32,1.92,[['Sloucho: Oh sick, I made it',2.3]]]],
   // the portals: walk in and you're somewhere else (Unreal's BP_Gate_Maze -> its TeleTarget)
   gates:[[129.68,-3.2,138.87,5.16,-Math.PI/2],[142.43,18.47,149.75,.55,0],[133.86,-8.73,155.03,9.41,Math.PI/2],[156.14,22.8,125.73,-17.57,-Math.PI/2]],
-  update(R,dt){const p=player.pos,t=performance.now()/1000;if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('Nothing Like Me');
+  update(R,dt){const p=player.pos,t=performance.now()/1000;if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('Nothing Like Me');if(R.npcMix)for(const m of R.npcMix)m.update(dt);
     if(state.mode==='play')this.startLoops(R);
     if(R.bus)R.bus.gain.setTargetAtTime(state.mode==='cut'?0:1,AU.ctx.currentTime,.15);
     // listener at the camera
@@ -2190,6 +2213,15 @@ const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof):
 }
         U.needsUpdate=true})}
     dress(stat.scene,lm,LM);scene.add(stat.scene);
+    // a MetaHuman cameo in the upside-down room: sitting in the armchair at the back on the right as you come in (as the room is seen, flipped),
+    // upside down like everything in there: his "floor" is the ceiling
+    {const sg=await glb(d+'snowguy.b64.txt').catch(e=>{console.warn('snow npc missing',e);return null});
+      if(sg){const flip=new THREE.Group(),g=sg.scene;flip.add(g);g.rotation.y=-Math.PI/2;flip.rotation.z=Math.PI;scene.add(flip);
+        g.traverse(o=>{if(o.isMesh){o.frustumCulled=false;for(const m of [].concat(o.material)){m.envMapIntensity=.6;if(/Hair/.test(m.name))m.side=THREE.DoubleSide}}});
+        const mx=new THREE.AnimationMixer(g);if(sg.animations[0])mx.clipAction(sg.animations[0]).play();mx.update(0);
+        const CEIL=2.9,SX=Number(Q.get('sgx'))||0,SZ=Number(Q.get('sgz'))||0;flip.position.set(0,CEIL,0);flip.updateMatrixWorld(true);
+        let pel=null;g.traverse(o=>{if(o.isBone&&o.name==='pelvis')pel=o});const hp=pel?pel.getWorldPosition(new THREE.Vector3()):new THREE.Vector3();
+        flip.position.x+=-1.55-hp.x+SX;flip.position.z+=-36.8-hp.z+SZ;(R.npcMix=R.npcMix||[]).push(mx)}}
     // the final room's walls (round the door to the Unfinished Building, the window bays): their bake was streaky, so they're lit
     // evenly instead, as in the cutscene: one soft wash that only brightens a little towards the top, no light map
     {const RW=Q.get('rw')?Number(Q.get('rw')):.25,pos=[],col=[],q=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e1=new THREE.Vector3(),e2=new THREE.Vector3();let src=null;
@@ -2212,6 +2244,22 @@ const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof):
     camera.near=.1;camera.updateProjectionMatrix();
     R.drum=[d1,d2,d3,d4].map((g,i)=>{dress(g.scene,[l1,l2,l3,l4][i],DLM);const p=new THREE.Group();p.position.set(0,this.AXY,this.DZ[i]);p.add(g.scene);scene.add(p);return p});
     R.st=[0,0,0,0];R.ang=[0,0,0,0];
+    // the lady at the desk on the first drum (she turns with it): in the office chair, facing her desk and the way you come in
+    {const lg=await glb(d+'desklady.b64.txt').catch(e=>{console.warn('desk lady missing',e);return null});
+      if(lg){const g=lg.scene,dr=R.drum[0];dr.add(g);g.position.set(0,-11.89,0);
+        // her office chair is too tall for the sitting clip: swap it for the studio's director's chair (the one the engineer sits in), same spot, facing her desk
+        const CX=-.1,CZ=-.6;
+        {const v=new THREE.Vector3();dr.updateMatrixWorld(true);const toDr=new THREE.Matrix4().copy(dr.matrixWorld).invert();
+          dr.traverse(o=>{if(!o.isMesh||![].concat(o.material).some(m=>/MI_Chair_Office/.test(m.name||'')))return;const P=o.geometry.attributes.position,M=new THREE.Matrix4().multiplyMatrices(toDr,o.matrixWorld),inv=M.clone().invert();let n=0;
+            for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(M);if(v.x>-.5&&v.x<.3&&v.z>-1.05&&v.z<-.15&&v.y<-10.7){v.set(CX,-11.89,CZ).applyMatrix4(inv);P.setXYZ(i,v.x,v.y,v.z);n++}}   // the old chair folded away to nothing
+            if(n){P.needsUpdate=true;o.geometry.computeBoundingSphere()}})}
+        const ch=await glb(d+'chair.b64.txt').catch(()=>null);
+        if(ch){const c=ch.scene;c.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(c),cc=b.getCenter(new THREE.Vector3());const wrap=new THREE.Group();wrap.add(c);c.position.sub(new THREE.Vector3(cc.x,b.min.y,cc.z));
+          wrap.position.set(CX,-11.89,CZ);dr.add(wrap);c.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))m.envMapIntensity=.6})}
+        g.traverse(o=>{if(o.isMesh){o.frustumCulled=false;for(const m of [].concat(o.material)){m.envMapIntensity=.6;if(/Hair/.test(m.name))m.side=THREE.DoubleSide}}});
+        const mx=new THREE.AnimationMixer(g);if(lg.animations[0])mx.clipAction(lg.animations[0]).play();mx.update(0);dr.updateMatrixWorld(true);
+        let pel=null;g.traverse(o=>{if(o.isBone&&o.name==='pelvis')pel=o});const hp=pel?dr.worldToLocal(pel.getWorldPosition(new THREE.Vector3())):new THREE.Vector3();
+        g.position.x+=CX-hp.x+(Number(Q.get('lx'))||0);g.position.z+=CZ-.06-hp.z+(Number(Q.get('lz'))||0);(R.npcMix=R.npcMix||[]).push(mx)}}
     scene.add(new THREE.HemisphereLight(0xe6f2dc,0x0e140c,Number(Q.get('hemi'))||.6));
     const key=new THREE.DirectionalLight(0xf2ffe8,Number(Q.get('key'))||.45);key.position.set(0,12,0);key.target.position.set(0,0,-2);scene.add(key,key.target);
     // collision: the hall with every drum at its start, plus the walkable area of each half for each of its 16 drum positions
@@ -2272,7 +2320,7 @@ const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof):
   // Unreal's audio trigger boxes: each plays once
   triggers:[['floorroof',.26,48.64,1.6,.32],['upsidedown',-.03,23.09,3.2,.32],['lineup',-7.51,8.6,1.6,.32],['middle',7.59,8.8,1.6,.32],['halfway',.09,-3.7,3.2,.32],
     ['tryagain',7.49,-15.5,1.6,.32],['anticipation',-7.51,-15.9,1.6,.32],['reset',-.12,-31.24,.96,.32]],
-  update(R,dt){const p=player.pos;if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('Wiggidy Woo');
+  update(R,dt){if(R.npcMix)for(const m of R.npcMix)m.update(dt);const p=player.pos;if(R.tokens&&R.tokens[0])R.tokens[0].visible=!COLL.has('Wiggidy Woo');
     // once the level is up and running, load the Escape Room's rooms and its own Sloucho in the background (not during the level load: both load a character)
     if(state.mode==='play'&&!R.frPre&&!COLL.has('Wiggidy Woo')){R.frPre=true;frAssets().catch(e=>console.warn('floorroof assets',e))}
     // the desks: the camera goes up to Unreal's fixed aerial view while you're in a booth (and the desk prompt's sound when you step in)
@@ -2574,6 +2622,11 @@ const L9={
       const g=src.map(glow);if(g.some(Boolean)){const e=new THREE.Mesh(o.geometry,Array.isArray(o.material)?g.map(x=>x||new THREE.MeshBasicMaterial({visible:false})):g[0]);e.renderOrder=2;o.add(e)}}
     {const A=renderer.capabilities.getMaxAnisotropy();for(const o of meshes)for(const m of [].concat(o.material))if(m.map){m.map.anisotropy=Math.min(A,MOBILE?4:8);m.map.needsUpdate=true}}
     stat.scene.position.y=-L9.FY;scene.add(stat.scene);camera.near=.1;camera.updateProjectionMatrix();
+    // Ras, standing beside the terminal on its right, turned to the walkway you come up, on his idle
+    {const rg=await glb(d+'ras.b64.txt').catch(e=>{console.warn('ras missing',e);return null});
+      if(rg){const g=rg.scene;const X=-1.55+(Number(Q.get('rx'))||0),Z=-18.6+(Number(Q.get('rz'))||0);g.position.set(X,Number(Q.get('ry'))||0,Z);g.rotation.y=Math.atan2(-2.4-X,-14-Z);
+        g.traverse(o=>{if(o.isMesh){o.frustumCulled=false;for(const m of [].concat(o.material))m.envMapIntensity=.6}});scene.add(g);
+        const mx=new THREE.AnimationMixer(g);if(rg.animations[0])mx.clipAction(rg.animations[0]).play();R.npcMix=[mx]}}
     // Sloucho is lit live: the cool white of the ceiling panels
     scene.add(new THREE.HemisphereLight(0xdfe6f0,0x0a0b0d,Number(Q.get('hemi'))||.8));
     const key=new THREE.DirectionalLight(0xeef2ff,Number(Q.get('key'))||.6);key.position.set(-2,6,2);key.target.position.set(-2,0,-6);scene.add(key,key.target);
@@ -2600,7 +2653,7 @@ const L9={
   // Unreal's BP_AudioTriggerBox29 ("Finally made it to the end"), then the trigger for Ras's cutscene at the end of the walkway
   triggers:[['end',-1.95,-2.95,2.24,.32]],
   cutZone:{x:-2.0,z:-12.6,ex:2.3,ez:.5},
-  update(R,dt){if(state.mode!=='play')return;const p=player.pos;
+  update(R,dt){if(R.npcMix)for(const m of R.npcMix)m.update(dt);if(state.mode!=='play')return;const p=player.pos;
     for(const [k,x,z,ex,ez] of this.triggers)if(!R.said[k]&&Math.abs(p.x-x)<ex&&Math.abs(p.z-z)<ez){R.said[k]=true;R.vo(k)}
     const c=this.cutZone;if(!R.seen&&Math.abs(p.x-c.x)<c.ex&&Math.abs(p.z-c.z)<c.ez){R.seen=true;const keep=keepPlayer();playCut('l9/final.mp4',()=>{restorePlayer(keep);state.mode='play'})}},
   camera(){return 2.9},
@@ -2675,7 +2728,15 @@ async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').c
 // after the last level: hold on black (no "complete" screen); Restart stays in the corner
 function finale(){unloadLevel();state.mode='end'}
 // the first part loads while the title screen shows; the tap starts it
-let START=0,JUMP=null;
+let START=location.hash==='#part9'?8:location.hash==='#part8'?7:location.hash==='#part7'?6:location.hash==='#part6'?5:location.hash==='#part5'?4:location.hash==='#part4'?3:location.hash==='#part3'?2:location.hash==='#part2'?1:0; // #part2-#part7 in the address start at that level (for testing)
+// TESTING ONLY - jump straight to a level from the title screen: keys 1-6, 8 (level 7) and 9 (level 8) on a computer, 7 = the mirror room; or tap the top-left corner three times on a phone (cycles through them)
+let JUMP=null; // testing only: 7 starts the server maze outside the mirror room
+function pickLevel(i){if(state.mode!=='title')return;const j=i===6?'mirror':null;if(i===6)i=4;else if(i===7)i=6;else if(i===8)i=7;else if(i===9)i=8;if((i===START&&j===JUMP)||i<0||i>=LEVELS.length)return;const same=i===START;START=i;JUMP=j;$('lvlTxt').textContent=j?'Level 5 · mirror room':i?'Level '+(i+1):'';if(!same)preloadFirst()}
+{const t=document.createElement('p');t.id='lvlTxt';t.className='load';$('start').firstElementChild.appendChild(t);
+ const c=document.createElement('div');c.style.cssText='position:absolute;left:0;top:0;width:70px;height:70px;z-index:5';$('start').appendChild(c);
+ let n=0,last=0;c.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const now=performance.now();n=now-last<600?n+1:1;last=now;if(n>=3){n=0;const cur=JUMP?6:START===6?7:START===7?8:START===8?9:START;pickLevel((cur+1)%10)}});
+ c.addEventListener('click',e=>{e.stopPropagation();e.preventDefault()});
+ addEventListener('keydown',e=>{if(/^Digit[1-9]$/.test(e.code))pickLevel(+e.code.slice(5)-1);if(e.code==='Digit0')pickLevel(9)});}
 let preload=null;
 function preloadFirst(){$('load').textContent='Loading…';$('load').classList.remove('err');$('start').classList.add('busy');const me=preload=loadLevel(START).then(L=>{if(preload===me){$('load').textContent='';$('start').classList.remove('busy')}return L}).catch(e=>{console.error(e);if(preload===me){$('load').textContent='Could not load';$('load').classList.add('err');$('start').classList.remove('busy')}throw e});}
 async function begin(){state.mode='loading';const st=$('start');fade.style.transition='none';fade.style.opacity=1;
