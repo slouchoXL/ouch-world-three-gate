@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796318704";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796318874";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -2661,7 +2661,7 @@ const L9={
     // Gemma (the demos) on Ras's left and Kibo (the mini-games) on his right, in Sloucho's idle, turned to the walkway like Ras
     R.npcAt={gemma:[-5.4,-18.8],kibo:[2.0,-18.8]};R.npcMix=R.npcMix||[];
     await Promise.all(Object.entries(R.npcAt).map(([k,[x,z]],n)=>glb('l1/'+k+'.b64.txt').then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;for(const m of [].concat(o.material)){m.envMapIntensity=.6;if(/Hair|Brows|Cloth/.test(m.name))m.side=THREE.DoubleSide}}});
-      g.scene.position.set(x,0,z);g.scene.rotation.y=Math.atan2(-2.0-x,-13-z)+Math.PI;scene.add(g.scene);   // these exports face -z, hence the half turn
+      g.scene.position.set(x,0,z);g.scene.rotation.y=Math.atan2(-2.0-x,-13-z);scene.add(g.scene);
       loopBlend(g.animations[0],.7);const mx=new THREE.AnimationMixer(g.scene);mx.clipAction(g.animations[0]).play();mx.update(n*1.7);R.npcMix.push(mx)}).catch(e=>console.warn(k+' missing',e))));
     // Sloucho is lit live: the cool white of the ceiling panels
     scene.add(new THREE.HemisphereLight(0xdfe6f0,0x0a0b0d,Number(Q.get('hemi'))||.8));
