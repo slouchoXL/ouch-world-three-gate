@@ -82,7 +82,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796391848";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796395158";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -3049,7 +3049,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   shoulder+=((shoulderOn?.35:0)-shoulder)*Math.min(1,dt*2);
   const want=LV.camera(R,tgt,dir);camDist+=(want-camDist)*Math.min(1,dt*(want<camDist?20:4));
   cpos.copy(tgt).addScaledVector(dir,camDist);
-  cpos.x+=Math.cos(camYaw)*shoulder;cpos.z-=Math.sin(camYaw)*shoulder;if(LV.clampCam)LV.clampCam(cpos);if(LV.camFix)LV.camFix(R,tgt,cpos,dt);camGuard(R,tgt,cpos,dt);
+  cpos.x+=Math.cos(camYaw)*shoulder;cpos.z-=Math.sin(camYaw)*shoulder;if(LV.clampCam)LV.clampCam(cpos);if(LV.camFix)LV.camFix(R,tgt,cpos,dt);
   lookAt.set(tgt.x+Math.cos(camYaw)*shoulder,tgt.y,tgt.z-Math.sin(camYaw)*shoulder);
   // on an exit the camera glides to a fixed spot square on to the door and locks there
   if((state.mode==='scripted'||(state.mode==='loading'&&exitFrom))&&LV.exitCam){const e=LV.exitCam;exitK=state.mode==='loading'?1:Math.min(1,exitK+dt*1.4);const k=exitK*exitK*(3-2*exitK);
