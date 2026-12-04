@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796407232";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796408363";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -447,6 +447,7 @@ const COLL={key:'ouch_songs',_m:[],get(){return this._m},
 // The intro cards split half and half, picture on the left.
 (()=>{const st=document.createElement('style');st.textContent=`@media (orientation:landscape) and (max-height:560px){
 #ptz .card .ft .affirm:not(.soft){height:auto!important;padding:8px 16px!important;font-size:13px!important;min-width:70px!important}
+#ptz .card .ft .lo-pad{gap:8px!important}#ptz .card .ft .lo-pad button{width:31px!important;height:31px!important}#ptz .card .ft .lo-pad svg{width:14px!important;height:14px!important}#ptz .card .ft .affirm.soft.rs{width:31px!important;height:31px!important}#ptz .card .ft .affirm.rs svg{width:14px!important;height:14px!important}
 #guide{padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;align-items:center!important}
 #ptz,#songsMenu{padding:calc(max(12px,env(safe-area-inset-top)) + 54px) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;align-items:flex-start!important}
 #ptz .card{width:100%!important;max-width:none!important;display:grid!important;--c1:300px;grid-template-columns:minmax(0,1fr) var(--c1);grid-auto-rows:auto}
@@ -1007,7 +1008,7 @@ function packOrder({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS(
   const FR=CARD_FR,MG=CARD_MG;let frames=null;cardFrames().then(f=>frames=f);
   const CAM={y:1.6,z:-1.2},BOX={x:0,z:3.6,hw:.45,hd:.34,h:.55},R0=.09,G=9.8;
   // framing: portrait as designed; a wide (landscape) canvas gets a lower horizon and a closer view so the box and card stay big
-  const WIDE=()=>W>H*1.1,HZ=()=>WIDE()?.05:.40,SW=()=>WIDE()?Math.min(W,H*1.29):W;
+  const WIDE=()=>W>H*1.1,HZ=()=>LAND()?.2:WIDE()?.05:.40,SW=()=>LAND()?Math.min(W,H*1.0):WIDE()?Math.min(W,H*1.29):W;
   const P=(x,y,z)=>{const d=z-CAM.z,F=SW()*1.05;return [W/2+x/d*F,H*HZ()-(y-CAM.y)/d*F,F/d]};
   let ball,streak=0,wind=0,done=false,flash=0,msg='',shut=0,shutGo=false;
   const newWind=()=>{wind=streak===0&&!tier?0:(Math.random()<.5?-1:1)*(.7+streak*.35)*(.55+Math.random()*.45)*WK;   // stronger, and never close to calm once it's blowing
@@ -1187,7 +1188,7 @@ function doomscroll({song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS();affC
       if(R.state==='miss'&&R.t>1.1){R.state=R===reels[0]?'spin':'hold'}}}};
   const rr=(x,y,w,h,r)=>{cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()};
   const draw=()=>{cx.clearRect(0,0,W,H);cx.fillStyle='#fafaf9';cx.fillRect(0,0,W,H);
-    const TOP=34,FH=H-66-22,pad=16,gap=10,th=Math.min((W-2*pad-2*gap)/3*16/9*.8,(FH-TOP)*.5),cw=th*9/16,sp=th+8,x0=(W-(cw*3+gap*2))/2,y0=TOP+(FH-TOP)/2-th/2;   // the feeds live above the footer (Stop pill)
+    const LS=LAND(),TOP=LS?14:34,FH=LS?H-58:H-66-22,pad=16,gap=10,th=Math.min((W-2*pad-2*gap)/3*16/9*.8,(FH-TOP)*(LS?.78:.5)),cw=th*9/16,sp=th+8,x0=(W-(cw*3+gap*2))/2,y0=TOP+(FH-TOP)/2-th/2;   // the feeds live above the footer (Stop pill)
     reels.forEach((R,ri)=>{const x=x0+ri*(cw+gap);cx.save();rr(x,TOP,cw,FH-TOP,0);cx.clip();
       for(let i=Math.floor(R.pos)-3;i<=Math.floor(R.pos)+3;i++){const y=y0+(i-R.pos)*sp,id=R.strip[mod(i)];if(y>FH||y+th<TOP)continue;
         cx.save();rr(x,y,cw,th,8);cx.clip();
@@ -1243,7 +1244,7 @@ function overheat({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   // camera: aerial at Load-out's angle, orthographic, fitted between the instructions and the footer
   const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);const EL=48*Math.PI/180;cam.position.set(0,Math.sin(EL)*30,Math.cos(EL)*30);cam.lookAt(0,0,0);
   let W=0,H=0;const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;gl.setSize(W,H,false);
-    const TOP=0,HC=Math.max(1,H-64-14-TOP),a=W/HC,halfW=(GW+.3)/2,halfH=(GD*Math.sin(EL)+1.25*Math.cos(EL)+.5)/2,hw=Math.max(halfW,halfH*a),hh=hw/a,u=2*hh/HC,lift=1.25*Math.cos(EL)/2;
+    const TOP=0,HC=Math.max(1,H-(LAND()?58:78)-TOP),a=W/HC,halfW=(GW+.3)/2,halfH=(GD*Math.sin(EL)+1.25*Math.cos(EL)+.5)/2,hw=Math.max(halfW,halfH*a),hh=hw/a,u=2*hh/HC,lift=1.25*Math.cos(EL)/2;
     cam.left=-hw;cam.right=hw;cam.top=hh+TOP*u+lift;cam.bottom=hh+TOP*u-H*u+lift;cam.updateProjectionMatrix()};size();
   // the twelve servers, all hidden under the floor until they pop
   const cells=[];const COL={red:new THREE.Color(0xff2a1f),green:new THREE.Color(0x2bd65a),amber:new THREE.Color(0xffa600)};const lampGeo=new THREE.BoxGeometry(.34,.1,.03);
@@ -1347,7 +1348,7 @@ function photoid({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   const cam=new THREE.PerspectiveCamera(34,1,.05,80),AZ=0,EL=19*Math.PI/180;
   let FW=1,FH=1,FY0=0;   // the frame: width, height, bottom (world units at the character)
   let W=0,H=0;const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;gl.setSize(W,H,false);
-    const TOP=34,HC=Math.max(1,H-64-14-TOP);cam.aspect=W/H;
+    const TOP=LAND()?14:34,HC=Math.max(1,H-(LAND()?58:78)-TOP);cam.aspect=W/H;
     // far enough back that the character fills about half the picture's height (or width, on a narrow screen)
     const need=Math.max(FH*3.4,FW*1.6*HC/W),d=need/(2*Math.tan(cam.fov*Math.PI/360))*(H/HC),tgt=new THREE.Vector3(0,FY0+FH*.05,-2.6);
     cam.position.set(tgt.x+Math.sin(AZ)*Math.cos(EL)*d,tgt.y+Math.sin(EL)*d,tgt.z+Math.cos(AZ)*Math.cos(EL)*d);cam.lookAt(tgt);
@@ -1512,7 +1513,7 @@ async function floorroof({song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS()
   let W=0,H=0;const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;gl.setSize(W,H,false);
     const h=(N+2)/2,v=new THREE.Vector3();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     for(const x of [-h,h])for(const y of [-h,h])for(const z of [-D/2-.1,D/2+.1]){v.set(x,y,z).applyMatrix4(cam.matrixWorldInverse);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)}
-    const TOP=34,HC=Math.max(1,H-64-14-TOP),cw=(x1-x0)+.6,ch=(y1-y0)+.6,u=Math.max(cw/W,ch/HC),mx=(x0+x1)/2,my=(y0+y1)/2;
+    const TOP=LAND()?14:34,HC=Math.max(1,H-(LAND()?58:78)-TOP),cw=(x1-x0)+.6,ch=(y1-y0)+.6,u=Math.max(cw/W,ch/HC),mx=(x0+x1)/2,my=(y0+y1)/2;
     cam.left=mx-W*u/2;cam.right=mx+W*u/2;cam.top=my+HC*u/2+TOP*u;cam.bottom=cam.top-H*u;cam.updateProjectionMatrix()};size();
   // ---- the room
   let lv=0,R=null,parts=[],pos=[0,0],t=0,busy=false,anim=null,done=false,closed=false;
@@ -1675,7 +1676,7 @@ async function sitework({song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS();
   let W=0,H=0,RW=7,RH=9;const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;gl.setSize(W,H,false);
     const v=new THREE.Vector3();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     for(const x of [-RW/2,RW/2])for(const z of [-RH/2,RH/2])for(const y of [0,1]){v.set(x,y,z).applyMatrix4(cam.matrixWorldInverse);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)}
-    const TOP=34,HC=Math.max(1,H-64-14-TOP),cw=(x1-x0)+.04,ch=(y1-y0)+.04,u=Math.max(cw/W,ch/HC),mx=(x0+x1)/2,my=(y0+y1)/2;
+    const TOP=LAND()?14:34,HC=Math.max(1,H-(LAND()?58:78)-TOP),cw=(x1-x0)+.04,ch=(y1-y0)+.04,u=Math.max(cw/W,ch/HC),mx=(x0+x1)/2,my=(y0+y1)/2;
     cam.left=mx-W*u/2;cam.right=mx+W*u/2;cam.top=my+HC*u/2+TOP*u;cam.bottom=cam.top-H*u;cam.updateProjectionMatrix()};
   // ---- a level
   let lv=0,G=null,busy=false,done=false,closed=false,anims=[],face=0;
@@ -1874,7 +1875,7 @@ function loadout({song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS();affCSS(
   const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);const EL=48*Math.PI/180;cam.position.set(0,Math.sin(EL)*30,Math.cos(EL)*30);cam.lookAt(0,0,0);
   let W=0,H=0;const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;gl.setSize(W,H,false);
     // the room fills the space between a clear margin under the instructions (34px) and above the buttons (22px), like Doomscroll
-    const TOP=34,HC=Math.max(1,H-64-14-TOP),a=W/HC,halfW=(C+.5)/2,halfH=((Rw+3.1)*Math.sin(EL)+.6)/2,hw=Math.max(halfW,halfH*a),hh=hw/a,u=2*hh/HC;
+    const TOP=LAND()?14:34,HC=Math.max(1,H-(LAND()?58:78)-TOP),a=W/HC,halfW=(C+.5)/2,halfH=((Rw+3.1)*Math.sin(EL)+.6)/2,hw=Math.max(halfW,halfH*a),hh=hw/a,u=2*hh/HC;
     cam.left=-hw;cam.right=hw;cam.top=hh+TOP*u;cam.bottom=hh+TOP*u-H*u;cam.updateProjectionMatrix()};size();
   // the flight case
   const fc=new THREE.Group();world.add(fc);let fcModel=null;
