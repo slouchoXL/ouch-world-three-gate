@@ -21,7 +21,7 @@ COLOUR and TYPE: wood panels, orange carpet, white walls; Inter subtitles like t
 LAYOUT: canvas fills the screen; joystick, action button, subtitles and video cutscenes overlaid
 */
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:Inter,system-ui,sans-serif;color:#fff}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:Inter,system-ui,sans-serif;color:#fff}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;filter:saturate(.96) contrast(.94) brightness(1.03)}
 .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.42) 100%)}
 #subs{position:fixed;left:50%;bottom:calc(50vh - .396*max(100vh,56.25vw) - .675em);transform:translateX(-50%);width:92vw;text-align:center;font:500 max(10px,calc(min(100vh,56.25vw)*.0274))/1.35 Inter,sans-serif;text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.6);pointer-events:none;z-index:3}
@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796404298";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796406070";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -446,6 +446,7 @@ const COLL={key:'ouch_songs',_m:[],get(){return this._m},
 // the game on the left, its title and text on the right (300 px), the buttons centred under the game, the dots (or Server Farming's count) at the bottom of the text column.
 // The intro cards split half and half, picture on the left.
 (()=>{const st=document.createElement('style');st.textContent=`@media (orientation:landscape) and (max-height:560px){
+#ptz .card .ft .affirm:not(.soft){height:auto!important;padding:8px 16px!important;font-size:13px!important;min-width:70px!important}
 #guide{padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;align-items:center!important}
 #ptz,#songsMenu{padding:calc(max(12px,env(safe-area-inset-top)) + 54px) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;align-items:flex-start!important}
 #ptz .card{width:100%!important;max-width:none!important;display:grid!important;--c1:300px;grid-template-columns:minmax(0,1fr) var(--c1);grid-auto-rows:auto}
@@ -454,11 +455,12 @@ const COLL={key:'ouch_songs',_m:[],get(){return this._m},
 #ptz canvas{height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - max(10px,env(safe-area-inset-bottom)) - 2px)!important;aspect-ratio:auto!important}
 #ptz .card>.ft{position:absolute!important;left:0!important;right:var(--c1)!important;width:auto!important}
 #ptz .card>.ft .dots,#ptz .card>.ft .oh-n{position:absolute!important;left:calc(100% + var(--c1) - 16px - 69px)!important;right:auto!important;top:50%;transform:translateY(-50%);width:69px!important;justify-content:flex-start!important;justify-self:auto!important;text-align:left}
-#songsMenu .panel{width:100%!important;height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - max(10px,env(safe-area-inset-bottom)))!important;max-height:none!important}
+#songsMenu .panel{width:100%!important;height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - max(10px,env(safe-area-inset-bottom)));max-height:none!important}
 #guide .card{width:min(calc(100vw - 32px),860px)!important;display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto}
 #guide .card>.hd{grid-column:2;grid-row:1;align-self:start}
 #guide .pic{grid-column:1;grid-row:1/3;margin:16px 0 16px 16px!important;align-self:center}#guide .ft{grid-column:2;grid-row:2}}
-@media (orientation:landscape) and (max-height:560px){html.fixh #ptz canvas{height:calc(var(--apph) - 78px)!important}html.fixh #songsMenu .panel{height:calc(var(--apph) - 76px)!important}}`;document.head.appendChild(st)})();
+@media (orientation:landscape) and (max-height:560px){html.fixh #ptz canvas{height:calc(var(--apph) - 78px)!important}html.fixh #songsMenu .panel{height:calc(var(--apph) - 76px)}}`;document.head.appendChild(st)})();
+function LAND(){return innerWidth>innerHeight&&innerHeight<=560}
 function fitLines(el,max=.03){
   if(el.dataset.src==null)el.dataset.src=el.textContent;
   const words=el.dataset.src.trim().split(/ +/);if(words.length>2&&!/\u00a0/.test(words[words.length-1]))words.splice(-2,2,words[words.length-2]+' '+words[words.length-1]);
@@ -614,7 +616,7 @@ function medalWin(root,close){const r=MGRUN,k=MG_LEVEL+1,isNew=!((starsGet()[r.g
   setTimeout(()=>uiSound('collect'),450);const popAt=performance.now()+450+1180;const ft=root.querySelector('.ft');if(ft)ft.style.opacity=0;
   setTimeout(()=>{if(!root.isConnected)return;const c=root.querySelector('.card'),b=c.getBoundingClientRect();
     [...c.children].forEach(k=>k.animate([{opacity:getComputedStyle(k).opacity},{opacity:0}],{duration:200,fill:'forwards'}));
-    c.animate([{height:b.height+'px',width:b.width+'px'},{height:'58px',width:Math.min(innerWidth*.94,520)+'px'}],{duration:460,delay:140,easing:'cubic-bezier(.7,0,.3,1)',fill:'forwards'}).finished.then(()=>{openSongs({mode:'games',grow:true,medal:md,popAt});close()})},220)}
+    c.animate([{height:b.height+'px',width:b.width+'px'},{height:'58px',width:(LAND()?b.width:Math.min(innerWidth*.94,520))+'px'}],{duration:460,delay:140,easing:'cubic-bezier(.7,0,.3,1)',fill:'forwards'}).finished.then(()=>{openSongs({mode:'games',grow:true,medal:md,popAt});close()})},220)}
 function openSongs({reveal,grow,popAt,mode,medal}={}){if(document.getElementById('songsMenu'))return;duckGame(true);ouchCSS();if(!grow)uiSound('open');const got=COLL.get();
   const m=document.createElement('div');m.id='songsMenu';m.className='ow';m.dataset.mode=mode||'songs';const demos=mode==='demos';
   const games=mode==='games';
@@ -783,7 +785,11 @@ function loginGate(){return new Promise(res=>{const root=document.createElement(
   const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   root.innerHTML=`<div class="card"><div class="hd"><div class="t1">Sign in</div><button class="x" aria-label="Close">${X}</button></div><div class="pg"></div></div>`;
   const key=e=>e.stopPropagation();addEventListener('keydown',key,true);addEventListener('keyup',key,true);
-  const done=u=>{removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);root.remove();unzoom();res(u)};
+  const done=u=>{removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);
+    if(!u){root.remove();unzoom();res(u);return}
+    const bk=document.createElement('div');bk.style.cssText='position:fixed;inset:0;background:#000;z-index:200;opacity:0;transition:opacity .35s ease';document.body.appendChild(bk);
+    requestAnimationFrame(()=>bk.style.opacity=1);setTimeout(()=>{root.remove();unzoom();res(u);
+      const iv=setInterval(()=>{if(state.mode==='cut'||state.mode==='play'||state.mode==='guide'||state.mode==='title'){clearInterval(iv);setTimeout(()=>{bk.style.transition='opacity .6s ease';bk.style.opacity=0;setTimeout(()=>bk.remove(),650)},state.mode==='title'?0:250)}},100)},380)};
   ['pointerdown','touchstart','mousedown','wheel','click'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   root.querySelector('.x').onclick=()=>{uiSound('close');done(null)};
   codeLogin(root.querySelector('.pg'),u=>done(u),'Sign in to play. Your progress is saved to your account, so you can carry on where you left off.')})}
@@ -828,7 +834,7 @@ function songWin(root,song,close){if(MGRUN&&MGRUN.had&&MGRUN.g.song===song)retur
   setTimeout(()=>uiSound('collect'),450);const popAt=performance.now()+450+1180;const ft=root.querySelector('.ft');if(ft)ft.style.opacity=0;
   setTimeout(()=>{if(!root.isConnected)return;const c=root.querySelector('.card'),r=c.getBoundingClientRect();
     [...c.children].forEach(k=>k.animate([{opacity:getComputedStyle(k).opacity},{opacity:0}],{duration:200,fill:'forwards'}));
-    c.animate([{height:r.height+'px',width:r.width+'px'},{height:'58px',width:Math.min(innerWidth*.94,520)+'px'}],{duration:460,delay:140,easing:'cubic-bezier(.7,0,.3,1)',fill:'forwards'}).finished.then(()=>{openSongs({reveal:song,grow:true,popAt});close();setTimeout(songNudge,Math.max(0,popAt-performance.now()))})},220)}
+    c.animate([{height:r.height+'px',width:r.width+'px'},{height:'58px',width:(LAND()?r.width:Math.min(innerWidth*.94,520))+'px'}],{duration:460,delay:140,easing:'cubic-bezier(.7,0,.3,1)',fill:'forwards'}).finished.then(()=>{openSongs({reveal:song,grow:true,popAt});close();setTimeout(songNudge,Math.max(0,popAt-performance.now()))})},220)}
 // a Sims-style floating marker over something you can use: Co's black spiral, stacked cut-outs give it thickness
 function plumbob(scene,x,y,z){const g=new THREE.Group(),tx=new THREE.TextureLoader().load(V('l3/spiral.png'));tx.colorSpace=THREE.SRGBColorSpace;
   const S=.7,geo=new THREE.PlaneGeometry(S*509/512,S),N=10,D=.04;
@@ -1109,12 +1115,12 @@ function affirmations({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderC
   const wrap=(txt,max)=>{const out=[];let cur='';for(const w of txt.split(' ')){const tr=cur?cur+' '+w:w;if(cx.measureText(tr).width>max&&cur){out.push(cur);cur=w}else cur=tr}out.push(cur);return out};
   const draw=()=>{cx.clearRect(0,0,W,H);cx.fillStyle='#fafaf9';cx.fillRect(0,0,W,H);
     // affirmation
-    const LS=innerWidth>innerHeight&&innerHeight<=560,fs=LS?22:Math.round(Math.min(W*.075,30,H*.11));cx.font=`500 ${fs}px ${FONT}`;cx.textAlign='center';cx.textBaseline='alphabetic';
-    const ls=wrap(tx.s,W*.82),lh=fs*1.18,ty0=Math.max(fs+14,H*.24-lh),ty=Math.max(fs+10,ty0-lh*.45);cx.save();cx.globalAlpha=tx.a;cx.fillStyle=tx.grey?'rgba(0,0,0,.35)':'#000';
-    ls.forEach((l,i)=>cx.fillText(l,W/2,ty+i*lh));cx.restore();
+    const LS=LAND(),fs=LS?22:Math.round(Math.min(W*.075,30,H*.11));cx.font=`${LS?400:500} ${fs}px ${FONT}`;if(LS&&'letterSpacing' in cx)cx.letterSpacing='-0.66px';cx.textAlign='center';cx.textBaseline='alphabetic';
+    const ls=wrap(tx.s,W*.82),lh=LS?30:fs*1.18,ty0=Math.max(fs+14,H*.24-lh),ty=LS?39:Math.max(fs+10,ty0-lh*.45);cx.save();cx.globalAlpha=tx.a;cx.fillStyle=tx.grey?'rgba(0,0,0,.35)':'#000';
+    ls.forEach((l,i)=>cx.fillText(l,W/2,ty+i*lh));cx.restore();if('letterSpacing' in cx)cx.letterSpacing='0px';
     // gauge
     // the gauge sits just under the affirmation (same size as before), not down at the footer
-    const FT=LS?118:64,res=LS?ls.length:(H<380?2:3),gTop=ty0+(res-1)*lh+(LS?40:30),R=Math.max(40,Math.min(W*.38,H*.42,H-FT-30-gTop)),gy=gTop+R,gx=W/2,th=Math.max(14,R*.16);
+    const FT=LS?118:64,res=LS?ls.length:(H<380?2:3),gTop=ty0+(res-1)*lh+(LS?40:30),R=LS?Math.max(40,Math.min(W*.3,H-205)):Math.max(40,Math.min(W*.38,H*.42,H-FT-30-gTop)),gy=LS?H-104:gTop+R,gx=W/2,th=Math.max(14,R*.16);
     const arc=(a0,a1,c,wd=th)=>{cx.beginPath();cx.arc(gx,gy,R,-Math.PI/2+a0,-Math.PI/2+a1);cx.strokeStyle=c;cx.lineWidth=wd;cx.lineCap='butt';cx.stroke()};
     arc(-Math.PI/2,Math.PI/2,'#ececea');
     // confidence fill: pink from the left, eased
