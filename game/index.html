@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796419016";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796419705";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -150,6 +150,15 @@ const wakeAudio=()=>{const c=AU.ctx;if(!c)return;
   if(typeof keepAlive!=='undefined'&&keepAlive&&keepAlive.paused)keepAlive.play().catch(()=>{});
   if(state.mode==='cut'&&vid.paused&&vid.src)vid.play().catch(()=>{})};
 ['pointerdown','pointerup','touchstart','touchend','click','keydown'].forEach(t=>addEventListener(t,wakeAudio,{capture:true,passive:true}));
+// iPhone: a video with sound may only start from a tap. The first intro now starts several seconds after the last tap (the loading
+// image holds 4 s), so the video player is unlocked on the player's taps beforehand: a silent play-and-pause, once. After that
+// Safari lets it play with sound whenever the game asks (as it already did for every intro after the first).
+let vidOK=false;
+function vidUnlock(){if(vidOK||state.mode==='cut'||cut.style.display==='block'||!vid.paused)return;
+  const lv=LEVELS[Math.max(0,START)],src=(lv&&lv.intro)||'shared/loading.mp4';
+  vid.muted=true;vid.src=V(src);const p=vid.play();
+  if(p)p.then(()=>{if(state.mode!=='cut'){vid.pause();vid.currentTime=0}vid.muted=false;vidOK=true}).catch(()=>{vid.muted=false})}
+['touchend','click','keydown'].forEach(t=>addEventListener(t,vidUnlock,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audioAway=true;else wakeAudio()});
 addEventListener('pagehide',()=>{audioAway=true});addEventListener('pageshow',wakeAudio);addEventListener('focus',wakeAudio);
 const amb={want:false,volume:.55,
@@ -184,7 +193,7 @@ if(typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src])COLL.add(SONG_CUTS[src]);state
     if(hold){vid.ontimeupdate=null;$('skip').style.display='none';onEnd();return}   // the end of a level: the video's black last frame stays up, nothing of the game shows again
     cut.style.display='none';onEnd();requestAnimationFrame(()=>{fade.style.transition='opacity .9s';fade.style.opacity=0});amb.play();if(wall)wall.play().catch(()=>{})};
   vid.ontimeupdate=hold?()=>{if(vid.duration&&vid.currentTime>vid.duration-.4){fade.style.transition='none';fade.style.opacity=1}}:null;
-  vid.onended=done;$('skip').onclick=skippable?done:null;vid.play().catch(()=>{})}
+  vid.onended=done;$('skip').onclick=skippable?done:null;vid.muted=false;vid.play().catch(()=>{})}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const fadeTo=(o,s=.9)=>{fade.style.transition=`opacity ${s}s`;fade.style.opacity=o;return wait(s*1000)};
 
@@ -3030,9 +3039,9 @@ function startLevel(i,L,introDone){window.songsBtnKeep=Infinity;LV=L.lv;R=L.r;sc
   if(LV.arriveSong&&COLL.has(LV.arriveSong)){setTimeout(songGot,1500);window.songsBtnKeep=performance.now()+1500+1100+1700}else window.songsBtnKeep=0}
 let said={};
 function introPlaying(){return new Promise(res=>{const t0=performance.now(),tx=$('holdTxt');let tap=null;
-  const fin=()=>{vid.removeEventListener('playing',fin);clearInterval(iv);if(tap){removeEventListener('pointerdown',tap,true);tx.hidden=true;tx.textContent=''}res()};
+  const fin=()=>{vidOK=true;vid.removeEventListener('playing',fin);clearInterval(iv);if(tap){removeEventListener('pointerdown',tap,true);tx.hidden=true;tx.textContent=''}res()};
   vid.addEventListener('playing',fin);
-  const iv=setInterval(()=>{if(!tap&&vid.paused&&vid.readyState>=3&&performance.now()-t0>3000){tx.textContent='Tap to continue';tx.hidden=false;tap=()=>{vid.play().catch(()=>{})};addEventListener('pointerdown',tap,true)}},500)})}
+  const iv=setInterval(()=>{if(!tap&&vid.paused&&performance.now()-t0>3000){tx.textContent='Tap to continue';tx.hidden=false;tap=()=>{vid.play().catch(()=>{})};addEventListener('pointerdown',tap,true)}},500)})}
 // a level with an intro: the intro plays as soon as it can (the loading image holds until it's actually playing), and the level
 // downloads behind it, starting a few seconds in so the video has a head start on the connection. If the level isn't ready when
 // the intro ends, the loading image comes back until it is.
