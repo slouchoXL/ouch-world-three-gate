@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796425370";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796426100";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -359,6 +359,7 @@ tokens:[[59.5,5.6,1.6]], // Doomscroll: on the lab equipment on the right, up th
     const LM_INT=Number(Q.get('lm'))||.16,EMISSIVE=Number(Q.get('em'))||2.4,GLOW=Number(Q.get('glow'))||.35,SCR=Number(Q.get('scr'))||1.3;
     // the big video wall: muted and looping
     const wv=document.createElement('video');wv.src=V(d+'screen.mp4');wv.muted=true;wv.loop=true;wv.playsInline=true;wv.setAttribute('playsinline','');wv.preload='auto';wv.crossOrigin='anonymous';R.wall=wv;
+    const wallReady=new Promise(res=>{const ok=()=>res();wv.addEventListener('loadeddata',ok,{once:true});wv.addEventListener('error',ok,{once:true});setTimeout(ok,30000);wv.play().then(()=>wv.pause()).catch(()=>{})});   // muted, so it may load straight away (iPhone only fetches a video once asked to play)
     const wallTex=new THREE.VideoTexture(wv);wallTex.colorSpace=THREE.SRGBColorSpace;wallTex.flipY=false; // glTF UVs: no flip
     R.textures=[wallTex];
     // LED wall look: saturation and brightness past normal (drawn untone-mapped, like a light source)
@@ -404,7 +405,7 @@ tokens:[[59.5,5.6,1.6]], // Doomscroll: on the lab equipment on the right, up th
     key.castShadow=!MOBILE;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-14,right:14,top:22,bottom:-22,near:1,far:80});key.shadow.bias=-.0004;
     R.floors=fl.walk;const BODY=Number(Q.get('body'))||.24; // Sloucho's half-width at the shoulders: how close his centre gets to a rail
     R.boxes=fl.boxes.map(([x0,x1,z0,z1])=>({x0,x1,z0,z1,r:.3})).concat((fl.rails||[]).map(([x0,x1,z0,z1])=>({x0,x1,z0,z1,r:BODY})));
-    R.hasSong=false;R.said={};R.doorCool=0;
+    R.hasSong=false;R.said={};R.doorCool=0;await wallReady;
     await Promise.all([['alarming','vo_alarming'],['through','vo_through'],['door','vo_door'],['eject','sfx_eject']].map(([k,f])=>loadBuf(k,d+f+'.mp3')).concat([loadBuf('enter','l3/sfx_enter.mp3'),loadBuf('cantgoback','l6/vo_cantgoback.mp3')]));
   },
   intro:'l2/intro.mp4',
@@ -809,12 +810,16 @@ function loginGate(starts=()=>true,intro='Sign in to play. Your progress is save
   const key=e=>e.stopPropagation();addEventListener('keydown',key,true);addEventListener('keyup',key,true);
   const done=u=>{removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);
     if(!u||!starts(u)){root.remove();unzoom();res(u);return}
-    const bk=document.createElement('div');bk.style.cssText='position:fixed;inset:0;background:#000;z-index:200;opacity:0;transition:opacity .35s ease';document.body.appendChild(bk);
-    requestAnimationFrame(()=>bk.style.opacity=1);setTimeout(()=>{root.remove();unzoom();res(u);
-      const iv=setInterval(()=>{const ld=state.mode==='loading'&&holdEl.style.display==='grid'&&holdEl.style.opacity==='1';if(ld||state.mode==='cut'||state.mode==='play'||state.mode==='guide'||state.mode==='title'){clearInterval(iv);setTimeout(()=>{bk.style.transition='opacity .6s ease';bk.style.opacity=0;setTimeout(()=>bk.remove(),650)},state.mode==='title'?0:ld?850:250)}},100)},380)};
+    blackUntilGame(()=>{root.remove();unzoom();res(u)})};
   ['pointerdown','touchstart','mousedown','wheel','click'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   root.querySelector('.x').onclick=()=>{uiSound('close');done(null)};
   codeLogin(root.querySelector('.pg'),u=>done(u),intro)})}
+// fade to black now and stay black until the game has taken over (the loading image is up, or play), then lift.
+// then(): called once the screen is black (e.g. take a card away underneath)
+function blackUntilGame(then){const bk=document.createElement('div');bk.style.cssText='position:fixed;inset:0;background:#000;z-index:200;opacity:0;transition:opacity .35s ease';document.body.appendChild(bk);
+  requestAnimationFrame(()=>bk.style.opacity=1);
+  return new Promise(res=>setTimeout(()=>{then&&then();res();let n=0;
+    const iv=setInterval(()=>{n++;const ld=state.mode==='loading'&&holdEl.style.display==='grid'&&holdEl.style.opacity==='1';if(ld||state.mode==='cut'||state.mode==='play'||state.mode==='guide'||(state.mode==='title'&&n>3)){clearInterval(iv);setTimeout(()=>{bk.style.transition='opacity .6s ease';bk.style.opacity=0;setTimeout(()=>bk.remove(),650)},state.mode==='title'?0:ld?850:250)}},100)},380))}
 // a small card in the same style: a message and one or two buttons. Resolves with the index of the button pressed (-1: closed)
 function noticeCard(t1,text,btns=['OK']){return new Promise(res=>{const root=document.createElement('div');root.id='acct';root.style.zIndex=210;document.body.appendChild(root);
   const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -850,7 +855,7 @@ const pendClear=()=>{try{localStorage.removeItem(PEND_KEY)}catch(e){}};
 function progSave(i,mid){CUR_MID=!!mid;if(NOSAVE)return;try{if(!localStorage.getItem(TOKEN_KEY))return}catch(e){return}
   if(!RUN)RUN=newRun();
   const d={level:i,songs:[...COLL._m],mid:!!mid,run:RUN,stars:starsGet(),at:new Date().toISOString()};
-  if(mid&&LV&&R&&state.level===i){try{if(LV.st)d.st=LV.st(R)}catch(e){}const P=player.pos;d.pos={x:+P.x.toFixed(3),y:+P.y.toFixed(3),z:+P.z.toFixed(3),face:+(player.face||0).toFixed(3),yaw:+camYaw.toFixed(3)}}
+  if(mid&&LV&&R&&state.level===i){try{if(LV.st)d.st=LV.st(R)}catch(e){}if(R.said&&typeof R.said==='object')d.said=Object.keys(R.said).filter(k=>R.said[k]);const P=player.pos;d.pos={x:+P.x.toFixed(3),y:+P.y.toFixed(3),z:+P.z.toFixed(3),face:+(player.face||0).toFixed(3),yaw:+camYaw.toFixed(3)}}
   pendSet({uid:UID,force:FORCE,data:d});progKick()}
 let progBusy=false,progTry=0,progTimer=null,progRun=Promise.resolve();
 function progKick(){if(progBusy)return progRun;return progRun=progSend()}   // resolves once the device's latest save has been dealt with (or has to wait for a retry)
@@ -902,7 +907,8 @@ async function gateThen(kind){if(gating)return;gating=true;wake();
     if(!u){u=await loginGate(decide);if(!u)return}
     UID=u.id;const q=progMeta(u),has=resOK(q);starsFromAcct(q);
     if(kind==='begin'&&has||kind==='continue'&&!has){RESUME=has?q:null;COLL._m=has?[...(q.songs||[])]:[];if(has&&(START!==q.level||preLv!==q.level)){START=q.level;preloadFirst()}progTitle(true);return}
-    if(kind==='new'&&has){const k=await noticeCard('New Game','Start again from the first level? This replaces your saved progress.',['New Game','Cancel']);if(k!==0)return}
+    if(kind==='new'&&has){const k=await noticeCard('New Game','Start again from the first level? This replaces your saved progress.',['New Game','Cancel']);if(k!==0)return;await blackUntilGame()}
+    if(kind==='restart')await blackUntilGame();
     startRun(kind==='continue'||kind==='begin'&&q&&q.run?q:null);progKick();   // Begin with an untouched run on the account (another device just started one) joins it
     if(state.mode==='title'){wake();titleGo()}}finally{gating=false}}
 function titleGo(){holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume();begin()}
@@ -3115,6 +3121,7 @@ function startLevel(i,L,introDone,mid){window.songsBtnKeep=Infinity;LV=L.lv;R=L.
   shoulderOn=true;shoulder=.35;
   fitStart();
   if(mid&&RESUME&&RESUME.level===i){try{if(LV.restore)LV.restore(R,RESUME.st||{})}catch(e){console.warn('[restore]',e)}
+    if(R.said&&Array.isArray(RESUME.said))for(const k of RESUME.said)R.said[k]=true;   // lines already heard aren't said again
     const q=RESUME.pos;if(q&&isFinite(q.x)&&isFinite(q.z)){player.pos.set(q.x,q.y,q.z);player.face=q.face||0;camYaw=q.yaw||0;camPitch=.18;fitStart()}}
   if(LV.intro&&introDone){if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play';amb.play();fade.style.transition='opacity .9s';fade.style.opacity=0}
   else if(LV.intro&&!mid)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;fitStart();if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
