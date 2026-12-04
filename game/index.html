@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796420735";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796421156";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -3029,7 +3029,8 @@ function fitStart(){if(!LV||!LV.camFix&&!LV.clampCam)return 0;let moved=0;
     if(_fc.distanceTo(_ft)>=want*.93)break;
     const x=player.pos.x,z=player.pos.z;LV.move(R,player.pos,-_fd.x/Math.hypot(_fd.x,_fd.z)*.1,-_fd.z/Math.hypot(_fd.x,_fd.z)*.1);if(Math.hypot(player.pos.x-x,player.pos.z-z)<.05)break;moved+=.1}
   camDist=LV.camera(R,_ft,_fd);return moved}
-function startLevel(i,L,introDone,mid){window.songsBtnKeep=Infinity;LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i,mid);amb.volume=LV.ambVol||.55;
+function startLevel(i,L,introDone,mid){window.songsBtnKeep=Infinity;LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i,mid);snapFeet=3;   // feet straight onto the floor on the first frames (no settling drop as the level appears)
+  amb.volume=LV.ambVol||.55;
   renderer.toneMapping=LV.render.tone;renderer.toneMappingExposure=Number(Q.get('exp'))||LV.render.exp;
   if(AU.world)AU.world.gain.value=LV.world;if(AU.ui)AU.ui.gain.value=LV.world;if(AU.mg)AU.mg.gain.value=LV.world;if(AU.duck&&!document.getElementById('songsMenu')){AU.duck.gain.cancelScheduledValues(0);AU.duck.gain.value=1}wall=R.wall||null;
   INTERACT=LV.interactions(R);said={};
@@ -3142,7 +3143,7 @@ addEventListener('resize',resize);resize();
 const reSize=()=>[60,250,600].forEach(t=>setTimeout(resize,t));addEventListener('orientationchange',reSize);visualViewport&&visualViewport.addEventListener('resize',reSize);addEventListener('resize',reSize);
 const clock=new THREE.Clock();const tgt=new THREE.Vector3(),cpos=new THREE.Vector3(),dir=new THREE.Vector3();
 let moveLock=null;   // a level can hold the walk direction (a yaw) while the stick stays held, e.g. as a booth's camera swings round
-let camDist=2.9,shoulder=.35,shoulderOn=true,exitK=0,exitFrom=null;const lookAt=new THREE.Vector3(),lastLook=new THREE.Vector3(),_ev=new THREE.Vector3();
+let snapFeet=0,camDist=2.9,shoulder=.35,shoulderOn=true,exitK=0,exitFrom=null;const lookAt=new THREE.Vector3(),lastLook=new THREE.Vector3(),_ev=new THREE.Vector3();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
   if(!scene||!LV){return}
   if(state.mode==='play'&&(camStick.v.x||camStick.v.y)){camYaw-=camStick.v.x*dt*2.4*LOOK;camPitch=Math.max(-.25,Math.min(.9,camPitch+camStick.v.y*dt*1.6*LOOK))}
@@ -3156,7 +3157,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   if(sp>.05){const v=WALK_SPEED*sp*dt;if(free){player.pos.x+=mx/sp*v;player.pos.z+=mz/sp*v}else{LV.move(R,player.pos,mx/sp*v,mz/sp*v);figPush(R,player.pos)}player.face=lerpAng(player.face,Math.atan2(mx,mz),Math.min(1,dt*9))}
   walkW+=((sp>.05?1:0)-walkW)*Math.min(1,dt*7);
   if(rig){rig.position.copy(player.pos);rig.rotation.y=player.face}
-  if(mixer){if(walkA){walkA.setEffectiveWeight(walkW);walkA.timeScale=Math.max(.45,WALK_SPEED*sp/WALK_FOOT_SPEED);if(idleA)idleA.setEffectiveWeight(1-walkW)}mixer.update(dt);for(const [src,dst] of mirrorPairs){dst.position.copy(src.position);dst.quaternion.copy(src.quaternion);dst.scale.copy(src.scale)}model.updateMatrixWorld(true);footsteps();if(shoeMeshes.length){const gap=shoeMinY(13)-player.pos.y+FLOOR_SINK;model.position.y-=gap*Math.min(1,dt*14)}}
+  if(mixer){if(walkA){walkA.setEffectiveWeight(walkW);walkA.timeScale=Math.max(.45,WALK_SPEED*sp/WALK_FOOT_SPEED);if(idleA)idleA.setEffectiveWeight(1-walkW)}mixer.update(dt);for(const [src,dst] of mirrorPairs){dst.position.copy(src.position);dst.quaternion.copy(src.quaternion);dst.scale.copy(src.scale)}model.updateMatrixWorld(true);footsteps();if(shoeMeshes.length){const gap=shoeMinY(13)-player.pos.y+FLOOR_SINK;model.position.y-=gap*(snapFeet>0?1:Math.min(1,dt*14));if(snapFeet>0)snapFeet--}}
   LV.update(R,dt);if(R.tokens)for(const t of R.tokens)t.userData.tick(performance.now()/1000);
   // interactions: inside a zone if the spot has one, otherwise within its radius
   near=null;if(state.mode==='play'){for(const it of INTERACT){if(!it.ok())continue;const p=player.pos;const inside=it.zone?(p.x>=it.zone.x[0]&&p.x<=it.zone.x[1]&&p.z>=it.zone.z[0]&&p.z<=it.zone.z[1]):Math.hypot(p.x-it.p.x,p.z-it.p.z)<it.r;if(inside&&Math.abs(p.y-it.p.y)<.6){near=it;break}}}
