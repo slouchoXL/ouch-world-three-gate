@@ -63,7 +63,6 @@ html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-
 .hide{display:none!important}
 html:not(.dev) #rst{display:none!important} /* the live game has no Restart button: it lives in the account menu. Skip stays for now */
 html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cut,html.fixh #fade,html.fixh #start,html.fixh .vig,html.fixh #ptz,html.fixh #guide,html.fixh #acct,html.fixh #songsMenu{bottom:auto!important;height:var(--apph)!important}
-@media (orientation:landscape){html.fixh #ptz canvas{height:calc(var(--apph) - 22px)!important}}
 </style>
 </head>
 <body>
@@ -84,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796403115";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796404298";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -447,19 +446,20 @@ const COLL={key:'ouch_songs',_m:[],get(){return this._m},
 // the game on the left, its title and text on the right (300 px), the buttons centred under the game, the dots (or Server Farming's count) at the bottom of the text column.
 // The intro cards split half and half, picture on the left.
 (()=>{const st=document.createElement('style');st.textContent=`@media (orientation:landscape) and (max-height:560px){
-#ptz,#guide,#songsMenu{padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;align-items:center!important}
+#guide{padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;align-items:center!important}
+#ptz,#songsMenu{padding:calc(max(12px,env(safe-area-inset-top)) + 54px) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;align-items:flex-start!important}
 #ptz .card{width:100%!important;max-width:none!important;display:grid!important;--c1:300px;grid-template-columns:minmax(0,1fr) var(--c1);grid-auto-rows:auto}
 #ptz .card>.hd{grid-column:2;grid-row:1;align-self:start}
 #ptz .card>:not(.hd){grid-column:1;grid-row:1}
-#ptz canvas{height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)) - 2px)!important;aspect-ratio:auto!important}
+#ptz canvas{height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - max(10px,env(safe-area-inset-bottom)) - 2px)!important;aspect-ratio:auto!important}
 #ptz .card>.ft{position:absolute!important;left:0!important;right:var(--c1)!important;width:auto!important}
 #ptz .card>.ft .dots,#ptz .card>.ft .oh-n{position:absolute!important;left:calc(100% + var(--c1) - 16px - 69px)!important;right:auto!important;top:50%;transform:translateY(-50%);width:69px!important;justify-content:flex-start!important;justify-self:auto!important;text-align:left}
-#songsMenu .panel{width:100%!important;height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)))!important;max-height:none!important}
+#songsMenu .panel{width:100%!important;height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 54px - max(10px,env(safe-area-inset-bottom)))!important;max-height:none!important}
 #guide .card{width:min(calc(100vw - 32px),860px)!important;display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto}
 #guide .card>.hd{grid-column:2;grid-row:1;align-self:start}
 #guide .pic{grid-column:1;grid-row:1/3;margin:16px 0 16px 16px!important;align-self:center}#guide .ft{grid-column:2;grid-row:2}}
-html.fixh #ptz canvas{height:calc(var(--apph) - 22px)!important}html.fixh #songsMenu .panel{height:calc(var(--apph) - 20px)!important}`;document.head.appendChild(st)})();
-function fitLines(el,max=.02){
+@media (orientation:landscape) and (max-height:560px){html.fixh #ptz canvas{height:calc(var(--apph) - 78px)!important}html.fixh #songsMenu .panel{height:calc(var(--apph) - 76px)!important}}`;document.head.appendChild(st)})();
+function fitLines(el,max=.03){
   if(el.dataset.src==null)el.dataset.src=el.textContent;
   const words=el.dataset.src.trim().split(/ +/);if(words.length>2&&!/\u00a0/.test(words[words.length-1]))words.splice(-2,2,words[words.length-2]+' '+words[words.length-1]);
   el.textContent='';const sp=words.map((w,i)=>{const s=document.createElement('span');s.textContent=w+(i<words.length-1?' ':'');el.appendChild(s);return s});
@@ -468,8 +468,8 @@ function fitLines(el,max=.02){
     sp.forEach(s=>{if(s.offsetTop!==top){lines.push([]);top=s.offsetTop}lines[lines.length-1].push(s)});
     for(let i=0;i<lines.length-1;i++){const L=lines[i],last=L[L.length-1],used=last.offsetLeft+last.offsetWidth-L[0].offsetLeft;
       const nx=lines[i+1][0],nw=nx.textContent.trimEnd(),m=document.createElement('span');m.style.cssText='position:absolute;visibility:hidden;white-space:pre';m.textContent=nw;el.appendChild(m);const ww=m.offsetWidth;m.remove();
-      const chars=L.reduce((a,s)=>a+s.textContent.length,0)+nw.length,need=used+ww-W+1,gaps=L.length,ws=Math.min(2,need/gaps),ls=Math.max(0,need-ws*gaps)/chars/fs;
-      if(need>0&&ls<=max&&!L.done){[...L,nx].forEach(s=>{s.style.wordSpacing=(-ws-.1).toFixed(2)+'px';if(ls)s.style.letterSpacing=(-ls-.002).toFixed(4)+'em'});L.done=1;changed=true;break}}
+      const chars=L.reduce((a,s)=>a+s.textContent.length,0)+nw.length,need=used+ww-W+1,ls=need/chars/fs;
+      if(need>0&&ls<=max&&!L.done){[...L,nx].forEach(s=>s.style.letterSpacing=(-ls-.002).toFixed(4)+'em');L.done=1;changed=true;break}}
     if(!changed)break}}
 function fitCards(){document.querySelectorAll('#ptz .hd .t2,#guide .hd .t2>span').forEach(e=>fitLines(e))}
 new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.id==='ptz'||n.id==='guide'))){const go=()=>requestAnimationFrame(fitCards);(document.fonts&&document.fonts.load?document.fonts.load('400 13px PPMori'):Promise.resolve()).then(go,go);setTimeout(go,400)}}).observe(document.body,{childList:true});
@@ -1109,12 +1109,12 @@ function affirmations({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderC
   const wrap=(txt,max)=>{const out=[];let cur='';for(const w of txt.split(' ')){const tr=cur?cur+' '+w:w;if(cx.measureText(tr).width>max&&cur){out.push(cur);cur=w}else cur=tr}out.push(cur);return out};
   const draw=()=>{cx.clearRect(0,0,W,H);cx.fillStyle='#fafaf9';cx.fillRect(0,0,W,H);
     // affirmation
-    const LS=W>H*1.25,fs=LS?Math.round(Math.min(20,H*.065)):Math.round(Math.min(W*.075,30,H*.11));cx.font=`500 ${fs}px ${FONT}`;cx.textAlign='center';cx.textBaseline='alphabetic';
+    const LS=innerWidth>innerHeight&&innerHeight<=560,fs=LS?22:Math.round(Math.min(W*.075,30,H*.11));cx.font=`500 ${fs}px ${FONT}`;cx.textAlign='center';cx.textBaseline='alphabetic';
     const ls=wrap(tx.s,W*.82),lh=fs*1.18,ty0=Math.max(fs+14,H*.24-lh),ty=Math.max(fs+10,ty0-lh*.45);cx.save();cx.globalAlpha=tx.a;cx.fillStyle=tx.grey?'rgba(0,0,0,.35)':'#000';
     ls.forEach((l,i)=>cx.fillText(l,W/2,ty+i*lh));cx.restore();
     // gauge
     // the gauge sits just under the affirmation (same size as before), not down at the footer
-    const FT=LS?118:64,res=LS?1:(H<380?2:3),gTop=ty0+(res-1)*lh+(LS?40:30),R=Math.max(40,Math.min(W*.38,H*.42,H-FT-30-gTop)),gy=gTop+R,gx=W/2,th=Math.max(14,R*.16);
+    const FT=LS?118:64,res=LS?ls.length:(H<380?2:3),gTop=ty0+(res-1)*lh+(LS?40:30),R=Math.max(40,Math.min(W*.38,H*.42,H-FT-30-gTop)),gy=gTop+R,gx=W/2,th=Math.max(14,R*.16);
     const arc=(a0,a1,c,wd=th)=>{cx.beginPath();cx.arc(gx,gy,R,-Math.PI/2+a0,-Math.PI/2+a1);cx.strokeStyle=c;cx.lineWidth=wd;cx.lineCap='butt';cx.stroke()};
     arc(-Math.PI/2,Math.PI/2,'#ececea');
     // confidence fill: pink from the left, eased
@@ -3085,7 +3085,7 @@ $('start').addEventListener('click',()=>{return;holdPlayback();if(AU.ctx&&AU.ctx
 function appH(){return document.documentElement.classList.contains('fixh')?parseFloat(document.documentElement.style.getPropertyValue('--apph'))||innerHeight:innerHeight}
 function resize(){const H=appH();renderer.setSize(innerWidth,H,false);camera.aspect=innerWidth/H;camera.fov=camera.aspect<.8?72:58;camera.updateProjectionMatrix()}
 // iPhone Home Screen app: after turning the phone the page can keep its old height and leave a black strip at the bottom; size everything to the real screen instead
-if(FS.ios&&FS.inst()){const fit=()=>{const land=innerWidth>innerHeight,H=land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),short=H-innerHeight>4;
+if(FS.ios&&FS.inst()){const fit=()=>{const land=innerWidth>innerHeight,H=Math.min(screen.width,screen.height),short=land&&H-innerHeight>4;
     document.documentElement.style.setProperty('--apph',H+'px');if(document.documentElement.classList.contains('fixh')!==short){document.documentElement.classList.toggle('fixh',short);resize()}};
   addEventListener('resize',()=>{fit();setTimeout(fit,250)});addEventListener('orientationchange',()=>setTimeout(fit,300));fit()}
 addEventListener('resize',resize);resize();
