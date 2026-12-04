@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796421156";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796423572";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -615,7 +615,7 @@ const GAMES=[{n:'Daily Affirmations',song:'fall4me',par:20,f:o=>affirmations(o)}
   {n:'Concrete Jungle',song:'Weightless',par:120,f:o=>sitework(o)}];
 let MG_LEVEL=0;   // which star a replay is for: 0, 1, 2 (stars already earned, capped at 2); it's played at difficulty tier MG_LEVEL+1 (tier 0 is the game's own) and winning earns star MG_LEVEL+1
 const starsGet=()=>{let m={};try{m=JSON.parse(localStorage.getItem('ouch_stars')||'{}')}catch(e){}for(const k in m)if(typeof m[k]==='string')m[k]=['bronze','silver','gold'].indexOf(m[k])+1;return m};
-function starsSave(n,k){const m=starsGet();if(!(m[n]>=k)){m[n]=k;try{localStorage.setItem('ouch_stars',JSON.stringify(m))}catch(e){}}}
+function starsSave(n,k){const m=starsGet();if(!(m[n]>=k)){m[n]=k;try{localStorage.setItem('ouch_stars',JSON.stringify(m))}catch(e){}if(state.level>=0)progSave(state.level,CUR_MID)}}
 const PINK='#ff2d9b',STAR_SVG=on=>`<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill="${on?PINK:'none'}" stroke="${on?PINK:'rgba(0,0,0,.28)'}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 let MGRUN=null;   // the mini-game started from Kibo's list: {g, t0, had (the song was already collected)}
 // a row: the game's name, and three stars (one per difficulty, pink once won) if its song is collected; none while the song is still to win
@@ -744,11 +744,12 @@ function openAccount(){if(document.getElementById('acct'))return;uiSound('open')
       const sl=pg.querySelector('input[type=range]');sl.value=LOOK;sl.oninput=()=>setLook(Number(sl.value))}
     if(c==='fullscreen'){pg.innerHTML='<p></p>'+(FS.and&&window.__bip?'<div class="bot"><button class="wide ins">Add to Home Screen</button></div>':'');const t=pg.querySelector('p');t.textContent=fsText();
       const ins=pg.querySelector('.ins');if(ins)ins.onclick=()=>{const b=window.__bip;if(!b)return;b.prompt();b.userChoice.then(r=>{if(r.outcome==='accepted'){t.textContent='Added. Open Broken Spirit from your Home Screen.';ins.remove()}window.__bip=null}).catch(()=>{})}}
-    if(c==='restart'){pg.innerHTML='<p>Start again from the first level. Any songs collected on this playthrough will be lost.</p><div class="bot"><button class="wide rst">Restart</button></div>';pg.querySelector('.rst').onclick=()=>{close();restart()}}
+    if(c==='restart'){pg.innerHTML='<p>Start again from the first level. Any songs collected on this playthrough will be lost.</p><div class="bot"><button class="wide rst">Restart</button></div>';pg.querySelector('.rst').onclick=()=>{close();restart();gateThen('restart')}}
     if(c==='account'){pg.innerHTML='<p>Loading…</p>';
-      const signedOut=()=>codeLogin(pg,u=>signedIn(u.email||''),'Sign in to save your progress and carry on where you left off.');
+      const signedOut=()=>codeLogin(pg,u=>{signedIn(u.email||'');if(state.mode==='title')refreshTitle()},'Sign in to save your progress and carry on where you left off.');
       const signedIn=email=>{pg.innerHTML='<p>You’re signed in as<br><b></b></p><div class="bot"><button class="wide soft out">Log out</button></div>';pg.querySelector('b').textContent=email;
-        pg.querySelector('.out').onclick=async()=>{try{await (await supa()).auth.signOut()}catch(e){}signedOut()}};
+        pg.querySelector('.out').onclick=async()=>{loggingOut=true;try{await (await supa()).auth.signOut({scope:'local'})}catch(e){}loggingOut=false;UID=null;
+          if(state.mode!=='title'){NOSAVE=true;close();backToTitle()}else{signedOut();refreshTitle()}}};
       supa().then(c=>c.auth.getUser()).then(({data})=>data&&data.user?signedIn(data.user.email||''):signedOut()).catch(()=>{pg.innerHTML='<p>Can’t reach sign-in right now.</p>'})}};
   // the bottom gap: the distance from the card's top to the top of the title's capitals
   {const cv=document.createElement('canvas').getContext('2d');cv.font="500 22px PPMori";const m=cv.measureText('M');
@@ -798,56 +799,119 @@ function codeLogin(pg,onOk,intro){
       catch(e){err.textContent=e.message==='offline'?'Can’t reach sign-in right now':'That code didn’t work, check it and try again';busy=false}};
     btn.onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});pg.querySelector('.back').onclick=step1};
   step1()}
-// before playing: sign in (the card can be closed, back to the title)
-function loginGate(){return new Promise(res=>{const root=document.createElement('div');root.id='acct';document.body.appendChild(root);
+// before playing: sign in (the card can be closed). starts(u): whether the game is about to start for this player (then the
+// screen fades to black on a correct code); otherwise the card just closes (e.g. back to the title to choose Continue / New Game)
+function loginGate(starts=()=>true,intro='Sign in to play. Your progress is saved to your account, so you can carry on where you left off.',t1='Sign in'){return new Promise(res=>{const root=document.createElement('div');root.id='acct';document.body.appendChild(root);
   const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  root.innerHTML=`<div class="card"><div class="hd"><div class="t1">Sign in</div><button class="x" aria-label="Close">${X}</button></div><div class="pg"></div></div>`;
+  root.innerHTML=`<div class="card"><div class="hd"><div class="t1"></div><button class="x" aria-label="Close">${X}</button></div><div class="pg"></div></div>`;root.querySelector('.t1').textContent=t1;
   const key=e=>e.stopPropagation();addEventListener('keydown',key,true);addEventListener('keyup',key,true);
   const done=u=>{removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);
-    if(!u){root.remove();unzoom();res(u);return}
+    if(!u||!starts(u)){root.remove();unzoom();res(u);return}
     const bk=document.createElement('div');bk.style.cssText='position:fixed;inset:0;background:#000;z-index:200;opacity:0;transition:opacity .35s ease';document.body.appendChild(bk);
     requestAnimationFrame(()=>bk.style.opacity=1);setTimeout(()=>{root.remove();unzoom();res(u);
       const iv=setInterval(()=>{const ld=state.mode==='loading'&&holdEl.style.display==='grid'&&holdEl.style.opacity==='1';if(ld||state.mode==='cut'||state.mode==='play'||state.mode==='guide'||state.mode==='title'){clearInterval(iv);setTimeout(()=>{bk.style.transition='opacity .6s ease';bk.style.opacity=0;setTimeout(()=>bk.remove(),650)},state.mode==='title'?0:ld?850:250)}},100)},380)};
   ['pointerdown','touchstart','mousedown','wheel','click'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   root.querySelector('.x').onclick=()=>{uiSound('close');done(null)};
-  codeLogin(root.querySelector('.pg'),u=>done(u),'Sign in to play. Your progress is saved to your account, so you can carry on where you left off.')})}
-// Begin / Continue / New Game: the fullscreen card (once, phones in a browser), then sign in if needed; a returning player who signs in goes straight to their level
+  codeLogin(root.querySelector('.pg'),u=>done(u),intro)})}
+// a small card in the same style: a message and one or two buttons. Resolves with the index of the button pressed (-1: closed)
+function noticeCard(t1,text,btns=['OK']){return new Promise(res=>{const root=document.createElement('div');root.id='acct';root.style.zIndex=210;document.body.appendChild(root);
+  const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  root.innerHTML=`<div class="card"><div class="hd"><div class="t1"></div><button class="x" aria-label="Close">${X}</button></div><div class="pg"><p></p><div class="bot">${btns.map((b,i)=>`<button class="wide${i?' soft':''}" data-i="${i}"${i?' style="margin-top:8px"':''}></button>`).join('')}</div></div></div>`;
+  root.querySelector('.t1').textContent=t1;root.querySelector('p').textContent=text;root.querySelectorAll('.bot button').forEach((b,i)=>b.textContent=btns[i]);
+  const key=e=>e.stopPropagation();addEventListener('keydown',key,true);addEventListener('keyup',key,true);
+  ['pointerdown','touchstart','mousedown','wheel','click'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
+  const done=i=>{removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);root.remove();res(i)};
+  root.querySelector('.x').onclick=()=>{uiSound('close');done(-1)};root.querySelectorAll('.bot button').forEach(b=>b.onclick=()=>done(+b.dataset.i))})}
+// ============================================================================
+// SAVED PROGRESS — the account is the only record. Every decision about where a player is (title, after any sign-in, on
+// Continue) reads the account fresh from the server, so they pick up where they left off on whatever device they sign in on.
+// Saved: the level, the songs, mid (part-way through the level, its intro seen), the mini-game stars, and the run (one
+// playthrough; a New Game starts a new run). A save only replaces the account's if it's the same run and at least as far
+// along, or it's a confirmed New Game. Otherwise another device has moved on: this one hands over and goes back to the title.
+// Each save is also kept on the device until the account has it (retried; sent on the next visit if the app was closed).
+// ============================================================================
+const PROG_KEY='bs_game',PEND_KEY='bs_prog_pending',TOKEN_KEY='sb-srdwkfjterotzjwzoauj-auth-token';
+function resOK(q){return !!(q&&q.level>=0&&q.level<LEVELS.length&&(q.level>0||q.mid))}
+function progScore(q){return q?(q.level||0)*1000+(q.songs||[]).length:-1}
+function newRun(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+const progMeta=u=>u?(u.user_metadata||{})[PROG_KEY]||null:null;
+function progLocal(){try{const t=JSON.parse(localStorage.getItem(TOKEN_KEY)||'null');return t&&t.user?progMeta(t.user):null}catch(e){return null}}
+function starsMerge(a,b){const m={...(a||{})};for(const k in (b||{}))if(!(m[k]>=b[k]))m[k]=b[k];return m}
+function starsFromAcct(q){if(!q||!q.stars)return;try{localStorage.setItem('ouch_stars',JSON.stringify(starsMerge(starsGet(),q.stars)))}catch(e){}}
+let RUN=null,FORCE=false,UID=null,CUR_MID=false,NOSAVE=false,RESUME=null;
+// the signed-in player, read from the server: a user, null (signed out), or an error (can't reach it)
+async function acctUser(){const c=await supa();const {data,error}=await c.auth.getUser();if(data&&data.user)return data.user;
+  if(!error||error.name==='AuthSessionMissingError'||error.status===401||error.status===403)return null;throw error}
+const pendGet=()=>{try{return JSON.parse(localStorage.getItem(PEND_KEY)||'null')}catch(e){return null}};
+const pendSet=v=>{try{localStorage.setItem(PEND_KEY,JSON.stringify(v))}catch(e){}};
+const pendClear=()=>{try{localStorage.removeItem(PEND_KEY)}catch(e){}};
+function progSave(i,mid){CUR_MID=!!mid;if(NOSAVE)return;try{if(!localStorage.getItem(TOKEN_KEY))return}catch(e){return}
+  if(!RUN)RUN=newRun();
+  pendSet({uid:UID,force:FORCE,data:{level:i,songs:[...COLL._m],mid:!!mid,run:RUN,stars:starsGet(),at:new Date().toISOString()}});progKick()}
+let progBusy=false,progTry=0,progTimer=null,progRun=Promise.resolve();
+function progKick(){if(progBusy)return progRun;return progRun=progSend()}   // resolves once the device's latest save has been dealt with (or has to wait for a retry)
+async function progSend(){let p=pendGet();if(!p)return;progBusy=true;
+  try{const c=await supa(),u=await acctUser();
+    if(!u){progBusy=false;if(state.mode!=='title')signedOutMidGame();return}   // kept on the device; sent once they sign back in
+    if(p.uid&&p.uid!==u.id){progBusy=false;return}               // another account's save: kept for when they sign in here again
+    const cur=progMeta(u);
+    if(!p.force&&cur&&((cur.run&&p.data.run&&cur.run!==p.data.run)||progScore(cur)>progScore(p.data))){pendClear();progBusy=false;handOver();return}
+    const data={...p.data,stars:starsMerge(cur&&cur.stars,p.data.stars)};
+    const {error}=await c.auth.updateUser({data:{[PROG_KEY]:data}});if(error)throw error;
+    const now=pendGet();if(now&&now.data&&now.data.at===p.data.at)pendClear();else if(now&&p.force)now.force=false,pendSet(now);
+    if(p.force)FORCE=false;progTry=0;progBusy=false;if(pendGet())return progSend()}
+  catch(e){console.warn('[progress]',e&&e.message);progBusy=false;progTry++;clearTimeout(progTimer);progTimer=setTimeout(progKick,Math.min(60000,3000*progTry))}}
+addEventListener('online',()=>progKick());
+// another device has moved on: tell them, and back to the title (Continue there picks up the newer save)
+let handing=false;
+async function handOver(){if(handing||state.mode==='title')return;handing=true;NOSAVE=true;
+  await noticeCard('Progress moved on','Your progress continued on another device. Continue from the title screen to pick up from there.');
+  handing=false;backToTitle()}
+function backToTitle(){restart()}
+// the title buttons, from the account
+async function refreshTitle(){let u=null;await progKick();try{u=await acctUser()}catch(e){return}
+  if(state.mode!=='title')return;UID=u?u.id:null;const q=progMeta(u);starsFromAcct(q);
+  RESUME=resOK(q)?q:null;COLL._m=RESUME?[...(RESUME.songs||[])]:[];const lv=RESUME?RESUME.level:0;progTitle(true);
+  if(START!==lv||preLv!==lv){START=lv;preloadFirst()}if(u)progKick()}
+// signed out while playing (expired, or signed out elsewhere): pause on the sign-in card. The same player signing back in
+// carries on with nothing lost; anyone else (or closing the card) goes back to the title
+let soCard=false;
+async function signedOutMidGame(){if(soCard||state.mode==='title'||loggingOut)return;soCard=true;const was=state.mode,vp=!vid.paused&&cut.style.display==='block';
+  if(was==='play')state.mode='menu';if(vp)vid.pause();
+  const u=await loginGate(()=>false,'You’ve been signed out. Sign in again to keep playing, your progress is kept.','Signed out');soCard=false;
+  if(u&&u.id===UID){if(state.mode==='menu'&&was==='play')state.mode='play';if(vp)vid.play().catch(()=>{});progKick()}else{NOSAVE=true;backToTitle()}}
+let loggingOut=false;
+supa().then(c=>c.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!loggingOut)setTimeout(()=>{if(state.mode==='title')refreshTitle();else signedOutMidGame()},0)})).catch(()=>{});
+// Begin / Continue / New Game (and Restart from the menu): the fullscreen card (once, phones in a browser), sign in if
+// needed, then the account decides: Begin with a save shows Continue / New Game instead; Continue resumes the account's
+// save; New Game asks before replacing a save
 let gating=false;
 function wake(){holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume()}
-async function gateThen(go){if(gating)return;gating=true;wake();
+function startRun(q){NOSAVE=false;handing=false;
+  if(q){RESUME=q;RUN=q.run||newRun();FORCE=false;COLL._m=[...(q.songs||[])];if(START!==q.level||preLv!==q.level){START=q.level;preloadFirst()}}
+  else{RESUME=null;RUN=newRun();FORCE=true;COLL._m=[];if(START!==0||preLv!==0){START=0;preloadFirst()}}}
+async function gateThen(kind){if(gating)return;gating=true;wake();
   try{if(fsEligible()&&!fsSeen())await fsCard();
-    let u=null;try{u=(await (await supa()).auth.getUser()).data.user}catch(e){}
-    if(!u){u=await loginGate();if(!u)return;
-      const q=(u.user_metadata||{})[PROG_KEY];
-      if(resOK(q)){RESUME=q;COLL._m=[...(q.songs||[])];if(START!==q.level){START=q.level;preloadFirst()}}}
-    if(state.mode==='title'){wake();go()}}finally{gating=false}}
-// ============================================================================
-// SAVED PROGRESS — signed-in players: the level they reached and the songs they had when they entered it are kept on their
-// account (Supabase user metadata, no extra table). The title screen then offers Continue, or a new game.
-// ============================================================================
-const PROG_KEY='bs_game';
-function resOK(q){return !!(q&&q.level>=0&&q.level<LEVELS.length&&(q.level>0||q.mid))}
-function progLocal(){try{const t=JSON.parse(localStorage.getItem('sb-srdwkfjterotzjwzoauj-auth-token')||'null');return t&&t.user?(t.user.user_metadata||{})[PROG_KEY]||null:null}catch(e){return null}}
-let progQ=Promise.resolve(),progLast=null;
-function progSave(i,mid){try{if(!localStorage.getItem('sb-srdwkfjterotzjwzoauj-auth-token'))return}catch(e){return}
-  const data={level:i,songs:[...COLL._m],mid:!!mid,at:new Date().toISOString()};progLast=data;
-  progQ=progQ.then(()=>progLast===data?supa().then(c=>c.auth.updateUser({data:{[PROG_KEY]:data}})).then(r=>{if(r&&r.error)console.warn('[progress]',r.error.message)}):null).catch(()=>{})}
-let RESUME=null;
+    await progKick();let u;try{u=await acctUser()}catch(e){await noticeCard('Can’t connect','Check your connection and try again.');return}
+    const decide=u=>{const has=resOK(progMeta(u));return kind==='restart'||(kind==='begin'&&!has)||(kind==='continue'&&has)||(kind==='new'&&!has)};
+    if(!u){u=await loginGate(decide);if(!u)return}
+    UID=u.id;const q=progMeta(u),has=resOK(q);starsFromAcct(q);
+    if(kind==='begin'&&has||kind==='continue'&&!has){RESUME=has?q:null;COLL._m=has?[...(q.songs||[])]:[];if(has&&(START!==q.level||preLv!==q.level)){START=q.level;preloadFirst()}progTitle(true);return}
+    if(kind==='new'&&has){const k=await noticeCard('New Game','Start again from the first level? This replaces your saved progress.',['New Game','Cancel']);if(k!==0)return}
+    startRun(kind==='continue'||kind==='begin'&&q&&q.run?q:null);progKick();   // Begin with an untouched run on the account (another device just started one) joins it
+    if(state.mode==='title'){wake();titleGo()}}finally{gating=false}}
 function titleGo(){holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume();begin()}
-function progTitle(){const st=$('start'),box=st.firstElementChild;let row=document.getElementById('titlePills');if(row&&(gating||state.mode!=='title'))return;   // once Begin / Continue / New Game is pressed the buttons stay as they are until the title has faded
+function progTitle(force){const st=$('start'),box=st.firstElementChild;let row=document.getElementById('titlePills');if(!force&&row&&(gating||state.mode!=='title'))return;   // once Begin / Continue / New Game is pressed the buttons stay as they are until the title has faded
   const on=resOK(RESUME),want=on?'resume':'begin';
   if(row&&row.dataset.k!==want){row.remove();row=null}
   if(!row){row=document.createElement('div');row.id='titlePills';row.dataset.k=want;
     row.innerHTML=on?'<button type="button" class="go">Continue</button><button type="button" class="new">New Game</button>':'<button type="button" class="begin">Begin</button>';
     box.querySelector('p').after(row);row.addEventListener('click',e=>e.stopPropagation());
-    if(on){row.querySelector('.go').onclick=()=>{if(state.mode==='title')gateThen(titleGo)};
-      row.querySelector('.new').onclick=()=>{if(state.mode!=='title')return;gateThen(()=>{RESUME=null;START=0;COLL._m=[];preloadFirst();titleGo()})}}
-    else row.querySelector('.begin').onclick=()=>{if(state.mode==='title')gateThen(titleGo)}}}
+    if(on){row.querySelector('.go').onclick=()=>{if(state.mode==='title')gateThen('continue')};
+      row.querySelector('.new').onclick=()=>{if(state.mode==='title')gateThen('new')}}
+    else row.querySelector('.begin').onclick=()=>{if(state.mode==='title')gateThen('begin')}}}
 function progInit(){const p=progLocal();if(resOK(p)){RESUME=p;START=p.level;COLL._m=[...(p.songs||[])]}progTitle();
-  // check the account itself (progress may have moved on from another device, or the player may have signed out elsewhere)
-  supa().then(c=>c.auth.getUser()).then(({data})=>{if(state.mode!=='title')return;const q=data&&data.user?(data.user.user_metadata||{})[PROG_KEY]:null;
-    const ok=resOK(q),lv=ok?q.level:0,was=RESUME?RESUME.level:0;RESUME=ok?q:null;COLL._m=ok?[...(q.songs||[])]:[];progTitle();
-    if(lv!==was){START=lv;preloadFirst()}}).catch(()=>{})}
+  refreshTitle()}   // then the account itself (progress may have moved on from another device, or they may have signed out elsewhere)
 // THE SONG WIN — every mini-game ends with this: collect sound, the game card folds up into a pill (top fixed),
 // the Songs menu grows down out of it, the padlock opens on the collect chime (1.18 s in) and the song appears
 // root: the mini-game overlay (its .card folds; its .ft footer fades), song: the title to collect, close: removes the mini-game
@@ -3080,8 +3144,8 @@ async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').c
 function finale(){unloadLevel();state.mode='end'}
 // the first part loads while the title screen shows; the tap starts it
 let START=0,JUMP=null;
-let preload=null;
-function preloadFirst(){$('load').textContent='Loading…';$('load').classList.remove('err');$('start').classList.add('busy');const me=preload=loadLevel(START).then(L=>{if(preload===me){$('load').textContent='';$('start').classList.remove('busy')}return L}).catch(e=>{console.error(e);if(preload===me){$('load').textContent='Could not load';$('load').classList.add('err');$('start').classList.remove('busy')}throw e});}
+let preload=null,preLv=-1;
+function preloadFirst(){preLv=START;$('load').textContent='Loading…';$('load').classList.remove('err');$('start').classList.add('busy');const me=preload=loadLevel(START).then(L=>{if(preload===me){$('load').textContent='';$('start').classList.remove('busy')}return L}).catch(e=>{console.error(e);if(preload===me){$('load').textContent='Could not load';$('load').classList.add('err');$('start').classList.remove('busy')}throw e});}
 async function begin(){state.mode='loading';const st=$('start');fade.style.transition='none';fade.style.opacity=1;
   st.style.transition='opacity .8s';st.style.opacity=0;await wait(820);st.classList.add('hide');st.style.transition='';st.style.opacity='';
   loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;
@@ -3120,7 +3184,7 @@ function footsteps(){if(!model||walkW<.4||!R)return;for(const f of ['ball_l','ba
   if(p!==undefined&&p>.04&&y<=.04){const kind=LV.footKind(player.pos),l=R.steps[kind];if(l&&l.length){const s=playBuf(l[Math.floor(Math.random()*l.length)],(Number(Q.get('steps'))||1)*LV.stepGain[kind]*(.85+Math.random()*.3));if(s)s.playbackRate.value=.93+Math.random()*.14}}SFX.prev[f]=y}}
 const FLOOR_SINK=Number(Q.get('sink'))||.018; // soles sit slightly into the floor
 function restart(){START=0;RESUME=null;if(typeof COLL!=='undefined'){COLL._m=[];try{localStorage.removeItem(COLL.key)}catch(e){}stopSongs()}vid.pause();vid.onended=null;cut.style.display='none';loadEl.style.display='none';holdEl.style.display='none';$('holdTxt').hidden=true;amb.pause();unloadLevel();
-  state.mode='title';state.level=-1;subs.textContent='';subT=0;fade.style.transition='none';fade.style.opacity=0;$('start').classList.remove('hide');progTitle();preloadFirst()}
+  state.mode='title';state.level=-1;subs.textContent='';subT=0;fade.style.transition='none';fade.style.opacity=0;$('start').classList.remove('hide');RUN=null;FORCE=false;progTitle(true);preloadFirst();refreshTitle()}
 $('rst').addEventListener('click',restart);
 // iPhone: game sound (Web Audio) follows the silent switch and goes quiet whenever a cutscene video stops, unless the page asks for
 // 'playback' audio like a music or video app. Newer iOS: ask directly; older iOS: keep a silent loop playing to hold the same mode.
