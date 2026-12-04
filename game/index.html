@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796420409";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796420735";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -450,7 +450,7 @@ const DEMOS=[{title:'brokenspirit_[demo_071024]',demo:true,src:'https://ouch.wor
 const ALLT=()=>document.getElementById('songsMenu')?.dataset.mode==='demos'?DEMOS:SONGS;const tIdx=t=>ALLT().indexOf(t);
 const SONG_CUTS={'l2/terminal.mp4':'Something Else','l5/cutscene.mp4':'Angel','l4/mirror.mp4':'Catfished V2','l6/cutscene.mp4':'Fake','l8/cutscene.mp4':'Love is Fear'};
 const COLL={key:'ouch_songs',_m:[],get(){return this._m},
-  add(t){if(!this._m.includes(t))this._m.push(t)},has(t){return this._m.includes(t)}};try{localStorage.removeItem('ouch_songs')}catch(e){} // one playthrough only: a page load is a new game
+  add(t){if(!this._m.includes(t)){this._m.push(t);if(typeof state!=='undefined'&&state.level>=0)progSave(state.level,true)}},has(t){return this._m.includes(t)}};try{localStorage.removeItem('ouch_songs')}catch(e){} // one playthrough only: a page load is a new game
 // card text: title beside the X, text full width underneath; lines tightened slightly so a word doesn't drop and leave a gap; no single-word last lines
 (()=>{const st=document.createElement('style');st.textContent=`#ptz .hd,#guide .hd{display:grid!important;grid-template-columns:1fr auto!important;gap:0 12px!important;align-items:start!important}
 #ptz .hd>div:first-child,#guide .hd>div:first-child{display:contents}#ptz .hd .t1,#guide .hd .t1{grid-column:1;grid-row:1}#ptz .hd>.x,#guide .hd>.x{grid-column:2;grid-row:1}
@@ -818,21 +818,24 @@ async function gateThen(go){if(gating)return;gating=true;wake();
   try{if(fsEligible()&&!fsSeen())await fsCard();
     let u=null;try{u=(await (await supa()).auth.getUser()).data.user}catch(e){}
     if(!u){u=await loginGate();if(!u)return;
-      const q=(u.user_metadata||{})[PROG_KEY],lv=q&&q.level>0&&q.level<LEVELS.length?q.level:0;
-      if(lv){RESUME=q;START=lv;COLL._m=[...(q.songs||[])];preloadFirst()}}
+      const q=(u.user_metadata||{})[PROG_KEY];
+      if(resOK(q)){RESUME=q;COLL._m=[...(q.songs||[])];if(START!==q.level){START=q.level;preloadFirst()}}}
     if(state.mode==='title'){wake();go()}}finally{gating=false}}
 // ============================================================================
 // SAVED PROGRESS — signed-in players: the level they reached and the songs they had when they entered it are kept on their
 // account (Supabase user metadata, no extra table). The title screen then offers Continue, or a new game.
 // ============================================================================
 const PROG_KEY='bs_game';
+function resOK(q){return !!(q&&q.level>=0&&q.level<LEVELS.length&&(q.level>0||q.mid))}
 function progLocal(){try{const t=JSON.parse(localStorage.getItem('sb-srdwkfjterotzjwzoauj-auth-token')||'null');return t&&t.user?(t.user.user_metadata||{})[PROG_KEY]||null:null}catch(e){return null}}
-function progSave(i){try{if(!localStorage.getItem('sb-srdwkfjterotzjwzoauj-auth-token'))return}catch(e){return}
-  supa().then(c=>c.auth.updateUser({data:{[PROG_KEY]:{level:i,songs:[...COLL._m],at:new Date().toISOString()}}})).then(r=>{if(r&&r.error)console.warn('[progress]',r.error.message)}).catch(()=>{})}
+let progQ=Promise.resolve(),progLast=null;
+function progSave(i,mid){try{if(!localStorage.getItem('sb-srdwkfjterotzjwzoauj-auth-token'))return}catch(e){return}
+  const data={level:i,songs:[...COLL._m],mid:!!mid,at:new Date().toISOString()};progLast=data;
+  progQ=progQ.then(()=>progLast===data?supa().then(c=>c.auth.updateUser({data:{[PROG_KEY]:data}})).then(r=>{if(r&&r.error)console.warn('[progress]',r.error.message)}):null).catch(()=>{})}
 let RESUME=null;
 function titleGo(){holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume();begin()}
 function progTitle(){const st=$('start'),box=st.firstElementChild;let row=document.getElementById('titlePills');if(row&&(gating||state.mode!=='title'))return;   // once Begin / Continue / New Game is pressed the buttons stay as they are until the title has faded
-  const on=!!(RESUME&&RESUME.level>0),want=on?'resume':'begin';
+  const on=resOK(RESUME),want=on?'resume':'begin';
   if(row&&row.dataset.k!==want){row.remove();row=null}
   if(!row){row=document.createElement('div');row.id='titlePills';row.dataset.k=want;
     row.innerHTML=on?'<button type="button" class="go">Continue</button><button type="button" class="new">New Game</button>':'<button type="button" class="begin">Begin</button>';
@@ -840,10 +843,10 @@ function progTitle(){const st=$('start'),box=st.firstElementChild;let row=docume
     if(on){row.querySelector('.go').onclick=()=>{if(state.mode==='title')gateThen(titleGo)};
       row.querySelector('.new').onclick=()=>{if(state.mode!=='title')return;gateThen(()=>{RESUME=null;START=0;COLL._m=[];preloadFirst();titleGo()})}}
     else row.querySelector('.begin').onclick=()=>{if(state.mode==='title')gateThen(titleGo)}}}
-function progInit(){const p=progLocal();if(p&&p.level>0&&p.level<LEVELS.length){RESUME=p;START=p.level;COLL._m=[...(p.songs||[])]}progTitle();
+function progInit(){const p=progLocal();if(resOK(p)){RESUME=p;START=p.level;COLL._m=[...(p.songs||[])]}progTitle();
   // check the account itself (progress may have moved on from another device, or the player may have signed out elsewhere)
   supa().then(c=>c.auth.getUser()).then(({data})=>{if(state.mode!=='title')return;const q=data&&data.user?(data.user.user_metadata||{})[PROG_KEY]:null;
-    const lv=q&&q.level>0&&q.level<LEVELS.length?q.level:0,was=RESUME?RESUME.level:0;RESUME=lv?q:null;COLL._m=lv?[...(q.songs||[])]:[];progTitle();
+    const ok=resOK(q),lv=ok?q.level:0,was=RESUME?RESUME.level:0;RESUME=ok?q:null;COLL._m=ok?[...(q.songs||[])]:[];progTitle();
     if(lv!==was){START=lv;preloadFirst()}}).catch(()=>{})}
 // THE SONG WIN — every mini-game ends with this: collect sound, the game card folds up into a pill (top fixed),
 // the Songs menu grows down out of it, the padlock opens on the collect chime (1.18 s in) and the song appears
@@ -3026,7 +3029,7 @@ function fitStart(){if(!LV||!LV.camFix&&!LV.clampCam)return 0;let moved=0;
     if(_fc.distanceTo(_ft)>=want*.93)break;
     const x=player.pos.x,z=player.pos.z;LV.move(R,player.pos,-_fd.x/Math.hypot(_fd.x,_fd.z)*.1,-_fd.z/Math.hypot(_fd.x,_fd.z)*.1);if(Math.hypot(player.pos.x-x,player.pos.z-z)<.05)break;moved+=.1}
   camDist=LV.camera(R,_ft,_fd);return moved}
-function startLevel(i,L,introDone){window.songsBtnKeep=Infinity;LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i);amb.volume=LV.ambVol||.55;
+function startLevel(i,L,introDone,mid){window.songsBtnKeep=Infinity;LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i,mid);amb.volume=LV.ambVol||.55;
   renderer.toneMapping=LV.render.tone;renderer.toneMappingExposure=Number(Q.get('exp'))||LV.render.exp;
   if(AU.world)AU.world.gain.value=LV.world;if(AU.ui)AU.ui.gain.value=LV.world;if(AU.mg)AU.mg.gain.value=LV.world;if(AU.duck&&!document.getElementById('songsMenu')){AU.duck.gain.cancelScheduledValues(0);AU.duck.gain.value=1}wall=R.wall||null;
   INTERACT=LV.interactions(R);said={};
@@ -3035,7 +3038,7 @@ function startLevel(i,L,introDone){window.songsBtnKeep=Infinity;LV=L.lv;R=L.r;sc
   shoulderOn=true;shoulder=.35;
   fitStart();
   if(LV.intro&&introDone){if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play';amb.play();fade.style.transition='opacity .9s';fade.style.opacity=0}
-  else if(LV.intro)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;fitStart();if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
+  else if(LV.intro&&!mid)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;fitStart();if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
   else{state.mode='play';amb.play();fade.style.transition='none';fade.style.opacity=0}
   if(LV.arriveSong&&COLL.has(LV.arriveSong)){setTimeout(songGot,1500);window.songsBtnKeep=performance.now()+1500+1100+1700}else window.songsBtnKeep=0}
 let said={};
@@ -3082,11 +3085,12 @@ async function begin(){state.mode='loading';const st=$('start');fade.style.trans
   st.style.transition='opacity .8s';st.style.opacity=0;await wait(820);st.classList.add('hide');st.style.transition='';st.style.opacity='';
   loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;
   const held=wait(1500+4000);   // the loading image stays up at least 4 s (the black after sign-in takes ~1.5 s to lift off it)
-  if(LEVELS[START].intro){await held;await introFirst(START,()=>preload);return}
+  const mid=!!(RESUME&&RESUME.mid&&RESUME.level===START);   // part-way through this level last time: no intro again
+  if(LEVELS[START].intro&&!mid){await held;await introFirst(START,()=>preload);return}
   let L=null;try{L=await preload}catch(e){$('holdTxt').hidden=false;$('holdTxt').textContent='Could not load';return}
   try{renderer.compile(L.sc,camera)}catch(e){}
-  const playing=LEVELS[START].intro?introPlaying():wait(300);
-  await held;startLevel(START,L);await playing;holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none'}
+  const playing=LEVELS[START].intro&&!mid?introPlaying():wait(300);
+  await held;startLevel(START,L,false,mid);await playing;holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none'}
 
 // ============================================================================
 // input
