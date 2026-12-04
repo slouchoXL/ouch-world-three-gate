@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796410672";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796412507";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -174,9 +174,12 @@ function songNudge(){const b=document.getElementById('songsBtn');if(!b)return;  
 function toast(text,secs=4.5){const t=document.createElement('div');t.className='toast';t.textContent=text;document.body.appendChild(t);
   t.animate([{opacity:0,transform:'translate(-50%,-6px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:350,easing:'ease-out',fill:'forwards'});
   setTimeout(()=>t.animate([{opacity:1},{opacity:0}],{duration:450,fill:'forwards'}).finished.then(()=>t.remove()),secs*1000)}
+// a level's intro video downloads along with the level (into memory), so it can start the moment the level is ready; if that fails it streams as before
+const PREV={};
+function prefetchVid(src){if(PREV[src])return Promise.resolve();return fetch(V(src)).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>{PREV[src]=URL.createObjectURL(b)}).catch(e=>console.warn('[intro]',src,e))}
 function playCut(src,onEnd,{skippable=true,hold=false}={}){ // hold: stay on black when it ends (the end of a level)
-if(typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src])COLL.add(SONG_CUTS[src]);state.mode='cut';cut.style.display='block';$('subs').textContent='';$('skip').style.display=skippable?'':'none';vid.src=V(src);vid.currentTime=0;MIX.cut=src;if(MIX.vidGain)MIX.vidGain.gain.value=mixG(src);else vid.volume=Math.min(1,mixG(src));amb.pause();if(wall)wall.pause();
-  const done=()=>{vid.onended=null;$('skip').onclick=null;vid.pause();
+if(typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src])COLL.add(SONG_CUTS[src]);state.mode='cut';cut.style.display='block';$('subs').textContent='';$('skip').style.display=skippable?'':'none';vid.src=PREV[src]||V(src);vid.currentTime=0;MIX.cut=src;if(MIX.vidGain)MIX.vidGain.gain.value=mixG(src);else vid.volume=Math.min(1,mixG(src));amb.pause();if(wall)wall.pause();
+  const done=()=>{vid.onended=null;$('skip').onclick=null;vid.pause();if(PREV[src]){const u=PREV[src];delete PREV[src];setTimeout(()=>URL.revokeObjectURL(u),1000)}
     [0,250,800,1600].forEach(ms=>setTimeout(wakeAudio,ms));fade.style.transition='none';fade.style.opacity=1;const song=typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src];if(song&&!hold)songGot();
     if(hold){vid.ontimeupdate=null;$('skip').style.display='none';onEnd();return}   // the end of a level: the video's black last frame stays up, nothing of the game shows again
     cut.style.display='none';onEnd();requestAnimationFrame(()=>{fade.style.transition='opacity .9s';fade.style.opacity=0});amb.play();if(wall)wall.play().catch(()=>{})};
@@ -776,9 +779,9 @@ function codeLogin(pg,onOk,intro){
     btn.onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()})};
   const step2=email=>{pg.innerHTML=`<p>Enter the code we sent to <b></b> (check spam).</p><div class="bot"><div class="err"></div><input inputmode="numeric" autocomplete="one-time-code" placeholder="Code" maxlength="12"><button class="wide ok">Sign in</button><button class="wide soft back" style="margin-top:8px">Use a different email</button></div>`;
     pg.querySelector('b').textContent=email;const inp=pg.querySelector('input'),btn=pg.querySelector('.ok'),err=pg.querySelector('.err');inp.addEventListener('blur',unzoom);
-    const go=async()=>{const token=inp.value.replace(/\D/g,'');if(token.length<6){err.textContent='Enter the code from the email';return}btn.disabled=true;btn.textContent='Signing in…';err.textContent='';
+    let busy=false;const go=async()=>{const token=inp.value.replace(/\D/g,'');if(busy)return;if(token.length<6){err.textContent='Enter the code from the email';return}busy=true;err.textContent='';
       try{const c=await supa();const {data,error}=await c.auth.verifyOtp({email,token,type:'email'});if(error)throw error;onOk(data.user)}
-      catch(e){err.textContent=e.message==='offline'?'Can’t reach sign-in right now':'That code didn’t work, check it and try again';btn.disabled=false;btn.textContent='Sign in'}};
+      catch(e){err.textContent=e.message==='offline'?'Can’t reach sign-in right now':'That code didn’t work, check it and try again';busy=false}};
     btn.onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});pg.querySelector('.back').onclick=step1};
   step1()}
 // before playing: sign in (the card can be closed, back to the title)
@@ -790,7 +793,7 @@ function loginGate(){return new Promise(res=>{const root=document.createElement(
     if(!u){root.remove();unzoom();res(u);return}
     const bk=document.createElement('div');bk.style.cssText='position:fixed;inset:0;background:#000;z-index:200;opacity:0;transition:opacity .35s ease';document.body.appendChild(bk);
     requestAnimationFrame(()=>bk.style.opacity=1);setTimeout(()=>{root.remove();unzoom();res(u);
-      const iv=setInterval(()=>{if(state.mode==='cut'||state.mode==='play'||state.mode==='guide'||state.mode==='title'){clearInterval(iv);setTimeout(()=>{bk.style.transition='opacity .6s ease';bk.style.opacity=0;setTimeout(()=>bk.remove(),650)},state.mode==='title'?0:250)}},100)},380)};
+      const iv=setInterval(()=>{const ld=state.mode==='loading'&&holdEl.style.display==='grid'&&holdEl.style.opacity==='1';if(ld||state.mode==='cut'||state.mode==='play'||state.mode==='guide'||state.mode==='title'){clearInterval(iv);setTimeout(()=>{bk.style.transition='opacity .6s ease';bk.style.opacity=0;setTimeout(()=>bk.remove(),650)},state.mode==='title'?0:ld?850:250)}},100)},380)};
   ['pointerdown','touchstart','mousedown','wheel','click'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   root.querySelector('.x').onclick=()=>{uiSound('close');done(null)};
   codeLogin(root.querySelector('.pg'),u=>done(u),'Sign in to play. Your progress is saved to your account, so you can carry on where you left off.')})}
@@ -3009,7 +3012,7 @@ function fitStart(){if(!LV||!LV.camFix&&!LV.clampCam)return 0;let moved=0;
     if(_fc.distanceTo(_ft)>=want*.93)break;
     const x=player.pos.x,z=player.pos.z;LV.move(R,player.pos,-_fd.x/Math.hypot(_fd.x,_fd.z)*.1,-_fd.z/Math.hypot(_fd.x,_fd.z)*.1);if(Math.hypot(player.pos.x-x,player.pos.z-z)<.05)break;moved+=.1}
   camDist=LV.camera(R,_ft,_fd);return moved}
-function startLevel(i,L){window.songsBtnKeep=Infinity;LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i);amb.volume=LV.ambVol||.55;
+function startLevel(i,L,introDone){window.songsBtnKeep=Infinity;LV=L.lv;R=L.r;scene=L.sc;state.level=i;progSave(i);amb.volume=LV.ambVol||.55;
   renderer.toneMapping=LV.render.tone;renderer.toneMappingExposure=Number(Q.get('exp'))||LV.render.exp;
   if(AU.world)AU.world.gain.value=LV.world;if(AU.ui)AU.ui.gain.value=LV.world;if(AU.mg)AU.mg.gain.value=LV.world;if(AU.duck&&!document.getElementById('songsMenu')){AU.duck.gain.cancelScheduledValues(0);AU.duck.gain.value=1}wall=R.wall||null;
   INTERACT=LV.interactions(R);said={};
@@ -3017,10 +3020,28 @@ function startLevel(i,L){window.songsBtnKeep=Infinity;LV=L.lv;R=L.r;scene=L.sc;s
   if(wall){wall.play().catch(()=>{})}
   shoulderOn=true;shoulder=.35;
   fitStart();
-  if(LV.intro)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;fitStart();if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
+  if(LV.intro&&introDone){if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play';amb.play();fade.style.transition='opacity .9s';fade.style.opacity=0}
+  else if(LV.intro)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;fitStart();if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
   else{state.mode='play';amb.play();fade.style.transition='none';fade.style.opacity=0}
   if(LV.arriveSong&&COLL.has(LV.arriveSong)){setTimeout(songGot,1500);window.songsBtnKeep=performance.now()+1500+1100+1700}else window.songsBtnKeep=0}
 let said={};
+function introPlaying(){return new Promise(res=>{const t0=performance.now(),tx=$('holdTxt');let tap=null;
+  const fin=()=>{vid.removeEventListener('playing',fin);clearInterval(iv);if(tap){removeEventListener('pointerdown',tap,true);tx.hidden=true;tx.textContent=''}res()};
+  vid.addEventListener('playing',fin);
+  const iv=setInterval(()=>{if(!tap&&vid.paused&&vid.readyState>=3&&performance.now()-t0>3000){tx.textContent='Tap to continue';tx.hidden=false;tap=()=>{vid.play().catch(()=>{})};addEventListener('pointerdown',tap,true)}},500)})}
+// a level with an intro: the intro plays as soon as it can (the loading image holds until it's actually playing), and the level
+// downloads behind it, starting a few seconds in so the video has a head start on the connection. If the level isn't ready when
+// the intro ends, the loading image comes back until it is.
+async function introFirst(i,getL){let L=null;
+  const ended=new Promise(res=>playCut(LEVELS[i].intro,res,{hold:true}));
+  await introPlaying();holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none';
+  let failed=null;const lp=Promise.race([ended,wait(2500)]).then(()=>getL()).then(x=>L=x,e=>{failed=e});
+  await ended;
+  if(!L&&!failed){loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;await lp}
+  if(failed||!L){console.error(failed);loadEl.style.display='block';holdEl.style.display='grid';holdEl.style.opacity=1;$('holdTxt').hidden=false;$('holdTxt').textContent='Could not load the next part';return}
+  try{renderer.compile(L.sc,camera)}catch(e){}
+  cut.style.display='none';vid.ontimeupdate=null;startLevel(i,L,true);
+  if(holdEl.style.display==='grid'){holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none'}}
 // the loading screen: the still image (masked figure, "Loading...") fades in and holds until the next part's intro is playing
 const loadEl=$('loading'),holdEl=$('hold');
 async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').classList.remove('on');subs.textContent='';
@@ -3028,11 +3049,12 @@ async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').c
   if(i>=LEVELS.length){finale();return}
   unloadLevel();
   loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;
+  if(LEVELS[i].intro){await introFirst(i,()=>loadLevel(i));return}
   let L=null;try{L=await loadLevel(i)}catch(e){console.error(e);$('holdTxt').hidden=false;$('holdTxt').textContent='Could not load the next part';return}
   // compile the new level's shaders now, so its first frame doesn't stall
   try{renderer.compile(L.sc,camera)}catch(e){}
   // start the next part's intro behind the image; take the image away once the video is actually playing
-  const playing=LEVELS[i].intro?new Promise(res=>{const on=()=>{vid.removeEventListener('playing',on);res()};vid.addEventListener('playing',on);setTimeout(res,8000)}):wait(300);
+  const playing=LEVELS[i].intro?introPlaying():wait(300);
   startLevel(i,L);await playing;
   holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none'}
 // after the last level: hold on black (no "complete" screen); Restart stays in the corner
@@ -3044,9 +3066,10 @@ function preloadFirst(){$('load').textContent='Loading…';$('load').classList.r
 async function begin(){state.mode='loading';const st=$('start');fade.style.transition='none';fade.style.opacity=1;
   st.style.transition='opacity .8s';st.style.opacity=0;await wait(820);st.classList.add('hide');st.style.transition='';st.style.opacity='';
   loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;
+  if(LEVELS[START].intro){await introFirst(START,()=>preload);return}
   let L=null;try{L=await preload}catch(e){$('holdTxt').hidden=false;$('holdTxt').textContent='Could not load';return}
   try{renderer.compile(L.sc,camera)}catch(e){}
-  const playing=LEVELS[START].intro?new Promise(res=>{const on=()=>{vid.removeEventListener('playing',on);res()};vid.addEventListener('playing',on);setTimeout(res,8000)}):wait(300);
+  const playing=LEVELS[START].intro?introPlaying():wait(300);
   startLevel(START,L);await playing;holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none'}
 
 // ============================================================================
