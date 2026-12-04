@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796406070";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796407232";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -620,7 +620,7 @@ function medalWin(root,close){const r=MGRUN,k=MG_LEVEL+1,isNew=!((starsGet()[r.g
 function openSongs({reveal,grow,popAt,mode,medal}={}){if(document.getElementById('songsMenu'))return;duckGame(true);ouchCSS();if(!grow)uiSound('open');const got=COLL.get();
   const m=document.createElement('div');m.id='songsMenu';m.className='ow';m.dataset.mode=mode||'songs';const demos=mode==='demos';
   const games=mode==='games';
-  m.innerHTML=`<div class="panel"><div class="hd"><div><div class="a">Sloucho</div><div class="b">${games?'Mini-games':'Broken Spirit'+(demos?' [Demos]':'')}</div><div class="c">${games?GAMES.length+' mini-games':demos?DEMOS.length+' demos':got.length+' of '+SONGS.length+' collected'}</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="list"></div><div class="np"><button class="circ-btn np-play" aria-label="Play"><span class="play-icon"></span><span class="pause-icon"></span></button><div class="np-info"><div class="np-t"></div><div class="np-a"></div></div><div class="np-wave"><canvas></canvas></div><div class="np-time">0:00 / 0:00</div></div></div>`;
+  m.innerHTML=`<div class="panel"><div class="hd"><div><div class="a">Sloucho</div><div class="b">${games?'Mini-games':'Broken Spirit'+(demos?' [Demos]':'')}</div>${games||demos?`<div class="c">${games?GAMES.length+' mini-games':DEMOS.length+' demos'}</div>`:''}</div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="list"></div><div class="np"><button class="circ-btn np-play" aria-label="Play"><span class="play-icon"></span><span class="pause-icon"></span></button><div class="np-info"><div class="np-t"></div><div class="np-a"></div></div><div class="np-wave"><canvas></canvas></div><div class="np-time">0:00 / 0:00</div></div></div>`;
   const list=m.querySelector('.list');
   if(demos)DEMOS.forEach(t=>list.appendChild(songPill(t,false)));
   if(games)GAMES.forEach(g=>{const fresh=medal&&medal.n===g.n;const p=gamePill(g,fresh?medal.i:-1);list.appendChild(p);
@@ -641,7 +641,7 @@ function openSongs({reveal,grow,popAt,mode,medal}={}){if(document.getElementById
       setTimeout(()=>{if(!p.isConnected)return;p.after(q);q.animate([{opacity:0,transform:'translateY(4px)',filter:'blur(3px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:560,easing:E})},240);
       setTimeout(()=>{if(!p.isConnected)return;ic.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-in',fill:'forwards'}).finished.then(()=>{q.removeAttribute('style');q.classList.add('rv');p.replaceWith(q);requestAnimationFrame(()=>requestAnimationFrame(()=>q.classList.remove('rv')));info.animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'}).finished.then(()=>info.style.opacity='')})},820)},pd)});
   const close=q=>{if(q!==true)uiSound('close');stopSongs();m.remove();duckGame(false);removeEventListener('keydown',key,true);document.getElementById('songsBtn')?.classList.remove('open')};m._close=close;const key=e=>{if(e.code==='Escape'){e.stopPropagation();close()}else e.stopPropagation()};
-  document.getElementById('songsBtn')?.classList.add('open');const opened=performance.now();m.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===m&&performance.now()-opened>450)close()});['touchstart','wheel'].forEach(t=>m.addEventListener(t,e=>e.stopPropagation()));addEventListener('keydown',key,true);
+  document.getElementById('songsBtn')?.classList.add('open');const opened=performance.now();m.addEventListener('pointerdown',e=>{e.stopPropagation();const sb=document.getElementById('songsBtn'),r=sb&&sb.getBoundingClientRect(),onBtn=r&&e.clientX>=r.left-6&&e.clientX<=r.right+6&&e.clientY>=r.top-6&&e.clientY<=r.bottom+6;if(e.target===m&&!onBtn&&performance.now()-opened>450)close()});['touchstart','wheel'].forEach(t=>m.addEventListener(t,e=>e.stopPropagation()));addEventListener('keydown',key,true);
   m.querySelector('.hd .x').onclick=e=>{e.stopPropagation();close()};
   document.body.appendChild(m);npWire(m);
   if(grow){m.style.animation='none';const pn=m.querySelector('.panel'),full=pn.getBoundingClientRect().height;const dy=innerHeight/2-29-pn.getBoundingClientRect().top;
@@ -761,7 +761,7 @@ function fsText(){const A='Add Broken Spirit to your Home Screen for an immersiv
   if(FS.and)return A+(window.__bip?'':' Open your browser’s menu, then Add to Home Screen.');
   return A+(FS.ipad||innerWidth>innerHeight?' Tap Share at the top, then Add to Home Screen.':' Tap the ••• button, then Share, then Add to Home Screen.')}
 function fsCard(){try{localStorage.setItem('bs_fs_seen','1')}catch(e){}
-  return new Promise(res=>showGuide(res,{pages:[{t1:'Play fullscreen',t2fn:fsText,img:'shared/cover_1024.jpg',install:FS.and}],last:'Continue in browser'}))}
+  return new Promise(res=>showGuide(res,{pages:[{t1:'Play fullscreen',t2fn:fsText,img:'shared/cover_1024.jpg',install:FS.and}],last:'Continue in browser',handoff:true}))}
 function fsSeen(){try{return !!localStorage.getItem('bs_fs_seen')}catch(e){return false}}
 // ============================================================================
 // SIGN IN WITH A CODE — the email has a code to type in (a link would open Safari, never the Home Screen app)
@@ -949,7 +949,7 @@ function showGuide(onDone,opt={}){ouchCSS();
   ib.onclick=e=>{e.stopPropagation();const b=window.__bip;if(!b)return;b.prompt();b.userChoice.then(r=>{if(r.outcome==='accepted'){ib.textContent='Added';const e=q('.t2').children[k];if(e){e.dataset.src='Added. Open Broken Spirit from your Home Screen.';fitLines(e)}}window.__bip=null}).catch(()=>{})};
   const show=()=>{const p=P[k];q('.t1').textContent=p.t1;[...q('.t2').children].forEach((e,i)=>e.classList.toggle('off',i!==k));gl.domElement.style.display=p.obj?'':'none';ib.style.display=p.install&&window.__bip?'':'none';im.style.display=p.img?'':'none';if(p.img)im.src=V(p.img);
     dots.forEach((d,i)=>d.classList.toggle('on',i===k));q('.back').hidden=k===0;q('.go').textContent=k===P.length-1?(opt.last||'Start'):'Next';if(opt.last)q('.go').style.width='auto';if(P.length<2){root.querySelector('.dots').style.display='none';root.querySelector('.ft').style.justifyContent='center'}};
-  const close=()=>{root.animate([{opacity:1},{opacity:0}],{duration:220}).finished.then(()=>{cancelAnimationFrame(raf);gl.dispose();gl.forceContextLoss();root.remove();removeEventListener('resize',reT);onDone&&onDone()})};
+  const close=()=>{if(opt.handoff){onDone&&onDone();onDone=null}root.animate([{opacity:1},{opacity:0}],{duration:220,delay:opt.handoff?260:0}).finished.then(()=>{cancelAnimationFrame(raf);gl.dispose();gl.forceContextLoss();root.remove();removeEventListener('resize',reT);onDone&&onDone()})};
   q('.go').onclick=e=>{e.stopPropagation();uiSound('open');if(k<P.length-1){k++;show()}else close()};
   q('.back').onclick=e=>{e.stopPropagation();uiSound('close');if(k>0){k--;show()}};
   q('.x').onclick=e=>{e.stopPropagation();uiSound('close');close()};
@@ -1115,12 +1115,12 @@ function affirmations({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderC
   const wrap=(txt,max)=>{const out=[];let cur='';for(const w of txt.split(' ')){const tr=cur?cur+' '+w:w;if(cx.measureText(tr).width>max&&cur){out.push(cur);cur=w}else cur=tr}out.push(cur);return out};
   const draw=()=>{cx.clearRect(0,0,W,H);cx.fillStyle='#fafaf9';cx.fillRect(0,0,W,H);
     // affirmation
-    const LS=LAND(),fs=LS?22:Math.round(Math.min(W*.075,30,H*.11));cx.font=`${LS?400:500} ${fs}px ${FONT}`;if(LS&&'letterSpacing' in cx)cx.letterSpacing='-0.66px';cx.textAlign='center';cx.textBaseline='alphabetic';
-    const ls=wrap(tx.s,W*.82),lh=LS?30:fs*1.18,ty0=Math.max(fs+14,H*.24-lh),ty=LS?39:Math.max(fs+10,ty0-lh*.45);cx.save();cx.globalAlpha=tx.a;cx.fillStyle=tx.grey?'rgba(0,0,0,.35)':'#000';
+    const LS=LAND(),fs=LS?13:Math.round(Math.min(W*.075,30,H*.11));cx.font=`${LS?400:500} ${fs}px ${FONT}`;cx.textAlign='center';cx.textBaseline='alphabetic';
+    const ls=wrap(tx.s,W*.82),lh=LS?17:fs*1.18,ty0=Math.max(fs+14,H*.24-lh),ty=LS?37:Math.max(fs+10,ty0-lh*.45);cx.save();cx.globalAlpha=tx.a;cx.fillStyle=tx.grey?'rgba(0,0,0,.35)':'#000';
     ls.forEach((l,i)=>cx.fillText(l,W/2,ty+i*lh));cx.restore();if('letterSpacing' in cx)cx.letterSpacing='0px';
     // gauge
     // the gauge sits just under the affirmation (same size as before), not down at the footer
-    const FT=LS?118:64,res=LS?ls.length:(H<380?2:3),gTop=ty0+(res-1)*lh+(LS?40:30),R=LS?Math.max(40,Math.min(W*.3,H-205)):Math.max(40,Math.min(W*.38,H*.42,H-FT-30-gTop)),gy=LS?H-104:gTop+R,gx=W/2,th=Math.max(14,R*.16);
+    const FT=LS?118:64,res=LS?ls.length:(H<380?2:3),gTop=ty0+(res-1)*lh+(LS?40:30),R=LS?Math.max(40,Math.min(W*.34,H-160)):Math.max(40,Math.min(W*.38,H*.42,H-FT-30-gTop)),gy=LS?H-72:gTop+R,gx=W/2,th=Math.max(14,R*.16);
     const arc=(a0,a1,c,wd=th)=>{cx.beginPath();cx.arc(gx,gy,R,-Math.PI/2+a0,-Math.PI/2+a1);cx.strokeStyle=c;cx.lineWidth=wd;cx.lineCap='butt';cx.stroke()};
     arc(-Math.PI/2,Math.PI/2,'#ececea');
     // confidence fill: pink from the left, eased
@@ -1133,7 +1133,7 @@ function affirmations({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderC
     const a=ang()-Math.PI/2,nl=R+th*.2;cx.strokeStyle=miss>0?'#c4c4c0':'#000';cx.lineWidth=3;cx.lineCap='round';cx.beginPath();cx.moveTo(gx,gy);cx.lineTo(gx+Math.cos(a)*nl,gy+Math.sin(a)*nl);cx.stroke();
     cx.fillStyle='#000';cx.beginPath();cx.arc(gx,gy,7,0,7);cx.fill();
     // label under the gauge
-    cx.font=`400 13px ${FONT}`;cx.fillStyle='rgba(0,0,0,.45)';cx.fillText(`${Math.round(shown/need*100)}%`,gx,gy+26)};
+    };
   let last=performance.now(),raf=0;
   const loop=now=>{const dt=Math.min(.033,(now-last)/1000);last=now;if(!done&&lock<=0){t+=dt*SPD[Math.min(conf,SPD.length-1)];moveBand(dt)}lock-=dt;miss=Math.max(0,miss-dt*1.6);
     if(tx.fade){if(tx.hold>0)tx.hold-=dt;else{tx.a-=dt/.6;if(tx.a<=0){tx={...tx.next,a:0,fade:0,next:null}}}}else tx.a=Math.min(1,tx.a+dt/.6);draw();raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
