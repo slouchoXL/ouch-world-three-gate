@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796423572";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796425370";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -266,7 +266,8 @@ const blobTex=glowTex('rgba(0,0,0,.62)','rgba(0,0,0,.3)','rgba(0,0,0,0)');
 // ============================================================================
 // LEVEL 1 — OUCH™ HQ office (Vincent): receptionist grants access, elevator out
 // ============================================================================
-const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge table to the left of the elevator
+const L1={st:R=>({access:!!R.hasAccess}),restore(R,t){if(t.access)R.hasAccess=true},   // Continue: the receptionist has already let you through
+tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge table to the left of the elevator
   name:'office',char:'vincent',dir:'l1/',
   spawn:{x:20.8,y:14.1,z:110.5,face:-Math.PI/2,yaw:Math.PI/2},
   render:{tone:THREE.AgXToneMapping,exp:.85,env:1,bg:0x120c09},
@@ -320,7 +321,7 @@ const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge tab
   move(R,p,dx,dz){p.x+=dx;p.z+=dz;const r=.3;for(const c of R.colliders){const cx=Math.max(c.x0,Math.min(p.x,c.x1)),cz=Math.max(c.z0,Math.min(p.z,c.z1));const ddx=p.x-cx,ddz=p.z-cz,d=Math.hypot(ddx,ddz);
     if(d<r){if(d>1e-5){p.x=cx+ddx/d*r;p.z=cz+ddz/d*r}else{const o=[p.x-c.x0,c.x1-p.x,p.z-c.z0,c.z1-p.z],m=Math.min(...o);if(m===o[0])p.x=c.x0-r;else if(m===o[1])p.x=c.x1+r;else if(m===o[2])p.z=c.z0-r;else p.z=c.z1+r}}}},
   interactions(R){const F=14.1;return [
-    {id:'rec',p:new THREE.Vector3(13.5,F,109.6),zone:{x:[12.4,14.6],z:[109.2,109.96]},label:'Talk to receptionist',ok:()=>!R.hasAccess,run(){const keep=keepPlayer();playCut('l1/reception.mp4',()=>{R.hasAccess=true;restorePlayer(keep);state.mode='play'})}},
+    {id:'rec',p:new THREE.Vector3(13.5,F,109.6),zone:{x:[12.4,14.6],z:[109.2,109.96]},label:'Talk to receptionist',ok:()=>!R.hasAccess,run(){const keep=keepPlayer();playCut('l1/reception.mp4',()=>{R.hasAccess=true;restorePlayer(keep);state.mode='play';progSave(state.level,true);})}},
     // the lounge table to the left of the elevator, under the pink token: Daily Affirmations (wins fall4me)
     {id:'affirm',p:new THREE.Vector3(9.6,F,101.3),zone:{x:[10.0,10.85],z:[100.3,102.3]},label:'Use',ok:()=>!COLL.has('fall4me')&&!R.mgOpen,
       run(){playBuf('enter',.9);R.mgOpen=true;state.mode='menu';affirmations({song:'fall4me',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
@@ -346,7 +347,8 @@ const L1={tokens:[[9.6,15.3,101.3]], // Daily Affirmations: above the lounge tab
 // ============================================================================
 // LEVEL 2 — the Kibo room (Sloucho): video wall, terminal gives the song, west door out
 // ============================================================================
-const L2={tokens:[[59.5,5.6,1.6]], // Doomscroll: on the lab equipment on the right, up the first flight of stairs
+const L2={restore(R){R.hasSong=COLL.has('Something Else')},   // Continue: the terminal's cutscene only ever plays once
+tokens:[[59.5,5.6,1.6]], // Doomscroll: on the lab equipment on the right, up the first flight of stairs
   name:'kibo',char:'sloucho',dir:'l2/',
   spawn:{x:55.6,y:3.0,z:24.6,face:Math.PI,yaw:0},entryCentred:true,
   render:{tone:THREE.ACESFilmicToneMapping,exp:.5,env:.25,bg:0x050506},
@@ -425,7 +427,7 @@ const L2={tokens:[[59.5,5.6,1.6]], // Doomscroll: on the lab equipment on the ri
     // the lab equipment at the east end of the platform, under the pink token: Doomscroll (wins Goodbye)
     {id:'doom',p:new THREE.Vector3(59.5,4.13,1.6),zone:{x:[58.2,58.95],z:[0.8,2.6]},label:'Use',ok:()=>!COLL.has('Goodbye')&&!R.mgOpen,
       run(){playBuf('enter',.9);R.mgOpen=true;state.mode='menu';doomscroll({song:'Goodbye',onClose(){R.mgOpen=false;if(state.mode==='menu')state.mode='play'}})}},
-    {id:'term',p:new THREE.Vector3(55.6,4.13,-7.75),zone:{x:[54.0,57.2],z:[-7.75,-7.05]},label:'Use terminal',ok:()=>!R.hasSong,run(){const keep=keepPlayer();playCut('l2/terminal.mp4',()=>{R.hasSong=true;restorePlayer(keep);state.mode='play'})}}]},
+    {id:'term',p:new THREE.Vector3(55.6,4.13,-7.75),zone:{x:[54.0,57.2],z:[-7.75,-7.05]},label:'Use terminal',ok:()=>!R.hasSong,run(){const keep=keepPlayer();playCut('l2/terminal.mp4',()=>{R.hasSong=true;restorePlayer(keep);state.mode='play';progSave(state.level,true);})}}]},
   // through the door: turn to face it, fade out, on to the next level
   exitCam:{pos:[42.2,3.0+1.9,-0.41],look:[38.4,3.0+1.6,-0.41]}, // walkway, square on to the west door
   scripted(R,dt){R.endT+=dt;player.face=lerpAng(player.face,-Math.PI/2,Math.min(1,dt*6));if(R.endT>1.1&&!R.leaving){R.leaving=true;nextLevel()}return [0,0,false]},
@@ -847,7 +849,9 @@ const pendSet=v=>{try{localStorage.setItem(PEND_KEY,JSON.stringify(v))}catch(e){
 const pendClear=()=>{try{localStorage.removeItem(PEND_KEY)}catch(e){}};
 function progSave(i,mid){CUR_MID=!!mid;if(NOSAVE)return;try{if(!localStorage.getItem(TOKEN_KEY))return}catch(e){return}
   if(!RUN)RUN=newRun();
-  pendSet({uid:UID,force:FORCE,data:{level:i,songs:[...COLL._m],mid:!!mid,run:RUN,stars:starsGet(),at:new Date().toISOString()}});progKick()}
+  const d={level:i,songs:[...COLL._m],mid:!!mid,run:RUN,stars:starsGet(),at:new Date().toISOString()};
+  if(mid&&LV&&R&&state.level===i){try{if(LV.st)d.st=LV.st(R)}catch(e){}const P=player.pos;d.pos={x:+P.x.toFixed(3),y:+P.y.toFixed(3),z:+P.z.toFixed(3),face:+(player.face||0).toFixed(3),yaw:+camYaw.toFixed(3)}}
+  pendSet({uid:UID,force:FORCE,data:d});progKick()}
 let progBusy=false,progTry=0,progTimer=null,progRun=Promise.resolve();
 function progKick(){if(progBusy)return progRun;return progRun=progSend()}   // resolves once the device's latest save has been dealt with (or has to wait for a retry)
 async function progSend(){let p=pendGet();if(!p)return;progBusy=true;
@@ -888,6 +892,7 @@ supa().then(c=>c.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!loggingOut)s
 let gating=false;
 function wake(){holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume()}
 function startRun(q){NOSAVE=false;handing=false;
+  if(q&&LEVELS[q.level]&&LEVELS[q.level].doneSong&&(q.songs||[]).includes(LEVELS[q.level].doneSong)&&q.level+1<LEVELS.length)q={...q,level:q.level+1,mid:false,st:null,pos:null};
   if(q){RESUME=q;RUN=q.run||newRun();FORCE=false;COLL._m=[...(q.songs||[])];if(START!==q.level||preLv!==q.level){START=q.level;preloadFirst()}}
   else{RESUME=null;RUN=newRun();FORCE=true;COLL._m=[];if(START!==0||preLv!==0){START=0;preloadFirst()}}}
 async function gateThen(kind){if(gating)return;gating=true;wake();
@@ -2119,7 +2124,8 @@ const L3={name:'ware',char:'sloucho',dir:'l3/',amb:'l2/ambience.wav',
 // the finished mix plays the cutscene, the engineer opens the storage-room door, and the secret door at the back goes on to the server maze
 // ============================================================================
 const MIXG=Number(Q.get('mix'))||1.2; // the stems' level (they go through the same world level as everything else)
-const L5={tokens:[[.4,1.6,14.45]], // Load-out: in the storage room, over the keyboard on the right
+const L5={restore(R){if(!COLL.has('Angel'))return;R.done=true;R.open=1;R.mixReady=true;R.mixOff=true;R.mixTok=-1;if(R.hinge)R.hinge.rotation.y=-Math.PI/2*.95},   // Continue after the studio's song: the mix is done and the door to the maze is open
+tokens:[[.4,1.6,14.45]], // Load-out: in the storage room, over the keyboard on the right
   name:'studio',char:'sloucho',dir:'l5/',
   spawn:{x:8.44,y:0,z:-0.01,face:-Math.PI/2,yaw:Math.PI/2}, // Unreal's PlayerStart3, at the end of the entry corridor, facing the control room
   entryCentred:true,
@@ -2205,7 +2211,7 @@ const L5={tokens:[[.4,1.6,14.45]], // Load-out: in the storage room, over the ke
       // lock control and glide the camera to behind him, where Unreal's cutscene picks up (he stands on its start mark, TargetPoint2)
       R.done=true;R.final=true;L5.exitCam=L5.cutCam;state.mode='scripted';later(1800,()=>{R.mixOff=true;if(R.mixBus)R.mixBus.gain.setTargetAtTime(0,AU.ctx.currentTime,.5)});
       later(4200,()=>{L5.stopMix(R,.05);R.mixTok=-1;const keep=keepPlayer();
-        playCut('l5/cutscene.mp4',()=>{R.open=1;if(R.hinge)R.hinge.rotation.y=-Math.PI/2*.95;restorePlayer(keep);R.busy=false;R.final=false;camYaw=Math.PI/2;camPitch=.18;L5.exitCam=L5.doorCam;state.mode='play'})})}});
+        playCut('l5/cutscene.mp4',()=>{R.open=1;if(R.hinge)R.hinge.rotation.y=-Math.PI/2*.95;restorePlayer(keep);R.busy=false;R.final=false;camYaw=Math.PI/2;camPitch=.18;L5.exitCam=L5.doorCam;state.mode='play';progSave(state.level,true);})})}});
     const gear=(id,x,z,r=.75)=>({id,p:new THREE.Vector3(x,F,z),r,label:'Use',...use(id)});
     return [
     gear('tape',4.68,3.04),gear('comp',6.29,-2.03),gear('corner',3.64,-3.75,.8),gear('pedals',3.74,.83),
@@ -2252,7 +2258,8 @@ const L5={tokens:[[.4,1.6,14.45]], // Load-out: in the storage room, over the ke
 // LEVEL 5 — the server maze (Sloucho): portals, the Lady and her radio, two guards, the mirror room and the song
 // ============================================================================
 const FY4=-1.76; // floor height
-const L4={tokens:[[125.09,FY4+1.8,14.94]], // Server Farming: where the Lady played her demos (her talk and the radio are gone)
+const L4={restore(R){R.hasSong=COLL.has('Catfished V2')},
+tokens:[[125.09,FY4+1.8,14.94]], // Server Farming: where the Lady played her demos (her talk and the radio are gone)
   name:'maze',char:'sloucho',dir:'l4/',
   spawn:{x:120.9,y:FY4,z:2.95,face:Math.PI/2,yaw:-Math.PI/2},jumps:{mirror:{x:158.5,y:FY4,z:2.5,face:Math.PI/2,yaw:-Math.PI/2}}, // testing shortcut (key 5)
   entryCentred:true, // just out of the little entry room, so the camera starts at its full distance back in the room instead of squashed up behind him
@@ -2474,7 +2481,7 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
     {id:'guard',p:new THREE.Vector3(130.35,F,21.5),zone:{x:[129.39,131.3],z:[21.2,21.8]},label:'Talk',...npc('guard','beatit',130.35,20.75,3500)},       // office guard
     {id:'tread',p:new THREE.Vector3(143.4,F,-.2),zone:{x:[142.81,143.95],z:[-.95,.5]},label:'Talk',...npc('tread','beatit',143.77,-.25,3500)},           // the guard on the treadmill
     {id:'mirror',p:new THREE.Vector3(171.9,F,2.8),zone:{x:[170.9,171.85],z:[2.1,3.35]},label:'Use computer',ok:()=>!R.hasSong,run(){const keep=keepPlayer();R.bus&&R.bus.gain.setTargetAtTime(0,AU.ctx.currentTime,.1);
-        playCut('l4/mirror.mp4',()=>{R.hasSong=true;restorePlayer(keep);R.bus&&R.bus.gain.setTargetAtTime(1,AU.ctx.currentTime,.3);state.mode='play'})}},
+        playCut('l4/mirror.mp4',()=>{R.hasSong=true;restorePlayer(keep);R.bus&&R.bus.gain.setTargetAtTime(1,AU.ctx.currentTime,.3);state.mode='play';progSave(state.level,true);})}},
     // the door to Snowbell: before the song, "let's not get ahead of ourselves"; with it, on to the next level
     {id:'snow',p:new THREE.Vector3(176.8,F,2.55),zone:{x:[176.47,177.1],z:[1.6,3.5]},label:'Open door',ok:()=>R.hasSong||performance.now()>(R.cool.snow||0),
       run(){if(!R.hasSong){R.cool.snow=performance.now()+3500;playBuf('ahead',VO_GAIN);R.sub(SUB.ahead);return}playBuf('eject');state.mode='scripted';R.endT=0}}]},
@@ -2542,7 +2549,8 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
 // ============================================================================
 // Recentred from Unreal: x = UEx/100-261.31, y = UEz/100-4.87, z = UEy/100-60. The drums turn about their own axis (x 0, y 11.9).
 // Two halves: the left desk turns drum 1 (or 3) a quarter clockwise, the right desk turns drum 2 (or 4) a quarter anticlockwise (seen from the entrance)
-const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof): halfway down the corridor
+const L6={st:R=>({hall:!!R.inHall}),restore(R,t){if(t.hall||COLL.has('Fake')){R.inHall=true;L6.exitCam=null}if(COLL.has('Fake')){R.done=true;R.roll=0;R.rollT=0}},
+tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof): halfway down the corridor
   name:'snowbell',char:'sloucho',dir:'l6/',
   spawn:{x:.28,y:0,z:51.46,face:Math.PI,yaw:0}, // Unreal's PlayerStart2, the sideways corridor, facing the hall
   hall:{x:.18,y:0,z:27.2,face:Math.PI,yaw:0},     // PlayerStart7, just inside the hall door
@@ -2685,7 +2693,7 @@ const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof):
       {id:'backhall',p:new THREE.Vector3(.06,F,28.64),zone:{x:[-.9,1.02],z:[27.68,29.6]},label:'Open door',ok:()=>R.inHall&&performance.now()>(R.cool.backhall||0),run(){R.cool.backhall=performance.now()+3500;R.vo('cantgoback')}},
       // the man in the upside-down office (Unreal's CutTriggerUpsideDow): song 4
       {id:'song',p:new THREE.Vector3(-3.68,F,-35.54),zone:{x:[-4.32,-3.04],z:[-36.18,-34.9]},label:'Talk',ok:()=>!R.done,
-        run(){R.done=true;const keep=keepPlayer();playCut('l6/cutscene.mp4',()=>{restorePlayer(keep);R.roll=0;R.rollT=0;state.mode='play'})}},
+        run(){R.done=true;const keep=keepPlayer();playCut('l6/cutscene.mp4',()=>{restorePlayer(keep);R.roll=0;R.rollT=0;state.mode='play';progSave(state.level,true);})}},
       // the door at the back of the office: locked until the song, then on to the next part
       {id:'out',p:new THREE.Vector3(-.12,F,-39.29),zone:{x:[-1.08,.84],z:[-40.25,-38.33]},label:'Open door',ok:()=>R.done||performance.now()>(R.cool.out||0),
         run(){if(!R.done){R.cool.out=performance.now()+3500;R.vo('locked');return}L6.exitCam=L6.doorCam;playBuf('eject');state.mode='scripted';R.endT=0;R.going='out'}}]},
@@ -2696,7 +2704,7 @@ const L6={tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof):
     if(R.turning!==undefined){const i=R.turning;const k=Math.min(1,(performance.now()-R.turn0)/2200),e=k*k*(3-2*k);R.drum[i].rotation.z=R.from+(R.ang[i]-R.from)*e;
       if(k>=1){this.patch(R,i>>1);R.turning=undefined;R.busy=false;state.mode='play'}return [0,0,false]}
     R.endT+=dt;player.face=lerpAng(player.face,Math.PI,Math.min(1,dt*6));
-    if(R.endT>1.1&&R.going==='hall'){R.going=null;playCut('l6/intro.mp4',()=>{const s=L6.hall;player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;camPitch=.18;L6.exitCam=null;state.mode='play'})}
+    if(R.endT>1.1&&R.going==='hall'){R.going=null;playCut('l6/intro.mp4',()=>{const s=L6.hall;player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;camPitch=.18;L6.exitCam=null;state.mode='play';progSave(state.level,true);})}
     if(R.endT>1.1&&R.going==='out'&&!R.leaving){R.leaving=true;nextLevel()}
     return [0,0,false]},
   // Unreal's audio trigger boxes: each plays once
@@ -2740,7 +2748,8 @@ const _v6=new THREE.Vector3(),_w6=new THREE.Vector3(),_u6=new THREE.Vector3(),_x
 // The upper floor (in from Snowbell's door; it won't open again) -> the lit elevator -> the cold blue floor below -> the double doors on to the Ruins.
 // Baked in Blender like Snowbell: one static mesh, one lightmap, a walk grid.
 // ============================================================================
-const L7={tokens:[[.6,1.7,-14.65]], // Concrete Jungle: the middle of the upper floor
+const L7={st:R=>({below:!!R.below}),restore(R,t){if(t.below){R.below=true;L7.exitCam=null;R.camK=undefined}},
+tokens:[[.6,1.7,-14.65]], // Concrete Jungle: the middle of the upper floor
   name:'unfinished',char:'sloucho',dir:'l7/',
   spawn:{x:1.2,y:.1,z:-20.0,face:0,yaw:Math.PI}, // just inside the door from Snowbell, facing the elevator at the far end
   below:{x:3.5,y:.1,z:11.6,face:0,yaw:Math.PI},  // out of the elevator on the floor below, facing the double doors
@@ -2806,7 +2815,7 @@ const L7={tokens:[[.6,1.7,-14.65]], // Concrete Jungle: the middle of the upper 
   exitCam:null,
   scripted(R,dt){R.endT+=dt;player.face=lerpAng(player.face,0,Math.min(1,dt*6));
     if(R.going==='down'&&R.endT>1.1){R.going=null;
-      (async()=>{await fadeTo(1,.9);playBuf('elevator',.9);await wait(4300);const s=L7.below;player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;camPitch=.18;R.camK=undefined;L7.exitCam=null;state.mode='play';await wait(150);fadeTo(0,1.1)})()}
+      (async()=>{await fadeTo(1,.9);playBuf('elevator',.9);await wait(4300);const s=L7.below;player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;camPitch=.18;R.camK=undefined;L7.exitCam=null;state.mode='play';progSave(state.level,true);await wait(150);fadeTo(0,1.1)})()}
     if(R.going==='out'&&R.endT>1.1&&!R.leaving){R.leaving=true;nextLevel()}
     return [0,0,false]},
   // Unreal's audio trigger boxes: each plays once
@@ -2830,7 +2839,10 @@ const L7={tokens:[[.6,1.7,-14.65]], // Concrete Jungle: the middle of the upper 
 // LEVEL 8: the Ruins (Unreal's Ruins). Open-air ruins in rain and fog. The Protector blocks the way on until you
 // bring him his three LostForms; then you meet Super Maramu 2000 (Love is Fear) and leave for the skies.
 // ============================================================================
-const L8={
+const L8={doneSong:'Love is Fear',   // its song cutscene ends the level: Continue after it goes on to the final room
+  st:R=>({forms:R.ghosts.map((G,i)=>G.got?i:-1).filter(i=>i>=0),open:!!R.open}),
+  restore(R,t){for(const i of t.forms||[]){const G=R.ghosts[i];if(!G||G.got)continue;G.got=true;R.found++;G.slot=L8.slots[R.found-1];G.g.position.copy(player.pos)}
+    if(t.open){R.open=true;for(const G of R.ghosts){G.gone=true;G.g.visible=false}for(const o of [...(R.prot||[]),...(R.doorway||[])])o.visible=false}},
   name:'ruins',char:'sloucho',dir:'l8/',
   spawn:{x:17.2,y:1.08,z:-14.5,face:0,yaw:Math.PI}, // just in through the door from the Unfinished Building, facing into the ruins
   entryCentred:true,
@@ -2923,12 +2935,12 @@ const L8={
       {id:'back',p:new THREE.Vector3(17.2,FY(17.2,-15.6),-16.2),zone:{x:[16.3,18.1],z:[-16.6,-15.4]},label:'Open door',ok:()=>performance.now()>(R.cool.back||0),run(){R.cool.back=performance.now()+3500;R.vo('cantgoback')}},
       // the LostForms: take one and it follows you
       ...R.ghosts.map((G,i)=>({id:'lost'+i,p:new THREE.Vector3(G.home.x,FY(G.home.x,G.home.z+.8),G.home.z),zone:{x:[G.home.x-1.1,G.home.x+1.1],z:[G.home.z-1.1,G.home.z+1.1]},label:'Take',ok:()=>!G.got,
-        run(){G.got=true;R.found++;playBuf(G.snd,1);G.slot=L8.slots[R.found-1]}})),
+        run(){G.got=true;R.found++;playBuf(G.snd,1);G.slot=L8.slots[R.found-1];progSave(state.level,true);}})),
       // Unreal's BP_DoorToMaramu: talk to the Protector. Until all three LostForms are with him he sends you away; then his cutscene, and the way on is open
       {id:'prot',p:new THREE.Vector3(17.1,FY(17.1,17.6),17.6),zone:{x:[15.6,18.6],z:[16.6,18.5]},label:'Talk',ok:()=>!R.open&&!R.inCut&&performance.now()>(R.cool.prot||0),
         run(){if(R.found<3){R.cool.prot=performance.now()+3000;R.vo('notfound');return}
           R.inCut=true;state.mode='scripted';R.swing=0;shoulderOn=false;   // first the camera swings round behind Sloucho, facing the Protector, and holds there; then his cutscene
-          R.afterSwing=()=>{playCut('l8/protector.mp4',()=>{R.open=true;state.mode='play'});
+          R.afterSwing=()=>{playCut('l8/protector.mp4',()=>{R.open=true;state.mode='play';progSave(state.level,true);});
           setTimeout(()=>{for(const G of R.ghosts){G.gone=true;G.g.visible=false}for(const o of [...R.prot,...R.doorway])o.visible=false},400)}}}]},
   // where the LostForms wait beside the Protector (as at the start of his cutscene): two on his left, one on his right
   slots:[[18.4,3.0,19.5],[19.0,2.3,19.7],[15.6,2.4,19.5]],
@@ -3102,10 +3114,12 @@ function startLevel(i,L,introDone,mid){window.songsBtnKeep=Infinity;LV=L.lv;R=L.
   if(wall){wall.play().catch(()=>{})}
   shoulderOn=true;shoulder=.35;
   fitStart();
+  if(mid&&RESUME&&RESUME.level===i){try{if(LV.restore)LV.restore(R,RESUME.st||{})}catch(e){console.warn('[restore]',e)}
+    const q=RESUME.pos;if(q&&isFinite(q.x)&&isFinite(q.z)){player.pos.set(q.x,q.y,q.z);player.face=q.face||0;camYaw=q.yaw||0;camPitch=.18;fitStart()}}
   if(LV.intro&&introDone){if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play';amb.play();fade.style.transition='opacity .9s';fade.style.opacity=0}
   else if(LV.intro&&!mid)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;fitStart();if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
   else{state.mode='play';amb.play();fade.style.transition='none';fade.style.opacity=0}
-  if(LV.arriveSong&&COLL.has(LV.arriveSong)){setTimeout(songGot,1500);window.songsBtnKeep=performance.now()+1500+1100+1700}else window.songsBtnKeep=0}
+  if(LV.arriveSong&&COLL.has(LV.arriveSong)&&!mid){setTimeout(songGot,1500);window.songsBtnKeep=performance.now()+1500+1100+1700}else window.songsBtnKeep=0}
 let said={};
 function introPlaying(){return new Promise(res=>{const t0=performance.now(),tx=$('holdTxt');let tap=null;
   const fin=()=>{vidOK=true;vid.removeEventListener('playing',fin);clearInterval(iv);if(tap){removeEventListener('pointerdown',tap,true);tx.hidden=true;tx.textContent=''}res()};
