@@ -84,7 +84,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796399193";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796403115";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -443,16 +443,23 @@ const COLL={key:'ouch_songs',_m:[],get(){return this._m},
 (()=>{const st=document.createElement('style');st.textContent=`#ptz .hd,#guide .hd{display:grid!important;grid-template-columns:1fr auto!important;gap:0 12px!important;align-items:start!important}
 #ptz .hd>div:first-child,#guide .hd>div:first-child{display:contents}#ptz .hd .t1,#guide .hd .t1{grid-column:1;grid-row:1}#ptz .hd>.x,#guide .hd>.x{grid-column:2;grid-row:1}
 #ptz .hd .t2,#guide .hd .t2{grid-column:1/-1;grid-row:2;margin-top:8px!important;text-wrap:wrap!important}`;document.head.appendChild(st)})();
-// phones on their side: every card goes two columns (title and text on the left, the picture or the game on the right), filling the height instead of running off the bottom
+// phones on their side: mini-games and the Songs menu fill the screen (the same size, so the fold into the pill and the Songs menu growing out of it match):
+// the game on the left, its title and text on the right (300 px), the buttons centred under the game, the dots (or Server Farming's count) at the bottom of the text column.
+// The intro cards split half and half, picture on the left.
 (()=>{const st=document.createElement('style');st.textContent=`@media (orientation:landscape) and (max-height:560px){
-#ptz,#guide{padding-top:max(10px,env(safe-area-inset-top))!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important;align-items:center!important}
-#ptz .card,#guide .card{width:min(calc(100vw - 2*max(16px,env(safe-area-inset-left),env(safe-area-inset-right))),860px)!important;display:grid!important;--c1:clamp(210px,31vw,280px);grid-template-columns:minmax(0,1fr) var(--c1);grid-auto-rows:auto}
-#ptz .card>.hd,#guide .card>.hd{grid-column:2;grid-row:1;align-self:start}
+#ptz,#guide,#songsMenu{padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;align-items:center!important}
+#ptz .card{width:100%!important;max-width:none!important;display:grid!important;--c1:300px;grid-template-columns:minmax(0,1fr) var(--c1);grid-auto-rows:auto}
+#ptz .card>.hd{grid-column:2;grid-row:1;align-self:start}
 #ptz .card>:not(.hd){grid-column:1;grid-row:1}
-#ptz .card>.ft{left:0!important;right:0!important}
 #ptz canvas{height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)) - 2px)!important;aspect-ratio:auto!important}
-#guide .card{grid-template-rows:1fr auto}#guide .pic{grid-column:1;grid-row:1/3;margin:16px 0 16px 16px!important;align-self:center}#guide .ft{grid-column:2;grid-row:2}}`;document.head.appendChild(st)})();
-function fitLines(el,max=.08){
+#ptz .card>.ft{position:absolute!important;left:0!important;right:var(--c1)!important;width:auto!important}
+#ptz .card>.ft .dots,#ptz .card>.ft .oh-n{position:absolute!important;left:calc(100% + var(--c1) - 16px - 69px)!important;right:auto!important;top:50%;transform:translateY(-50%);width:69px!important;justify-content:flex-start!important;justify-self:auto!important;text-align:left}
+#songsMenu .panel{width:100%!important;height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)))!important;max-height:none!important}
+#guide .card{width:min(calc(100vw - 32px),860px)!important;display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto}
+#guide .card>.hd{grid-column:2;grid-row:1;align-self:start}
+#guide .pic{grid-column:1;grid-row:1/3;margin:16px 0 16px 16px!important;align-self:center}#guide .ft{grid-column:2;grid-row:2}}
+html.fixh #ptz canvas{height:calc(var(--apph) - 22px)!important}html.fixh #songsMenu .panel{height:calc(var(--apph) - 20px)!important}`;document.head.appendChild(st)})();
+function fitLines(el,max=.02){
   if(el.dataset.src==null)el.dataset.src=el.textContent;
   const words=el.dataset.src.trim().split(/ +/);if(words.length>2&&!/\u00a0/.test(words[words.length-1]))words.splice(-2,2,words[words.length-2]+' '+words[words.length-1]);
   el.textContent='';const sp=words.map((w,i)=>{const s=document.createElement('span');s.textContent=w+(i<words.length-1?' ':'');el.appendChild(s);return s});
@@ -461,8 +468,8 @@ function fitLines(el,max=.08){
     sp.forEach(s=>{if(s.offsetTop!==top){lines.push([]);top=s.offsetTop}lines[lines.length-1].push(s)});
     for(let i=0;i<lines.length-1;i++){const L=lines[i],last=L[L.length-1],used=last.offsetLeft+last.offsetWidth-L[0].offsetLeft;
       const nx=lines[i+1][0],nw=nx.textContent.trimEnd(),m=document.createElement('span');m.style.cssText='position:absolute;visibility:hidden;white-space:pre';m.textContent=nw;el.appendChild(m);const ww=m.offsetWidth;m.remove();
-      const chars=L.reduce((a,s)=>a+s.textContent.length,0)+nw.length,ls=(used+ww-W+1)/chars/fs;
-      if(ls>0&&ls<=max&&!L.done){[...L,nx].forEach(s=>s.style.letterSpacing=(-ls-.002).toFixed(4)+'em');L.done=1;changed=true;break}}
+      const chars=L.reduce((a,s)=>a+s.textContent.length,0)+nw.length,need=used+ww-W+1,gaps=L.length,ws=Math.min(2,need/gaps),ls=Math.max(0,need-ws*gaps)/chars/fs;
+      if(need>0&&ls<=max&&!L.done){[...L,nx].forEach(s=>{s.style.wordSpacing=(-ws-.1).toFixed(2)+'px';if(ls)s.style.letterSpacing=(-ls-.002).toFixed(4)+'em'});L.done=1;changed=true;break}}
     if(!changed)break}}
 function fitCards(){document.querySelectorAll('#ptz .hd .t2,#guide .hd .t2>span').forEach(e=>fitLines(e))}
 new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.id==='ptz'||n.id==='guide'))){const go=()=>requestAnimationFrame(fitCards);(document.fonts&&document.fonts.load?document.fonts.load('400 13px PPMori'):Promise.resolve()).then(go,go);setTimeout(go,400)}}).observe(document.body,{childList:true});
@@ -935,7 +942,7 @@ function showGuide(onDone,opt={}){ouchCSS();
   const ib=document.createElement('button');ib.className='pill';ib.textContent='Add to Home Screen';ib.style.cssText='background:#000;color:#fff;border-color:#000;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;z-index:1;display:none';pic.appendChild(ib);
   ib.onclick=e=>{e.stopPropagation();const b=window.__bip;if(!b)return;b.prompt();b.userChoice.then(r=>{if(r.outcome==='accepted'){ib.textContent='Added';const e=q('.t2').children[k];if(e){e.dataset.src='Added. Open Broken Spirit from your Home Screen.';fitLines(e)}}window.__bip=null}).catch(()=>{})};
   const show=()=>{const p=P[k];q('.t1').textContent=p.t1;[...q('.t2').children].forEach((e,i)=>e.classList.toggle('off',i!==k));gl.domElement.style.display=p.obj?'':'none';ib.style.display=p.install&&window.__bip?'':'none';im.style.display=p.img?'':'none';if(p.img)im.src=V(p.img);
-    dots.forEach((d,i)=>d.classList.toggle('on',i===k));q('.back').hidden=k===0;q('.go').textContent=k===P.length-1?(opt.last||'Start'):'Next';if(opt.last)q('.go').style.width='auto';root.querySelector('.dots').style.visibility=P.length>1?'':'hidden'};
+    dots.forEach((d,i)=>d.classList.toggle('on',i===k));q('.back').hidden=k===0;q('.go').textContent=k===P.length-1?(opt.last||'Start'):'Next';if(opt.last)q('.go').style.width='auto';if(P.length<2){root.querySelector('.dots').style.display='none';root.querySelector('.ft').style.justifyContent='center'}};
   const close=()=>{root.animate([{opacity:1},{opacity:0}],{duration:220}).finished.then(()=>{cancelAnimationFrame(raf);gl.dispose();gl.forceContextLoss();root.remove();removeEventListener('resize',reT);onDone&&onDone()})};
   q('.go').onclick=e=>{e.stopPropagation();uiSound('open');if(k<P.length-1){k++;show()}else close()};
   q('.back').onclick=e=>{e.stopPropagation();uiSound('close');if(k>0){k--;show()}};
@@ -1102,12 +1109,12 @@ function affirmations({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderC
   const wrap=(txt,max)=>{const out=[];let cur='';for(const w of txt.split(' ')){const tr=cur?cur+' '+w:w;if(cx.measureText(tr).width>max&&cur){out.push(cur);cur=w}else cur=tr}out.push(cur);return out};
   const draw=()=>{cx.clearRect(0,0,W,H);cx.fillStyle='#fafaf9';cx.fillRect(0,0,W,H);
     // affirmation
-    const fs=Math.round(Math.min(W*.075,30,H*.11));cx.font=`500 ${fs}px ${FONT}`;cx.textAlign='center';cx.textBaseline='alphabetic';
+    const LS=W>H*1.25,fs=LS?Math.round(Math.min(20,H*.065)):Math.round(Math.min(W*.075,30,H*.11));cx.font=`500 ${fs}px ${FONT}`;cx.textAlign='center';cx.textBaseline='alphabetic';
     const ls=wrap(tx.s,W*.82),lh=fs*1.18,ty0=Math.max(fs+14,H*.24-lh),ty=Math.max(fs+10,ty0-lh*.45);cx.save();cx.globalAlpha=tx.a;cx.fillStyle=tx.grey?'rgba(0,0,0,.35)':'#000';
     ls.forEach((l,i)=>cx.fillText(l,W/2,ty+i*lh));cx.restore();
     // gauge
     // the gauge sits just under the affirmation (same size as before), not down at the footer
-    const FT=64,res=H<380?2:3,gTop=ty0+(res-1)*lh+30,R=Math.max(40,Math.min(W*.38,H*.42,H-FT-30-gTop)),gy=gTop+R,gx=W/2,th=Math.max(14,R*.16);
+    const FT=LS?118:64,res=LS?1:(H<380?2:3),gTop=ty0+(res-1)*lh+(LS?40:30),R=Math.max(40,Math.min(W*.38,H*.42,H-FT-30-gTop)),gy=gTop+R,gx=W/2,th=Math.max(14,R*.16);
     const arc=(a0,a1,c,wd=th)=>{cx.beginPath();cx.arc(gx,gy,R,-Math.PI/2+a0,-Math.PI/2+a1);cx.strokeStyle=c;cx.lineWidth=wd;cx.lineCap='butt';cx.stroke()};
     arc(-Math.PI/2,Math.PI/2,'#ececea');
     // confidence fill: pink from the left, eased
