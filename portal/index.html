@@ -705,7 +705,7 @@
         <div class="form-group">
           <input type="email" id="loginEmail" class="form-input" placeholder="Email" autocomplete="email" required>
         </div>
-        <button type="submit" id="loginSubmit" class="form-button">Send login link</button>
+        <button type="submit" id="loginSubmit" class="form-button">Send login code</button>
         <p id="loginError" style="font-size:12px; color:#c00; margin-top:10px; min-height:18px;"></p>
       </form>
     </div>
@@ -1185,7 +1185,7 @@ function showClaimUI(card, opts = {}) {
       <div class="form-group">
         <input id="claimEmail" type="email" class="form-input" placeholder="Enter email" autocomplete="email"/>
       </div>
-      <button type="button" class="form-button" id="cardClaimButton">Send login link</button>
+      <button type="button" class="form-button" id="cardClaimButton">Send login code</button>
       <p id="claimError" style="font-size:12px; color:#c00; margin-top:10px; min-height:18px;"></p>
     `);
 
@@ -1221,12 +1221,7 @@ function showClaimUI(card, opts = {}) {
 
       if (otpErr) { errorEl.textContent = otpErr.message; return; }
 
-      renderCardPortal(`
-        <h2 style="margin-bottom:10px;">Check your email</h2>
-        <p style="font-size:14px; opacity:0.72; margin-bottom:10px; line-height:1.45;">
-          We sent a login link to <strong>${escapeHtml(email)}</strong>. (Check spam)
-        </p>
-      `);
+      renderCodeEntry(email, () => { window.location.href = `${location.origin}/portal`; });
     });
     return;
   }
@@ -1270,11 +1265,7 @@ function showClaimUI(card, opts = {}) {
     });
     if (otpErr) { actErr.textContent = otpErr.message; return; }
 
-    renderCardPortal(`
-      <h2 style="margin-bottom:8px;">Check your email</h2>
-      <p style="font-size:14px; opacity:0.7; margin-bottom:12px;">We sent a login link to <strong>${escapeHtml(email)}</strong>. (Check spam)</p>
-      <p style="font-size:13px; opacity:0.55;">Open it on this device to continue.</p>
-    `);
+    renderCodeEntry(email, () => { window.location.href = `${location.origin}/portal?code=${encodeURIComponent(card.public_code)}`; });
   });
 }
 
@@ -1295,12 +1286,12 @@ function showReturnLoginUI(card) {
     <h2 style="margin-bottom:8px;">Log back in</h2>
     <p style="font-size:14px; opacity:0.7; margin-bottom:16px;">
       This card belongs to <strong style="color:#000;">${escapeHtml(card.claimed_by_email || '')}</strong>.<br/>
-      Enter that email to get a new login link.
+      Enter that email to get a new login code.
     </p>
     <div class="form-group">
       <input id="returnEmail" type="email" class="form-input" placeholder="Email" autocomplete="email"/>
     </div>
-    <button type="button" class="form-button" id="cardReturnButton">Send login link</button>
+    <button type="button" class="form-button" id="cardReturnButton">Send login code</button>
     <p id="returnError" style="font-size:12px; color:#c00; margin-top:8px; min-height:16px;"></p>
   `);
   document.getElementById('cardReturnButton')?.addEventListener('click', returnLogin);
@@ -1321,10 +1312,43 @@ async function returnLogin() {
   });
   if (error) { errorEl.textContent = error.message; return; }
 
+  renderCodeEntry(email, () => { window.location.href = `${location.origin}/portal?code=${encodeURIComponent(code)}`; }, 'Check your inbox');
+}
+
+// ── Login codes: the email has a code; type it here to sign in (same flow as before, no link to tap) ──
+function renderCodeEntry(email, onVerified, title = 'Check your email') {
   renderCardPortal(`
-    <h2 style="margin-bottom:8px;">Check your inbox</h2>
-    <p style="font-size:14px; opacity:0.7;">We've sent a login link to <strong>${escapeHtml(email)}</strong>.</p>
+    <h2 style="margin-bottom:8px;">${title}</h2>
+    <p style="font-size:14px; opacity:0.7; margin-bottom:16px; line-height:1.45;">
+      We sent a login code to <strong>${escapeHtml(email)}</strong>. (Check spam)
+    </p>
+    <div class="form-group">
+      <input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" class="form-input" placeholder="Enter code" maxlength="12"/>
+    </div>
+    <button type="button" class="form-button" id="otpVerify">Log in</button>
+    <p id="otpError" style="font-size:12px; color:#c00; margin-top:8px; min-height:16px;"></p>
   `);
+  wireCodeEntry(email, onVerified, 'otpCode', 'otpVerify', 'otpError');
+}
+
+function wireCodeEntry(email, onVerified, inputId, btnId, errId) {
+  const input = document.getElementById(inputId);
+  const btn   = document.getElementById(btnId);
+  const errEl = document.getElementById(errId);
+  if (!input || !btn || !errEl) return;
+  const go = async () => {
+    const token = (input.value || '').replace(/\D/g, '');
+    errEl.textContent = '';
+    if (token.length < 6) { errEl.textContent = 'Enter the code from the email.'; input.focus(); return; }
+    btn.disabled = true;
+    const { error } = await window.supa.auth.verifyOtp({ email, token, type: 'email' });
+    btn.disabled = false;
+    if (error) { errEl.textContent = 'That code didn’t work. Check it and try again.'; input.focus(); input.select?.(); return; }
+    onVerified();
+  };
+  btn.addEventListener('click', go);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  input.focus();
 }
 
 function closeCardPortalOverlay() {
@@ -1496,10 +1520,19 @@ document.addEventListener('touchmove',  function(e) { if (typeof e.scale === 'nu
     const old = loginBtn.textContent; loginBtn.textContent = 'Sending…';
     const { error } = await window.supa.auth.signInWithOtp({ email, options: { emailRedirectTo: magicRedirect() } });
     loginBtn.disabled = false; loginBtn.textContent = old;
-    if (error) alert(error.message);
-    else alert('Check your email for the login link!');
-    const { data: { user } } = await window.supa.auth.getUser();
-    if (user) { await syncAccountButton(); handleLogin(); }
+    if (error) { alert(error.message); return; }
+    const form = document.getElementById('loginForm');
+    form.innerHTML = `
+      <p style="margin-bottom:12px;">We sent a login code to <strong>${escapeHtml(email)}</strong>. (Check spam)</p>
+      <div class="form-group">
+        <input id="modalCode" type="text" inputmode="numeric" autocomplete="one-time-code" class="form-input" placeholder="Enter code" maxlength="12">
+      </div>
+      <button type="button" id="modalVerify" class="form-button">Log in</button>
+      <p id="modalCodeError" style="font-size:12px; color:#c00; margin-top:10px; min-height:18px;"></p>`;
+    wireCodeEntry(email, () => {
+      if (window !== window.top) window.location.reload();
+      else window.location.href = `${location.origin}/portal`;
+    }, 'modalCode', 'modalVerify', 'modalCodeError');
   });
 })();
 
