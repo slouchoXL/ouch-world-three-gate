@@ -75,7 +75,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796324819";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796339825";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -1595,8 +1595,17 @@ const LOADOUT=[
   {g:['.SS...S','.....S.','...S.S.','.S.....','....S.S','..S....','.S.....','.......'],s:[2,7]},
   {g:['..S....','...S...','.S....S','....S..','.....SS','..SS...','S.....S','....S..'],s:[5,7]},
   {g:['....S..','.S....S','...S...','SS.S.S.','S......','S.SSS..','.S....S','....S..'],s:[0,7]}];
-function loadout({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
-  const need=LOADOUT.length,touch=matchMedia('(pointer:coarse)').matches,C=7,Rw=8,DOOR=3;
+// Kibo's tiers: three new rooms each (checked solvable, shortest routes 8-10, 9-11, 10-12 pushes, using the pads and bumpers).
+// C / A: a spin pad that turns the case a quarter clockwise / anticlockwise as it slides over; / and \: an angled bumper that knocks it off sideways.
+// Pads and bumpers never crack, so the case can cross them again. Every pad and bumper is placed so that whichever way the case comes in,
+// the way it's sent is open floor: it always carries on in a new direction, never stops on one.
+const LOADOUT_T=[null,
+  [{g:[".SS....", "..SS..S", "S......", "...C.C.", ".......", "...S.S.", "....C..", "......."],s:[1, 7]},{g:[".......", ".A..S..", "S.....S", "..S...S", ".A.....", "....S..", "S.A..S.", "S..S..."],s:[6, 7]},{g:["....S..", "..A....", "S..S.C.", ".S....S", "S....S.", ".A..S..", ".......", "......."],s:[4, 7]}],
+  [{g:["S...S..", "..\\....", "...\\...", ".......", "..SS./.", ".......", ".S....S", "SS....."],s:[2, 7]},{g:["..S..S.", "....\\..", "./.../.", "....S..", ".S.....", ".....S.", "S.S..S.", "......."],s:[1, 7]},{g:["....S..", ".....\\.", "SSS....", ".......", "..S..S.", "S.../.S", "../....", "...SS.."],s:[5, 7]}],
+  [{g:["....S..", "S.C....", "....C..", ".....S.", ".S..S/.", "..S.S.S", ".\\....S", "......."],s:[4, 7]},{g:["....S..", "...A...", "./.....", "S......", "....S..", "......S", ".A./...", "S...S.."],s:[5, 7]},{g:["....S..", ".A....S", "...S...", "S...C..", ".....\\.", "....\\..", ".....SS", "S..S..."],s:[5, 7]}]];
+function loadout({song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS();affCSS();
+  const ROOMS=LOADOUT_T[tier]||LOADOUT;
+  const need=ROOMS.length,touch=matchMedia('(pointer:coarse)').matches,C=7,Rw=8,DOOR=3;
   if(!document.getElementById('lo-css')){const st=document.createElement('style');st.id='lo-css';st.textContent=`#ptz .lo-pad{display:flex;gap:8px;pointer-events:auto}
     #ptz .lo-pad button{width:40px;height:40px;border-radius:50%;border:1px solid #000;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
     #ptz .lo-pad button:hover{background:#222}#ptz .lo-pad svg{width:16px;height:16px}
@@ -1604,7 +1613,7 @@ function loadout({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
     @media (max-width:480px){#ptz .lo-pad{gap:6px}#ptz .lo-pad button{width:36px;height:36px}#ptz .affirm.soft{padding:9px 13px}}`;document.head.appendChild(st)}
   const root=document.createElement('div');root.id='ptz';root.className='ow';
   const arrow=r=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${r}deg)"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`;
-  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Load-out</div><div class="t2">${touch?'Swipe or use the arrows':'Use the arrows'} to push the flight case into the van. Careful, it’s fragile!</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Load-out</div><div class="t2">${touch?'Swipe or use the arrows':'Use the arrows'} to push the flight case into the van. Careful, it’s fragile!${['',' Pink pads turn the case.',' Pink bumpers knock it sideways.',' Pads and bumpers.'][tier]}</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <canvas></canvas>
     <div class="ft aff">${'<span><button class="affirm soft rs" type="button" aria-label="Reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button></span><div class="lo-pad"><button data-d="L" aria-label="Left">'+arrow(-90)+'</button><button data-d="U" aria-label="Up">'+arrow(0)+'</button><button data-d="D" aria-label="Down">'+arrow(180)+'</button><button data-d="R" aria-label="Right">'+arrow(90)+'</button></div>'}<div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
   document.body.appendChild(root);
@@ -1649,22 +1658,34 @@ function loadout({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   const thud=()=>tone(85,.2,'sine',.35),smash=()=>{tone(160,.4,'sawtooth',.12);tone(1200,.3,'square',.05);tone(60,.5,'sine',.3)};
   const crackAt=(x,y)=>{const m=new THREE.Mesh(crackGeo,crackMat);m.rotation.x=-Math.PI/2;m.rotation.z=((x*7+y*3)%4)*Math.PI/2;m.position.set(x+.5,.004,y+.5);world.add(m);cracks.push(m)};
   const place=(x,y)=>fc.position.set(x+.5,0,y+.5);
-  const setLevel=i=>{lv=i;grid=LOADOUT[i].g;blocks.forEach(b=>{world.remove(b);b.geometry.dispose()});cracks.forEach(m=>world.remove(m));blocks=[];cracks=[];
-    for(let y=0;y<Rw;y++)for(let x=0;x<C;x++)if(grid[y][x]==='S')blocks.push(box(.9,.62,.9,blockM,x+.5,.31,y+.5));
-    const [sx,sy]=LOADOUT[i].s;pos={x:sx,y:sy};visited=new Set([sx+','+sy]);crackAt(sx,sy);place(sx,sy);fc.rotation.set(0,0,0);fc.visible=true;
+  // the tier pieces: a pink pad with a curved arrow (which way it turns the case), a low pink bumper set across the tile at 45°
+  const padTex=k=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');if(k==='A'){x.translate(128,0);x.scale(-1,1)}   // A: the clockwise one, mirrored
+    x.fillStyle='#ff2d9b';x.beginPath();x.arc(64,64,58,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=9;x.lineCap='round';x.beginPath();x.arc(64,64,34,-2.4,.9);x.stroke();
+    const ex=64+Math.cos(.9)*34,ey=64+Math.sin(.9)*34,t=.9+Math.PI/2;x.fillStyle='#fff';x.beginPath();x.moveTo(ex+Math.cos(t)*17,ey+Math.sin(t)*17);x.lineTo(ex+Math.cos(t+2.2)*15,ey+Math.sin(t+2.2)*15);x.lineTo(ex+Math.cos(t-2.2)*15,ey+Math.sin(t-2.2)*15);x.closePath();x.fill();
+    const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;return tx};
+  const padMat={C:new THREE.MeshBasicMaterial({map:padTex('C'),transparent:true,depthWrite:false}),A:new THREE.MeshBasicMaterial({map:padTex('A'),transparent:true,depthWrite:false})},bumpM=std(0xff2d9b,{roughness:.5});
+  let spAt={},rotT=0,pulses=[];   // pad/bumper meshes by tile; the case's turn (it visibly swings round with each pad or bumper); pads flashing
+  const setLevel=i=>{lv=i;grid=ROOMS[i].g;spAt={};rotT=0;pulses=[];blocks.forEach(b=>{world.remove(b);b.geometry.dispose()});cracks.forEach(m=>world.remove(m));blocks=[];cracks=[];
+    for(let y=0;y<Rw;y++)for(let x=0;x<C;x++){const k=grid[y][x];if(k==='S')blocks.push(box(.9,.62,.9,blockM,x+.5,.31,y+.5));
+      else if(k==='C'||k==='A'){const m=new THREE.Mesh(new THREE.PlaneGeometry(.86,.86),padMat[k]);m.rotation.x=-Math.PI/2;m.position.set(x+.5,.006,y+.5);world.add(m);blocks.push(m);spAt[x+','+y]=m}
+      else if(k==='/'||k==='\\'){const b=box(1.18,.26,.12,bumpM,x+.5,.13,y+.5);b.rotation.y=k==='/'?Math.PI/4:-Math.PI/4;blocks.push(b);spAt[x+','+y]=b}}
+    const [sx,sy]=ROOMS[i].s;pos={x:sx,y:sy};visited=new Set([sx+','+sy]);crackAt(sx,sy);place(sx,sy);fc.rotation.set(0,0,0);fc.visible=true;
     path=[];moving=false;busy=false;drop=0};setLevel(0);
   // a push: slide cell by cell; stop at walls/blocks; a cracked tile ahead = the drop; the door column off the top = the van
-  const push=(dx,dy)=>{if(done||busy||moving)return;let x=pos.x,y=pos.y;const cells=[];let end='stop';
-    for(;;){const nx=x+dx,ny=y+dy;
+  const TURN={C:(dx,dy)=>[-dy,dx],A:(dx,dy)=>[dy,-dx],'/':(dx,dy)=>[-dy,-dx],'\\':(dx,dy)=>[dy,dx]};   // pads turn a quarter; bumpers send it off at right angles
+  const push=(dx,dy)=>{if(done||busy||moving)return;let x=pos.x,y=pos.y;const cells=[];let end='stop',n=0;
+    for(;;){if(++n>60)break;const nx=x+dx,ny=y+dy;
       if(ny<0){if(x===DOOR&&dy===-1){cells.push({x,y:-.9},{x,y:-1.9});end='van'}break}
       if(nx<0||nx>=C||ny>=Rw||grid[ny][nx]==='S')break;
+      const k=grid[ny][nx];if(TURN[k]){x=nx;y=ny;const [ex,ey]=TURN[k](dx,dy);cells.push({x,y,sp:true,cw:dx*ey-dy*ex});[dx,dy]=[ex,ey];continue}
       if(visited.has(nx+','+ny)){cells.push({x:nx,y:ny,crack:true});end='crack';break}
       x=nx;y=ny;cells.push({x,y})}
     if(!cells.length){shake=.12;thud();return}
     path=cells;seg=0;anim=0;moving=true;busy=true;fc.userData.from={...pos};fc.userData.end=end};
   const step=dt=>{if(!moving)return;anim+=dt*9;
     while(anim>=1&&moving){anim-=1;const c=path[seg];const from=seg?path[seg-1]:fc.userData.from;
-      if(!c.crack&&c.y>=0){visited.add(c.x+','+c.y);crackAt(c.x,c.y)}
+      if(!c.crack&&!c.sp&&c.y>=0){visited.add(c.x+','+c.y);crackAt(c.x,c.y)}
+      if(c.sp){rotT-=c.cw*Math.PI/2;const m=spAt[c.x+','+c.y];if(m)pulses.push({m,t:0,s0:m.scale.x});tone(c.cw>0?660:520,.18,'triangle',.14);setTimeout(()=>tone(c.cw>0?990:780,.16,'triangle',.1),70)}
       seg++;if(seg>=path.length){moving=false;const last=path[path.length-1];pos={x:last.x,y:last.y};arrive(fc.userData.end)}}
     if(moving){const a=seg?path[seg-1]:fc.userData.from,b=path[seg];place(a.x+(b.x-a.x)*anim,a.y+(b.y-a.y)*anim)}else place(pos.x,pos.y)};
   const arrive=end=>{if(end==='crack'){drop=.001;shake=.45;smash();setTimeout(()=>{if(!done)setLevel(lv)},1500)}
@@ -1680,6 +1701,8 @@ function loadout({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   cv.addEventListener('pointercancel',()=>sw=null);
   let last=performance.now(),raf=0;
   const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);
+    fc.rotation.y+=(rotT-fc.rotation.y)*Math.min(1,dt*14);
+    pulses=pulses.filter(p=>{p.t+=dt;const k=Math.sin(Math.min(1,p.t/.35)*Math.PI);p.m.scale.setScalar(p.s0*(1+.25*k));return p.t<.35||(p.m.scale.setScalar(p.s0),false)});
     if(drop){drop+=dt;fc.position.y=-Math.min(.25,drop*.6);fc.rotation.z=Math.min(.35,drop*.9);fc.rotation.x=Math.min(.2,drop*.5)}
     shake=Math.max(0,shake-dt);world.position.x=-C/2+(shake>0?Math.sin(now/16)*.06*shake/.45:0);
     gl.render(sc,cam);raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
