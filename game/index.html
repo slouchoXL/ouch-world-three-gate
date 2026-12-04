@@ -62,6 +62,8 @@ html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-
 :root{--stick:76px}
 .hide{display:none!important}
 html:not(.dev) #rst{display:none!important} /* the live game has no Restart button: it lives in the account menu. Skip stays for now */
+html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cut,html.fixh #fade,html.fixh #start,html.fixh .vig,html.fixh #ptz,html.fixh #guide,html.fixh #acct,html.fixh #songsMenu{bottom:auto!important;height:var(--apph)!important}
+@media (orientation:landscape){html.fixh #ptz canvas{height:calc(var(--apph) - 22px)!important}}
 </style>
 </head>
 <body>
@@ -82,7 +84,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796396945";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796399193";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -444,12 +446,12 @@ const COLL={key:'ouch_songs',_m:[],get(){return this._m},
 // phones on their side: every card goes two columns (title and text on the left, the picture or the game on the right), filling the height instead of running off the bottom
 (()=>{const st=document.createElement('style');st.textContent=`@media (orientation:landscape) and (max-height:560px){
 #ptz,#guide{padding-top:max(10px,env(safe-area-inset-top))!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important;align-items:center!important}
-#ptz .card,#guide .card{width:min(calc(100vw - 2*max(16px,env(safe-area-inset-left),env(safe-area-inset-right))),860px)!important;display:grid!important;--c1:clamp(210px,31vw,280px);grid-template-columns:var(--c1) minmax(0,1fr);grid-auto-rows:auto}
-#ptz .card>.hd,#guide .card>.hd{grid-column:1;grid-row:1;align-self:start}
-#ptz .card>:not(.hd){grid-column:2;grid-row:1}
+#ptz .card,#guide .card{width:min(calc(100vw - 2*max(16px,env(safe-area-inset-left),env(safe-area-inset-right))),860px)!important;display:grid!important;--c1:clamp(210px,31vw,280px);grid-template-columns:minmax(0,1fr) var(--c1);grid-auto-rows:auto}
+#ptz .card>.hd,#guide .card>.hd{grid-column:2;grid-row:1;align-self:start}
+#ptz .card>:not(.hd){grid-column:1;grid-row:1}
 #ptz .card>.ft{left:0!important;right:0!important}
 #ptz canvas{height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)) - 2px)!important;aspect-ratio:auto!important}
-#guide .card{grid-template-rows:1fr auto}#guide .pic{grid-column:2;grid-row:1/3;margin:16px 16px 16px 0!important;align-self:center}#guide .ft{grid-column:1;grid-row:2}}`;document.head.appendChild(st)})();
+#guide .card{grid-template-rows:1fr auto}#guide .pic{grid-column:1;grid-row:1/3;margin:16px 0 16px 16px!important;align-self:center}#guide .ft{grid-column:2;grid-row:2}}`;document.head.appendChild(st)})();
 function fitLines(el,max=.08){
   if(el.dataset.src==null)el.dataset.src=el.textContent;
   const words=el.dataset.src.trim().split(/ +/);if(words.length>2&&!/\u00a0/.test(words[words.length-1]))words.splice(-2,2,words[words.length-2]+' '+words[words.length-1]);
@@ -708,23 +710,20 @@ function openAccount(){if(document.getElementById('acct'))return;uiSound('open')
   ['pointerdown','touchstart','mousedown','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   // the menu: the site's tray, in the middle of the white screen
   const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  const menu=()=>{root.innerHTML=`<div class="card"><div class="hd"><div class="t1">Menu</div><button class="x" aria-label="Close">${X}</button></div><div class="items"><button data-c="account">Account</button><button data-c="controls">Controls</button><button data-c="restart">Restart</button></div><div class="foot">Broken Spirit © 2027 OUCH™</div></div>`;
+  const menu=()=>{root.innerHTML=`<div class="card"><div class="hd"><div class="t1">Menu</div><button class="x" aria-label="Close">${X}</button></div><div class="items"><button data-c="account">Account</button><button data-c="controls">Controls</button><button data-c="restart">Restart</button>${fsEligible()?'<button data-c="fullscreen">Play fullscreen</button>':''}</div><div class="foot">Broken Spirit © 2027 OUCH™</div></div>`;
     root.querySelector('.x').onclick=()=>{uiSound('close');close()};
     root.querySelectorAll('.items button').forEach(b=>b.onclick=()=>{uiSound('open');card(b.dataset.c)})};
   // a card: X goes back to the menu
-  const card=c=>{const T={account:'Account',controls:'Controls',restart:'Restart'}[c];
+  const card=c=>{const T={account:'Account',controls:'Controls',restart:'Restart',fullscreen:'Play fullscreen'}[c];
     root.innerHTML=`<div class="card"><div class="hd"><div class="t1">${T}</div><button class="x" aria-label="Back to menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pg"></div></div>`;
     root.querySelector('.x').onclick=()=>{uiSound('close');menu()};const pg=root.querySelector('.pg');
     if(c==='controls'){pg.innerHTML=ctl.map(([a,b])=>`<div class="row"><span>${a}</span><span>${b}</span></div>`).join('')+`<div class="row sl"><span>Look sensitivity</span><input type="range" min="0.25" max="1.5" step="0.01" aria-label="Look sensitivity"></div>`;
       const sl=pg.querySelector('input[type=range]');sl.value=LOOK;sl.oninput=()=>setLook(Number(sl.value))}
+    if(c==='fullscreen'){pg.innerHTML='<p></p>'+(FS.and&&window.__bip?'<div class="bot"><button class="wide ins">Add to Home Screen</button></div>':'');const t=pg.querySelector('p');t.textContent=fsText();
+      const ins=pg.querySelector('.ins');if(ins)ins.onclick=()=>{const b=window.__bip;if(!b)return;b.prompt();b.userChoice.then(r=>{if(r.outcome==='accepted'){t.textContent='Added. Open Broken Spirit from your Home Screen.';ins.remove()}window.__bip=null}).catch(()=>{})}}
     if(c==='restart'){pg.innerHTML='<p>Start again from the first level. Any songs collected on this playthrough will be lost.</p><div class="bot"><button class="wide rst">Restart</button></div>';pg.querySelector('.rst').onclick=()=>{close();restart()}}
     if(c==='account'){pg.innerHTML='<p>Loading…</p>';
-      const signedOut=()=>{pg.innerHTML=`<p>Sign in to save your progress and carry on where you left off.</p><div class="bot"><div class="err"></div><input type="email" placeholder="Email" autocomplete="email"><button class="wide send">Send login link</button></div>`;
-        const inp=pg.querySelector('input'),btn=pg.querySelector('.send'),err=pg.querySelector('.err');inp.addEventListener('blur',unzoom);
-        btn.onclick=async()=>{const email=inp.value.trim();if(!email){err.textContent='Enter your email';return}btn.disabled=true;btn.textContent='Sending…';err.textContent='';
-          try{const c=await supa();const {error}=await c.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
-            pg.innerHTML='<p>We sent a login link to <b></b>.<br>Open it on this device to sign in.</p>';pg.querySelector('b').textContent=email}
-          catch(e){err.textContent=e.message==='offline'?'Can’t reach sign-in right now':e.message;btn.disabled=false;btn.textContent='Send login link'}}};
+      const signedOut=()=>codeLogin(pg,u=>signedIn(u.email||''),'Sign in to save your progress and carry on where you left off.');
       const signedIn=email=>{pg.innerHTML='<p>You’re signed in as<br><b></b></p><div class="bot"><button class="wide soft out">Log out</button></div>';pg.querySelector('b').textContent=email;
         pg.querySelector('.out').onclick=async()=>{try{await (await supa()).auth.signOut()}catch(e){}signedOut()}};
       supa().then(c=>c.auth.getUser()).then(({data})=>data&&data.user?signedIn(data.user.email||''):signedOut()).catch(()=>{pg.innerHTML='<p>Can’t reach sign-in right now.</p>'})}};
@@ -735,12 +734,62 @@ function openAccount(){if(document.getElementById('acct'))return;uiSound('open')
   // every card the same height (the tallest of them, laid out naturally), so moving between them doesn't jump
   {const m=document.createElement('div');m.style.cssText='position:absolute;visibility:hidden;left:0;top:0';root.appendChild(m);let h=0;
     const hd=t=>`<div class="hd"><div class="t1">${t}</div><button class="x"></button></div>`;
-    for(const html of [hd('M')+'<div class="items"><button>a</button><button>b</button><button>c</button></div><div class="foot">x</div>',
+    for(const html of [hd('M')+'<div class="items"><button>a</button><button>b</button><button>c</button>'+(fsEligible()?'<button>d</button>':'')+'</div><div class="foot">x</div>',
+      hd('A')+'<div class="pg"><p>Enter the code we sent to x (check spam).</p><div class="bot"><div class="err"></div><input><button class="wide">x</button><button class="wide" style="margin-top:8px">x</button></div></div>',
       hd('A')+'<div class="pg"><p>Sign in to save your progress and carry on where you left off.</p><div class="bot"><div class="err"></div><input><button class="wide">x</button></div></div>',
       hd('C')+'<div class="pg">'+ctl.map(()=>'<div class="row"><span>a</span><span>b</span></div>').join('')+'<div class="row sl"><span>a</span><input type="range"></div></div>',
       hd('R')+'<div class="pg"><p>Start again from the first level. Any songs collected on this playthrough will be lost.</p><div class="bot"><button class="wide">x</button></div></div>']){m.innerHTML='<div class="card" style="height:auto">'+html+'</div>';h=Math.max(h,m.firstChild.offsetHeight)}
     m.remove();root.style.setProperty('--ch',h+'px')}
   menu()}
+// ============================================================================
+// PLAY FULLSCREEN — phones in a browser: add the game to the Home Screen (it then opens without the browser's bars).
+// Shown once, before signing in (a Home Screen app keeps its own sign-in), and kept in the Account menu.
+// ============================================================================
+const FS=(()=>{const ua=navigator.userAgent,ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),ios=/iP(hone|od)/.test(ua)||ipad,and=/Android/.test(ua);
+  return {ios,ipad,and,inst:()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}})();
+function fsEligible(){return (FS.ios||FS.and)&&!FS.inst()}
+function fsText(){const A='Add Broken Spirit to your Home Screen for an immersive landscape view.';
+  if(FS.and)return A+(window.__bip?'':' Open your browser’s menu, then Add to Home Screen.');
+  return A+(FS.ipad||innerWidth>innerHeight?' Tap Share at the top, then Add to Home Screen.':' Tap the ••• button, then Share, then Add to Home Screen.')}
+function fsCard(){try{localStorage.setItem('bs_fs_seen','1')}catch(e){}
+  return new Promise(res=>showGuide(res,{pages:[{t1:'Play fullscreen',t2fn:fsText,img:'shared/cover_1024.jpg',install:FS.and}],last:'Continue in browser'}))}
+function fsSeen(){try{return !!localStorage.getItem('bs_fs_seen')}catch(e){return false}}
+// ============================================================================
+// SIGN IN WITH A CODE — the email has a code to type in (a link would open Safari, never the Home Screen app)
+// ============================================================================
+function codeLogin(pg,onOk,intro){
+  const step1=()=>{pg.innerHTML=`<p>${intro}</p><div class="bot"><div class="err"></div><input type="email" placeholder="Email" autocomplete="email"><button class="wide send">Send code</button></div>`;
+    const inp=pg.querySelector('input'),btn=pg.querySelector('.send'),err=pg.querySelector('.err');inp.addEventListener('blur',unzoom);
+    const go=async()=>{const email=inp.value.trim();if(!email){err.textContent='Enter your email';return}btn.disabled=true;btn.textContent='Sending…';err.textContent='';
+      try{const c=await supa();const {error}=await c.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});if(error)throw error;step2(email)}
+      catch(e){err.textContent=e.message==='offline'?'Can’t reach sign-in right now':e.message;btn.disabled=false;btn.textContent='Send code'}};
+    btn.onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()})};
+  const step2=email=>{pg.innerHTML=`<p>Enter the code we sent to <b></b> (check spam).</p><div class="bot"><div class="err"></div><input inputmode="numeric" autocomplete="one-time-code" placeholder="Code" maxlength="12"><button class="wide ok">Sign in</button><button class="wide soft back" style="margin-top:8px">Use a different email</button></div>`;
+    pg.querySelector('b').textContent=email;const inp=pg.querySelector('input'),btn=pg.querySelector('.ok'),err=pg.querySelector('.err');inp.addEventListener('blur',unzoom);
+    const go=async()=>{const token=inp.value.replace(/\D/g,'');if(token.length<6){err.textContent='Enter the code from the email';return}btn.disabled=true;btn.textContent='Signing in…';err.textContent='';
+      try{const c=await supa();const {data,error}=await c.auth.verifyOtp({email,token,type:'email'});if(error)throw error;onOk(data.user)}
+      catch(e){err.textContent=e.message==='offline'?'Can’t reach sign-in right now':'That code didn’t work, check it and try again';btn.disabled=false;btn.textContent='Sign in'}};
+    btn.onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});pg.querySelector('.back').onclick=step1};
+  step1()}
+// before playing: sign in (the card can be closed, back to the title)
+function loginGate(){return new Promise(res=>{const root=document.createElement('div');root.id='acct';document.body.appendChild(root);
+  const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  root.innerHTML=`<div class="card"><div class="hd"><div class="t1">Sign in</div><button class="x" aria-label="Close">${X}</button></div><div class="pg"></div></div>`;
+  const key=e=>e.stopPropagation();addEventListener('keydown',key,true);addEventListener('keyup',key,true);
+  const done=u=>{removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);root.remove();unzoom();res(u)};
+  ['pointerdown','touchstart','mousedown','wheel','click'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
+  root.querySelector('.x').onclick=()=>{uiSound('close');done(null)};
+  codeLogin(root.querySelector('.pg'),u=>done(u),'Sign in to play. Your progress is saved to your account, so you can carry on where you left off.')})}
+// Begin / Continue / New Game: the fullscreen card (once, phones in a browser), then sign in if needed; a returning player who signs in goes straight to their level
+let gating=false;
+function wake(){holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume()}
+async function gateThen(go){if(gating)return;gating=true;wake();
+  try{if(fsEligible()&&!fsSeen())await fsCard();
+    let u=null;try{u=(await (await supa()).auth.getUser()).data.user}catch(e){}
+    if(!u){u=await loginGate();if(!u)return;
+      const q=(u.user_metadata||{})[PROG_KEY],lv=q&&q.level>0&&q.level<LEVELS.length?q.level:0;
+      if(lv){RESUME=q;START=lv;COLL._m=[...(q.songs||[])];preloadFirst()}}
+    if(state.mode==='title'){wake();go()}}finally{gating=false}}
 // ============================================================================
 // SAVED PROGRESS — signed-in players: the level they reached and the songs they had when they entered it are kept on their
 // account (Supabase user metadata, no extra table). The title screen then offers Continue, or a new game.
@@ -757,9 +806,9 @@ function progTitle(){const st=$('start'),box=st.firstElementChild;let row=docume
   if(!row){row=document.createElement('div');row.id='titlePills';row.dataset.k=want;
     row.innerHTML=on?'<button type="button" class="go">Continue</button><button type="button" class="new">New Game</button>':'<button type="button" class="begin">Begin</button>';
     box.querySelector('p').after(row);row.addEventListener('click',e=>e.stopPropagation());
-    if(on){row.querySelector('.go').onclick=()=>{if(state.mode==='title')titleGo()};
-      row.querySelector('.new').onclick=()=>{if(state.mode!=='title')return;RESUME=null;START=0;COLL._m=[];progTitle();preloadFirst();titleGo()}}
-    else row.querySelector('.begin').onclick=()=>{if(state.mode==='title')titleGo()}}}
+    if(on){row.querySelector('.go').onclick=()=>{if(state.mode==='title')gateThen(titleGo)};
+      row.querySelector('.new').onclick=()=>{if(state.mode!=='title')return;gateThen(()=>{RESUME=null;START=0;COLL._m=[];progTitle();preloadFirst();titleGo()})}}
+    else row.querySelector('.begin').onclick=()=>{if(state.mode==='title')gateThen(titleGo)}}}
 function progInit(){const p=progLocal();if(p&&p.level>0&&p.level<LEVELS.length){RESUME=p;START=p.level;COLL._m=[...(p.songs||[])]}progTitle();
   // check the account itself (progress may have moved on from another device, or the player may have signed out elsewhere)
   supa().then(c=>c.auth.getUser()).then(({data})=>{if(state.mode!=='title')return;const q=data&&data.user?(data.user.user_metadata||{})[PROG_KEY]:null;
@@ -838,7 +887,7 @@ function camGuard(R,tgt,c,dt){if(!R||!scene||state.mode==='loading')return;
 // ============================================================================
 // HOW TO PLAY — three pages in the mini-game card style, after Ras's intro in the office
 // ============================================================================
-function showGuide(onDone){ouchCSS();
+function showGuide(onDone,opt={}){ouchCSS();
   if(!document.getElementById('guide-css')){const st=document.createElement('style');st.id='guide-css';st.textContent=`
   #guide{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding-top:calc(max(12px,env(safe-area-inset-top)) + 54px);background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
     font-family:'PPMori',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;color:#000;user-select:none;-webkit-user-select:none;animation:ptzIn .25s ease}
@@ -853,12 +902,9 @@ function showGuide(onDone){ouchCSS();
   #guide .dots{display:flex;gap:6px}#guide .dots i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.35);transition:background .2s}#guide .dots i.on{background:#000;border-color:#000}
   #guide .btns{display:flex;gap:8px}#guide button.pill{background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12);border-radius:999px;padding:8px 16px;font-weight:500;font-size:13px;line-height:1;font-family:inherit;color:#000;cursor:pointer}
   #guide button.pill.go{background:#000;border-color:#000;color:#fff;width:70px;text-align:center}#guide button.pill[hidden]{display:none}`;document.head.appendChild(st)}
-  const P=[{t1:'Welcome to Broken Spirit',t2:'Collect all 12 songs on the album and deliver them to\u00a0Rás.',obj:'card'},
+  const P=opt.pages||[{t1:'Welcome to Broken Spirit',t2:'Collect all 12 songs on the album and deliver them to\u00a0Rás.',obj:'card'},
     {t1:'Collecting Songs',t2:'The singles can be collected by completing environmental puzzles on the five main levels.',img:'shared/guide_puzzle.jpg'},
     {t1:'Collecting Songs',t2:'The remaining songs can be collected by completing mini games which are dotted throughout the game. Keep your eyes peeled, once you complete a level you can’t go back.',obj:'tok'}];
-  // page 4, phones and tablets only, and not once it's opened from the Home Screen: add it to the Home Screen for fullscreen landscape
-  {const ua=navigator.userAgent,ios=/iP(hone|ad|od)/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua),inst=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-   if((ios||and)&&!inst)P.push({t1:'Play fullscreen',t2:ios?'Add Broken Spirit to your Home Screen for an immersive landscape view. Tap the ••• button, then Share, then Add to Home Screen.':'Add Broken Spirit to your Home Screen for an immersive landscape view.'+(window.__bip?'':' Open your browser’s menu, then Add to Home Screen.'),img:'shared/cover_1024.jpg',install:and&&!!window.__bip})}
   P.forEach(p=>{if(p.img){const i=new Image();i.src=V(p.img)}});
   // pages 1 and 3: the real Broken Spirit card (as in Pack an Order) and the real pink token, turning slowly and bobbing
   const gl=new THREE.WebGLRenderer({antialias:true,alpha:true});gl.setPixelRatio(Math.min(MOBILE?1.5:2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.toneMapping=THREE.NoToneMapping;
@@ -881,14 +927,16 @@ function showGuide(onDone){ouchCSS();
     <div class="pic"></div><div class="ft"><div class="dots">${'<i></i>'.repeat(P.length)}</div><div class="btns"><button class="pill back">Back</button><button class="pill go">Next</button></div></div></div>`;
   document.body.appendChild(root);
   const q=c=>root.querySelector(c),dots=[...root.querySelectorAll('.dots i')];let k=0;
-  q('.t2').innerHTML=P.map(p=>'<span></span>').join('');[...q('.t2').children].forEach((e,i)=>e.textContent=P[i].t2);
+  q('.t2').innerHTML=P.map(p=>'<span></span>').join('');[...q('.t2').children].forEach((e,i)=>e.textContent=P[i].t2fn?P[i].t2fn():P[i].t2);
+  // text that depends on how the phone is held (the Home Screen steps): rewritten and refitted when it turns
+  const reT=()=>[...q('.t2').children].forEach((e,i)=>{if(P[i].t2fn){e.dataset.src=P[i].t2fn();fitLines(e)}});addEventListener('resize',reT);
   const pic=q('.pic');pic.appendChild(gl.domElement);const im=new Image();im.alt='';pic.appendChild(im);loop();
   // Android: one tap brings up the phone's own install prompt
   const ib=document.createElement('button');ib.className='pill';ib.textContent='Add to Home Screen';ib.style.cssText='background:#000;color:#fff;border-color:#000;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;z-index:1;display:none';pic.appendChild(ib);
-  ib.onclick=e=>{e.stopPropagation();const b=window.__bip;if(!b)return;b.prompt();b.userChoice.then(r=>{if(r.outcome==='accepted')ib.textContent='Added';window.__bip=null}).catch(()=>{})};
+  ib.onclick=e=>{e.stopPropagation();const b=window.__bip;if(!b)return;b.prompt();b.userChoice.then(r=>{if(r.outcome==='accepted'){ib.textContent='Added';const e=q('.t2').children[k];if(e){e.dataset.src='Added. Open Broken Spirit from your Home Screen.';fitLines(e)}}window.__bip=null}).catch(()=>{})};
   const show=()=>{const p=P[k];q('.t1').textContent=p.t1;[...q('.t2').children].forEach((e,i)=>e.classList.toggle('off',i!==k));gl.domElement.style.display=p.obj?'':'none';ib.style.display=p.install&&window.__bip?'':'none';im.style.display=p.img?'':'none';if(p.img)im.src=V(p.img);
-    dots.forEach((d,i)=>d.classList.toggle('on',i===k));q('.back').hidden=k===0;q('.go').textContent=k===P.length-1?'Start':'Next'};
-  const close=()=>{root.animate([{opacity:1},{opacity:0}],{duration:220}).finished.then(()=>{cancelAnimationFrame(raf);gl.dispose();gl.forceContextLoss();root.remove();onDone&&onDone()})};
+    dots.forEach((d,i)=>d.classList.toggle('on',i===k));q('.back').hidden=k===0;q('.go').textContent=k===P.length-1?(opt.last||'Start'):'Next';if(opt.last)q('.go').style.width='auto';root.querySelector('.dots').style.visibility=P.length>1?'':'hidden'};
+  const close=()=>{root.animate([{opacity:1},{opacity:0}],{duration:220}).finished.then(()=>{cancelAnimationFrame(raf);gl.dispose();gl.forceContextLoss();root.remove();removeEventListener('resize',reT);onDone&&onDone()})};
   q('.go').onclick=e=>{e.stopPropagation();uiSound('open');if(k<P.length-1){k++;show()}else close()};
   q('.back').onclick=e=>{e.stopPropagation();uiSound('close');if(k>0){k--;show()}};
   q('.x').onclick=e=>{e.stopPropagation();uiSound('close');close()};
@@ -3027,7 +3075,12 @@ $('start').addEventListener('click',()=>{return;holdPlayback();if(AU.ctx&&AU.ctx
 // ============================================================================
 // loop
 // ============================================================================
-function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.8?72:58;camera.updateProjectionMatrix()}
+function appH(){return document.documentElement.classList.contains('fixh')?parseFloat(document.documentElement.style.getPropertyValue('--apph'))||innerHeight:innerHeight}
+function resize(){const H=appH();renderer.setSize(innerWidth,H,false);camera.aspect=innerWidth/H;camera.fov=camera.aspect<.8?72:58;camera.updateProjectionMatrix()}
+// iPhone Home Screen app: after turning the phone the page can keep its old height and leave a black strip at the bottom; size everything to the real screen instead
+if(FS.ios&&FS.inst()){const fit=()=>{const land=innerWidth>innerHeight,H=land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),short=H-innerHeight>4;
+    document.documentElement.style.setProperty('--apph',H+'px');if(document.documentElement.classList.contains('fixh')!==short){document.documentElement.classList.toggle('fixh',short);resize()}};
+  addEventListener('resize',()=>{fit();setTimeout(fit,250)});addEventListener('orientationchange',()=>setTimeout(fit,300));fit()}
 addEventListener('resize',resize);resize();
 const reSize=()=>[60,250,600].forEach(t=>setTimeout(resize,t));addEventListener('orientationchange',reSize);visualViewport&&visualViewport.addEventListener('resize',reSize);addEventListener('resize',reSize);
 const clock=new THREE.Clock();const tgt=new THREE.Vector3(),cpos=new THREE.Vector3(),dir=new THREE.Vector3();
