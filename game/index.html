@@ -35,7 +35,7 @@ html,body{height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-
 .mb{display:none}@media (pointer:coarse){.mb{display:inline}.dk{display:none}}#hint{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:500 13px Inter,sans-serif;opacity:.75;text-shadow:0 1px 3px #000;white-space:nowrap;transition:opacity .8s;z-index:3}
 #cut{position:fixed;inset:0;background:#000;display:none;z-index:6}
 #cut video{width:100%;height:100%;object-fit:contain}
-@media (min-aspect-ratio:4/3) and (max-aspect-ratio:7/3){#cut video{object-fit:cover}} /* landscape windows: fill, trimming a sliver instead of black bars; portrait phones keep the whole frame */
+@media (min-aspect-ratio:4/3) and (max-aspect-ratio:2/1){#cut video{object-fit:cover}} /* landscape windows: fill, trimming a sliver instead of black bars; phones in landscape (wider than 2:1) and portrait keep the whole frame */
 #skip{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.4);color:#fff;font:600 14px Inter,sans-serif}
 #fade{position:fixed;inset:0;background:#000;opacity:1;pointer-events:none;transition:opacity .8s;z-index:5}
 #start{position:fixed;inset:0;display:grid;place-items:end center;text-align:center;z-index:7;background:#05070a url(shared/home.jpg) 50% 62%/cover no-repeat;cursor:pointer;padding-bottom:max(7vh,calc(env(safe-area-inset-bottom) + 28px))}
@@ -82,7 +82,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796395554";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796396945";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -441,20 +441,30 @@ const COLL={key:'ouch_songs',_m:[],get(){return this._m},
 (()=>{const st=document.createElement('style');st.textContent=`#ptz .hd,#guide .hd{display:grid!important;grid-template-columns:1fr auto!important;gap:0 12px!important;align-items:start!important}
 #ptz .hd>div:first-child,#guide .hd>div:first-child{display:contents}#ptz .hd .t1,#guide .hd .t1{grid-column:1;grid-row:1}#ptz .hd>.x,#guide .hd>.x{grid-column:2;grid-row:1}
 #ptz .hd .t2,#guide .hd .t2{grid-column:1/-1;grid-row:2;margin-top:8px!important;text-wrap:wrap!important}`;document.head.appendChild(st)})();
-function fitLines(el,max=.05){
+// phones on their side: every card goes two columns (title and text on the left, the picture or the game on the right), filling the height instead of running off the bottom
+(()=>{const st=document.createElement('style');st.textContent=`@media (orientation:landscape) and (max-height:560px){
+#ptz,#guide{padding-top:max(10px,env(safe-area-inset-top))!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important;align-items:center!important}
+#ptz .card,#guide .card{width:min(calc(100vw - 2*max(16px,env(safe-area-inset-left),env(safe-area-inset-right))),860px)!important;display:grid!important;--c1:clamp(210px,31vw,280px);grid-template-columns:var(--c1) minmax(0,1fr);grid-auto-rows:auto}
+#ptz .card>.hd,#guide .card>.hd{grid-column:1;grid-row:1;align-self:start}
+#ptz .card>:not(.hd){grid-column:2;grid-row:1}
+#ptz .card>.ft{left:0!important;right:0!important}
+#ptz canvas{height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)) - 2px)!important;aspect-ratio:auto!important}
+#guide .card{grid-template-rows:1fr auto}#guide .pic{grid-column:2;grid-row:1/3;margin:16px 16px 16px 0!important;align-self:center}#guide .ft{grid-column:1;grid-row:2}}`;document.head.appendChild(st)})();
+function fitLines(el,max=.08){
   if(el.dataset.src==null)el.dataset.src=el.textContent;
   const words=el.dataset.src.trim().split(/ +/);if(words.length>2&&!/\u00a0/.test(words[words.length-1]))words.splice(-2,2,words[words.length-2]+' '+words[words.length-1]);
   el.textContent='';const sp=words.map((w,i)=>{const s=document.createElement('span');s.textContent=w+(i<words.length-1?' ':'');el.appendChild(s);return s});
   const fs=parseFloat(getComputedStyle(el).fontSize),W=el.clientWidth;if(!W)return;
   for(let guard=0;guard<20;guard++){let changed=false;const lines=[];let top=null;
     sp.forEach(s=>{if(s.offsetTop!==top){lines.push([]);top=s.offsetTop}lines[lines.length-1].push(s)});
-    for(let i=0;i<lines.length-1;i++){const L=lines[i],last=L[L.length-1],used=last.offsetLeft+last.getBoundingClientRect().width-L[0].offsetLeft;
-      const nx=lines[i+1][0],nw=nx.textContent.trimEnd(),m=document.createElement('span');m.style.cssText='position:absolute;visibility:hidden;white-space:pre';m.textContent=nw;el.appendChild(m);const ww=m.getBoundingClientRect().width;m.remove();
+    for(let i=0;i<lines.length-1;i++){const L=lines[i],last=L[L.length-1],used=last.offsetLeft+last.offsetWidth-L[0].offsetLeft;
+      const nx=lines[i+1][0],nw=nx.textContent.trimEnd(),m=document.createElement('span');m.style.cssText='position:absolute;visibility:hidden;white-space:pre';m.textContent=nw;el.appendChild(m);const ww=m.offsetWidth;m.remove();
       const chars=L.reduce((a,s)=>a+s.textContent.length,0)+nw.length,ls=(used+ww-W+1)/chars/fs;
       if(ls>0&&ls<=max&&!L.done){[...L,nx].forEach(s=>s.style.letterSpacing=(-ls-.002).toFixed(4)+'em');L.done=1;changed=true;break}}
     if(!changed)break}}
 function fitCards(){document.querySelectorAll('#ptz .hd .t2,#guide .hd .t2>span').forEach(e=>fitLines(e))}
-new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.id==='ptz'||n.id==='guide')))(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(fitCards))}).observe(document.body,{childList:true});
+new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.id==='ptz'||n.id==='guide'))){const go=()=>requestAnimationFrame(fitCards);(document.fonts&&document.fonts.load?document.fonts.load('400 13px PPMori'):Promise.resolve()).then(go,go);setTimeout(go,400)}}).observe(document.body,{childList:true});
+if(document.fonts)document.fonts.addEventListener('loadingdone',()=>requestAnimationFrame(fitCards));
 addEventListener('resize',()=>requestAnimationFrame(fitCards));
 function ouchCSS(){if(document.getElementById('ouch-css'))return;const st=document.createElement('style');st.id='ouch-css';st.textContent=`
   @font-face{font-family:'PPMori';src:url('shared/fonts/PPMori-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
@@ -848,7 +858,7 @@ function showGuide(onDone){ouchCSS();
     {t1:'Collecting Songs',t2:'The remaining songs can be collected by completing mini games which are dotted throughout the game. Keep your eyes peeled, once you complete a level you can’t go back.',obj:'tok'}];
   // page 4, phones and tablets only, and not once it's opened from the Home Screen: add it to the Home Screen for fullscreen landscape
   {const ua=navigator.userAgent,ios=/iP(hone|ad|od)/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua),inst=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-   if((ios||and)&&!inst)P.push({t1:'Play fullscreen',t2:ios?'Add Broken Spirit to your Home Screen for an immersive landscape view. Tap Share, then Add to Home Screen.':'Add Broken Spirit to your Home Screen for an immersive landscape view.'+(window.__bip?'':' Open your browser’s menu, then Add to Home Screen.'),img:'shared/cover_1024.jpg',install:and&&!!window.__bip})}
+   if((ios||and)&&!inst)P.push({t1:'Play fullscreen',t2:ios?'Add Broken Spirit to your Home Screen for an immersive landscape view. Tap the ••• button, then Share, then Add to Home Screen.':'Add Broken Spirit to your Home Screen for an immersive landscape view.'+(window.__bip?'':' Open your browser’s menu, then Add to Home Screen.'),img:'shared/cover_1024.jpg',install:and&&!!window.__bip})}
   P.forEach(p=>{if(p.img){const i=new Image();i.src=V(p.img)}});
   // pages 1 and 3: the real Broken Spirit card (as in Pack an Order) and the real pink token, turning slowly and bobbing
   const gl=new THREE.WebGLRenderer({antialias:true,alpha:true});gl.setPixelRatio(Math.min(MOBILE?1.5:2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;gl.toneMapping=THREE.NoToneMapping;
@@ -3064,7 +3074,7 @@ function lerpAng(a,b,k){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 setTimeout(()=>{fade.style.opacity=0},50);
 initAudio();progInit();preloadFirst();
 loop();
-window.__g={glb:f=>glb(f),figs:()=>figList(R).map(f=>{if(f.box)return {box:[f.box.min.x,f.box.max.x,f.box.min.z,f.box.max.z]};const v=new THREE.Vector3();f.o.getWorldPosition(v);return {x:v.x,y:v.y,z:v.z,r:f.r}}),figPush:p=>figPush(R,p),camTest(guard=true){const out={n:0,bad:0,pulled:0,minD:9,ms:0,pts:[]},pts=[[player.pos.x,player.pos.y,player.pos.z],...INTERACT.map(i=>[i.p.x,i.p.y,i.p.z])],ms=cgMeshes(scene),rc=new THREE.Raycaster();
+window.__g={glb:f=>glb(f),pack:o=>packOrder(o),fr:o=>floorroof(o),bp:o=>sitework(o),sf:o=>overheat(o),figs:()=>figList(R).map(f=>{if(f.box)return {box:[f.box.min.x,f.box.max.x,f.box.min.z,f.box.max.z]};const v=new THREE.Vector3();f.o.getWorldPosition(v);return {x:v.x,y:v.y,z:v.z,r:f.r}}),figPush:p=>figPush(R,p),camTest(guard=true){const out={n:0,bad:0,pulled:0,minD:9,ms:0,pts:[]},pts=[[player.pos.x,player.pos.y,player.pos.z],...INTERACT.map(i=>[i.p.x,i.p.y,i.p.z])],ms=cgMeshes(scene),rc=new THREE.Raycaster();
   for(const [x,y,z] of pts)for(const pitch of [.25,-.2])for(let a=0;a<16;a++){const yaw=a/16*Math.PI*2,t=new THREE.Vector3(x,y+1.45,z),dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
     const c=t.clone().addScaledVector(dir,LV.camera(R,t,dir));R.camK=undefined;R.cgK=undefined;if(LV.clampCam)LV.clampCam(c);if(LV.camFix)LV.camFix(R,t,c,1);const L0=c.distanceTo(t);const t0=performance.now();if(guard)camGuard(R,t,c,1);out.ms+=performance.now()-t0;
     const L=c.distanceTo(t);if(L<L0-.01){out.pulled++;out.minD=Math.min(out.minD,+L.toFixed(2));(out.Ls=out.Ls||[]).push(+L.toFixed(1)+(pitch<0?'u':''))}out.n++;
