@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796414420";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796415015";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -3041,7 +3041,7 @@ async function introFirst(i,getL,now){let L=null;
   await introPlaying();holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none';
   let failed=null;const lp=(now?Promise.resolve():Promise.race([ended,wait(2500)])).then(()=>getL()).then(x=>L=x,e=>{failed=e});
   await ended;
-  if(!L&&!failed){loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;await lp}
+  if(!L&&!failed){loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;await Promise.all([lp,wait(800+4000)])}
   if(failed||!L){console.error(failed);loadEl.style.display='block';holdEl.style.display='grid';holdEl.style.opacity=1;$('holdTxt').hidden=false;$('holdTxt').textContent='Could not load the next part';return}
   try{renderer.compile(L.sc,camera)}catch(e){}
   cut.style.display='none';vid.ontimeupdate=null;startLevel(i,L,true);
@@ -3071,11 +3071,12 @@ function preloadFirst(){$('load').textContent='Loading…';$('load').classList.r
 async function begin(){state.mode='loading';const st=$('start');fade.style.transition='none';fade.style.opacity=1;
   st.style.transition='opacity .8s';st.style.opacity=0;await wait(820);st.classList.add('hide');st.style.transition='';st.style.opacity='';
   loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;
-  if(LEVELS[START].intro){await introFirst(START,()=>preload);return}
+  const held=wait(1500+4000);   // the loading image stays up at least 4 s (the black after sign-in takes ~1.5 s to lift off it)
+  if(LEVELS[START].intro){await held;await introFirst(START,()=>preload);return}
   let L=null;try{L=await preload}catch(e){$('holdTxt').hidden=false;$('holdTxt').textContent='Could not load';return}
   try{renderer.compile(L.sc,camera)}catch(e){}
   const playing=LEVELS[START].intro?introPlaying():wait(300);
-  startLevel(START,L);await playing;holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none'}
+  await held;startLevel(START,L);await playing;holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none'}
 
 // ============================================================================
 // input
