@@ -55,6 +55,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{height:100%;b
 #loading video{width:100%;height:100%;object-fit:contain}
 #hold{position:absolute;inset:0;display:none;place-items:center;background:#000;opacity:0}
 #hold img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#holdTxt{position:absolute;left:0;right:0;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 64px);text-align:center;color:#fff;font:500 14px PPMori,system-ui,sans-serif}
+#holdRetry{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);border:0;border-radius:999px;background:#fff;color:#000;padding:10px 22px;font:500 14px PPMori,system-ui,sans-serif;cursor:pointer}
 @media (pointer:coarse){:root{--stick:76px;--gap:max(24px,env(safe-area-inset-bottom))}
   #act{bottom:calc(var(--gap) + (var(--stick) - 64px)/2)}
   #subs{bottom:calc(var(--gap) + var(--stick) + 10px);width:90vw}
@@ -83,7 +85,9 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796426100";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="2",W=[1000,3000,6000];   // V: the asset version, changed only when the game's files need refetching (the host re-checks each file anyway)
+ const go=async(u,o)=>{for(let i=0;;i++){try{const r=await _f(u,o);if(r.status>=500&&i<W.length)throw new Error('HTTP '+r.status);return r}catch(e){if(i>=W.length||(o&&o.signal&&o.signal.aborted))throw e;await new Promise(z=>setTimeout(z,W[i]))}}};   // a dropped connection or a server hiccup: try again
+ window.fetch=(u,o)=>typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?go(u+(u.includes("?")?"&":"?")+"v="+V,o):_f(u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -105,6 +109,13 @@ const V=f=>f+(f.includes('?')?'&':'?')+'v='+window.__ver;
 // phones get lighter settings: smaller textures, no real-time shadows, lower resolution
 const MOBILE=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|Android/i.test(navigator.userAgent);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!MOBILE,powerPreference:'high-performance'});
+// 9: the phone takes the 3D away (low memory, or a long time in the background): the screen would freeze or go black.
+// Instead: "Tap to continue", then the game reloads and Continue picks up from the last checkpoint (one more tap there, which also lets sound and video start)
+function tapOverlay(text){return new Promise(res=>{const o=document.createElement('div');o.id='tapOv';o.style.cssText='position:fixed;inset:0;z-index:400;background:#000;display:grid;place-items:center;color:#fff;font:500 16px PPMori,system-ui,sans-serif;cursor:pointer;user-select:none';
+  o.textContent=text;document.body.appendChild(o);const go=e=>{e.preventDefault();e.stopPropagation();o.remove();res()};o.addEventListener('click',go);o.addEventListener('touchend',go)})}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(document.getElementById('tapOv'))return;
+  const inGame=typeof state!=='undefined'&&state.mode!=='title';try{if(inGame)sessionStorage.setItem('bs_resume','1')}catch(x){}
+  tapOverlay('Tap to continue').then(()=>location.reload())},false);
 renderer.setPixelRatio(Math.min(devicePixelRatio,MOBILE?1.25:1.5));
 renderer.shadowMap.enabled=!MOBILE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const pm=new THREE.PMREMGenerator(renderer);
@@ -117,6 +128,7 @@ const gltf=new GLTFLoader();gltf.setMeshoptDecoder(MeshoptDecoder); // the wareh
 const b64buf=t=>{t=t.trim();const n=t.length,pad=t.endsWith('==')?2:t.endsWith('=')?1:0,out=new Uint8Array(n/4*3-pad),C=1<<20;let o=0;for(let i=0;i<n;i+=C){const s=atob(t.slice(i,i+C));for(let j=0;j<s.length;j++)out[o++]=s.charCodeAt(j)}return out.buffer};
 const glb=f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return /\.glb$/.test(f)?r.arrayBuffer():r.text()}).then(t=>new Promise((res,rej)=>gltf.parse(typeof t==='string'?b64buf(t):t,'',res,rej))); // .glb files load as binary (a third smaller than the b64 text ones)
 const json=f=>fetch(f).then(r=>r.json());
+{const _la=THREE.TextureLoader.prototype.loadAsync;THREE.TextureLoader.prototype.loadAsync=async function(u,p){for(let i=0;;i++){try{return await _la.call(this,u,p)}catch(e){if(i>=3)throw e;await new Promise(z=>setTimeout(z,[1000,3000,6000][i]))}}}}   // pictures retry too
 const tex=f=>new THREE.TextureLoader().loadAsync(V(f));
 const glowTex=(c0,c1,c2)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,c0);g.addColorStop(.35,c1);g.addColorStop(1,c2);x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)};
 // simple painted eye (white, brown iris, pupil) for MetaHuman eyes that come without textures
@@ -369,7 +381,7 @@ tokens:[[59.5,5.6,1.6]], // Doomscroll: on the lab equipment on the right, up th
       const m=document.createElement('canvas');m.width=256;m.height=160;const x=m.getContext('2d');const img=x.createImageData(256,160);for(let j=0;j<160;j++)for(let i=0;i<256;i++){const u=Math.min(i,255-i)/40,v=Math.min(j,159-j)/34;const a=Math.max(0,Math.min(1,u))*Math.max(0,Math.min(1,v));const k=(j*256+i)*4;img.data[k]=img.data[k+1]=img.data[k+2]=255;img.data[k+3]=Math.round(255*a*a)}x.putImageData(img,0,0);
       const mask=new THREE.CanvasTexture(m);const S=Number(Q.get('halo'))||.5;
       for(const [k,op] of [[1.32,S],[1.75,S*.45]]){const pl=new THREE.Mesh(new THREE.PlaneGeometry(W*k,H*k),ledMat(new THREE.MeshBasicMaterial({map:wallTex,alphaMap:mask,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false})));pl.position.set(c.x,c.y,c.z+.4+k*.1);pl.renderOrder=6;scene.add(pl)}};
-    const [arch,props,lm,fl,lights]=await Promise.all([glb(d+'kibo_arch.b64.txt'),glb(d+(MOBILE?'kibo_props_m.b64.txt':'kibo_props.b64.txt')),tex(d+(MOBILE?'kibo_lightmap_m.png':'kibo_lightmap.png')),json(d+'kibo_floors.json'),json(d+'kibo_lights.json')]);
+    const [arch,props,lm,fl,lights]=await Promise.all([glb(d+'kibo_arch.b64.txt'),glb(d+(MOBILE?'kibo_props_m.b64.txt':'kibo_props.b64.txt')),tex(d+(MOBILE?'kibo_lightmap_m.png':'kibo_lightmap.jpg')),json(d+'kibo_floors.json'),json(d+'kibo_lights.json')]);
     lm.flipY=false;lm.colorSpace=THREE.SRGBColorSpace;lm.channel=1;
     const toBasic=m=>{const em=m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0.05;
       if(em||/Emissive/i.test(m.name)){const c=(m.emissive&&m.emissive.getHex()?m.emissive.clone():new THREE.Color(1,1,1));const mx=Math.max(c.r,c.g,c.b)||1;c.multiplyScalar(EMISSIVE/mx);return new THREE.MeshBasicMaterial({color:c,map:m.emissiveMap||null,name:m.name})}
@@ -922,7 +934,8 @@ function progTitle(force){const st=$('start'),box=st.firstElementChild;let row=d
       row.querySelector('.new').onclick=()=>{if(state.mode==='title')gateThen('new')}}
     else row.querySelector('.begin').onclick=()=>{if(state.mode==='title')gateThen('begin')}}}
 function progInit(){const p=progLocal();if(resOK(p)){RESUME=p;START=p.level;COLL._m=[...(p.songs||[])]}progTitle();
-  refreshTitle()}   // then the account itself (progress may have moved on from another device, or they may have signed out elsewhere)
+  let auto=false;try{auto=!!sessionStorage.getItem('bs_resume');sessionStorage.removeItem('bs_resume')}catch(e){}
+  const rt=refreshTitle();if(auto)tapOverlay('Tap to continue').then(async()=>{await rt;if(state.mode==='title')gateThen('continue')})}   // then the account itself (progress may have moved on from another device, or they may have signed out elsewhere)
 // THE SONG WIN — every mini-game ends with this: collect sound, the game card folds up into a pill (top fixed),
 // the Songs menu grows down out of it, the padlock opens on the collect chime (1.18 s in) and the song appears
 // root: the mini-game overlay (its .card folds; its .ft footer fades), song: the title to collect, close: removes the mini-game
@@ -2424,7 +2437,7 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
       // what you see: a real live mirror of the room (depth, and Sloucho)
       const mr=new Reflector(geo,{textureWidth:mw,textureHeight:mh,clipBias:.003,color:new THREE.Color(Number(Q.get('mirc'))||0xb8b8b8)});mr.camera.layers.set(1);
       const ob=mr.onBeforeRender;mr.onBeforeRender=function(...a){if(MOBILE&&(mframe&1))return;ob.apply(this,a)}; // phones: refresh every other frame
-      const fixed=x>177.35&&!Q.has('mirlive'); // only the strips right round the exit door: a fixed printed picture, not a live mirror
+      const fixed=x>177.35&&Q.has('mirbaked'); // the strips right round the exit door are live mirrors like the rest (?mirbaked: the old fixed printed picture, for comparison)
       mr.position.copy(pos);mr.rotation.y=ry;mr.visible=false;scene.add(mr);if(!fixed)R.mirrors.push(mr);
       // inside a reflection, this wall shows its baked picture instead of black glass (only reflections can see it, and it sits just behind the mirror)
       const pm=new THREE.ShaderMaterial({uniforms:{tStatic:{value:bake.getRenderTarget().texture},staticMatrix:{value:new THREE.Matrix4()},tint:{value:Number(Q.get('snap'))||.8}},
@@ -2994,7 +3007,8 @@ const L8={doneSong:'Love is Fear',   // its song cutscene ends the level: Contin
 // Ras's cutscene ("bring me the card… let us listen together"), then the album terminal opens the full Broken Spirit playlist.
 // Ras himself comes later with the MetaHuman pass.
 // ============================================================================
-const L9={
+const L9={st:R=>({seen:!!R.seen}),restore(R,t){if(t.seen)R.seen=true},   // Continue: Ras's cutscene only ever plays once; his Songs menu stays open
+
   name:'final',char:'sloucho',dir:'l9/',
   arriveSong:'Love is Fear', // the Ruins' song cutscene ends on black and the teleport, so its song chime plays here, once you've arrived
   spawn:{x:-2.0,y:.1,z:3.3,face:Math.PI,yaw:0}, // the south end of the walkway, facing the album room
@@ -3067,7 +3081,7 @@ const L9={
   cutZone:{x:-2.0,z:-12.6,ex:2.3,ez:.5},
   update(R,dt){if(R.npcMix)for(const m of R.npcMix)m.update(dt);if(state.mode!=='play')return;const p=player.pos;
     for(const [k,x,z,ex,ez] of this.triggers)if(!R.said[k]&&Math.abs(p.x-x)<ex&&Math.abs(p.z-z)<ez){R.said[k]=true;R.vo(k)}
-    const c=this.cutZone;if(!R.seen&&Math.abs(p.x-c.x)<c.ex&&Math.abs(p.z-c.z)<c.ez){R.seen=true;const keep=keepPlayer();playCut('l9/final.mp4',()=>{restorePlayer(keep);state.mode='play'})}},
+    const c=this.cutZone;if(!R.seen&&Math.abs(p.x-c.x)<c.ex&&Math.abs(p.z-c.z)<c.ez){R.seen=true;const keep=keepPlayer();playCut('l9/final.mp4',()=>{restorePlayer(keep);state.mode='play';progSave(state.level,true)})}},
   camera(){return 2.9},
   camFix(R,tgt,c,dt){const dx=c.x-tgt.x,dy=c.y-tgt.y,dz=c.z-tgt.z,W=R.walk;let k=1;const N=48,L=Math.hypot(dx,dy,dz)||1;
     const h=u=>this.topAt(R,this.cellOf(R,tgt.x+dx*u,tgt.z+dz*u));
@@ -3145,6 +3159,11 @@ async function introFirst(i,getL,now){let L=null;
   try{renderer.compile(L.sc,camera)}catch(e){}
   cut.style.display='none';vid.ontimeupdate=null;startLevel(i,L,true);
   if(holdEl.style.display==='grid'){holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none'}}
+function loadRetry(make){return new Promise(async res=>{for(let n=0;;n++){try{const L=await make(n);hideRetry();res(L);return}catch(e){console.error('[load]',e);
+    await new Promise(go=>{const tx=$('holdTxt');tx.textContent='Couldn’t load. Check your connection.';tx.hidden=false;let b=$('holdRetry');
+      if(!b){b=document.createElement('button');b.id='holdRetry';b.type='button';b.textContent='Retry';$('hold').appendChild(b)}b.hidden=false;
+      b.onclick=e=>{e.stopPropagation();uiSound('open');tx.textContent='';tx.hidden=true;b.hidden=true;go()}})}}})}
+function hideRetry(){const b=$('holdRetry');if(b)b.hidden=true;const tx=$('holdTxt');if(tx&&/Couldn/.test(tx.textContent)){tx.textContent='';tx.hidden=true}}
 // the loading screen: the still image (masked figure, "Loading...") fades in and holds until the next part's intro is playing
 const loadEl=$('loading'),holdEl=$('hold');
 async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').classList.remove('on');subs.textContent='';
@@ -3153,8 +3172,8 @@ async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').c
   unloadLevel();
   loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;
   const held=wait(800+4000);   // the loading image stays up at least 4 s between levels, to build anticipation
-  if(LEVELS[i].intro){const lp=loadLevel(i);lp.catch(()=>{});await held;await introFirst(i,()=>lp,true);return}
-  let L=null;try{L=await loadLevel(i)}catch(e){console.error(e);$('holdTxt').hidden=false;$('holdTxt').textContent='Could not load the next part';return}
+  if(LEVELS[i].intro){const lp=loadLevel(i);lp.catch(()=>{});await held;await introFirst(i,()=>loadRetry(n=>n?loadLevel(i):lp),true);return}
+  const L=await loadRetry(()=>loadLevel(i));
   // compile the new level's shaders now, so its first frame doesn't stall
   try{renderer.compile(L.sc,camera)}catch(e){}
   // start the next part's intro behind the image; take the image away once the video is actually playing
@@ -3166,14 +3185,15 @@ function finale(){unloadLevel();state.mode='end'}
 // the first part loads while the title screen shows; the tap starts it
 let START=0,JUMP=null;
 let preload=null,preLv=-1;
-function preloadFirst(){preLv=START;$('load').textContent='Loading…';$('load').classList.remove('err');$('start').classList.add('busy');const me=preload=loadLevel(START).then(L=>{if(preload===me){$('load').textContent='';$('start').classList.remove('busy')}return L}).catch(e=>{console.error(e);if(preload===me){$('load').textContent='Could not load';$('load').classList.add('err');$('start').classList.remove('busy')}throw e});}
+function preloadFirst(){preLv=START;$('load').textContent='Loading…';$('load').classList.remove('err');$('start').classList.add('busy');const me=preload=loadLevel(START).then(L=>{if(preload===me){$('load').textContent='';$('start').classList.remove('busy')}return L}).catch(e=>{console.error(e);if(preload===me){$('load').textContent='Could not load';$('load').classList.add('err');$('start').classList.remove('busy')}throw e});me.catch(()=>{});}   // (dealt with where it's awaited: Retry)
 async function begin(){state.mode='loading';const st=$('start');fade.style.transition='none';fade.style.opacity=1;
   st.style.transition='opacity .8s';st.style.opacity=0;await wait(820);st.classList.add('hide');st.style.transition='';st.style.opacity='';
   loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;
   const held=wait(1500+4000);   // the loading image stays up at least 4 s (the black after sign-in takes ~1.5 s to lift off it)
   const mid=!!(RESUME&&RESUME.mid&&RESUME.level===START);   // part-way through this level last time: no intro again
-  if(LEVELS[START].intro&&!mid){await held;await introFirst(START,()=>preload);return}
-  let L=null;try{L=await preload}catch(e){$('holdTxt').hidden=false;$('holdTxt').textContent='Could not load';return}
+  const getL=()=>loadRetry(n=>{if(n)preloadFirst();return preload});
+  if(LEVELS[START].intro&&!mid){await held;await introFirst(START,getL);return}
+  const L=await getL();
   try{renderer.compile(L.sc,camera)}catch(e){}
   const playing=LEVELS[START].intro&&!mid?introPlaying():wait(300);
   await held;startLevel(START,L,false,mid);await playing;holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none'}
