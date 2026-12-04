@@ -82,7 +82,7 @@ html:not(.dev) #rst{display:none!important} /* the live game has no Restart butt
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796395158";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796395554";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -874,7 +874,7 @@ function showGuide(onDone){ouchCSS();
   q('.t2').innerHTML=P.map(p=>'<span></span>').join('');[...q('.t2').children].forEach((e,i)=>e.textContent=P[i].t2);
   const pic=q('.pic');pic.appendChild(gl.domElement);const im=new Image();im.alt='';pic.appendChild(im);loop();
   // Android: one tap brings up the phone's own install prompt
-  const ib=document.createElement('button');ib.className='pill go';ib.textContent='Add to Home Screen';ib.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;z-index:1;display:none';pic.appendChild(ib);
+  const ib=document.createElement('button');ib.className='pill';ib.textContent='Add to Home Screen';ib.style.cssText='background:#000;color:#fff;border-color:#000;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;z-index:1;display:none';pic.appendChild(ib);
   ib.onclick=e=>{e.stopPropagation();const b=window.__bip;if(!b)return;b.prompt();b.userChoice.then(r=>{if(r.outcome==='accepted')ib.textContent='Added';window.__bip=null}).catch(()=>{})};
   const show=()=>{const p=P[k];q('.t1').textContent=p.t1;[...q('.t2').children].forEach((e,i)=>e.classList.toggle('off',i!==k));gl.domElement.style.display=p.obj?'':'none';ib.style.display=p.install&&window.__bip?'':'none';im.style.display=p.img?'':'none';if(p.img)im.src=V(p.img);
     dots.forEach((d,i)=>d.classList.toggle('on',i===k));q('.back').hidden=k===0;q('.go').textContent=k===P.length-1?'Start':'Next'};
