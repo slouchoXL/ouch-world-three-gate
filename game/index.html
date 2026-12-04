@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796415015";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796419016";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -192,7 +192,7 @@ const fadeTo=(o,s=.9)=>{fade.style.transition=`opacity ${s}s`;fade.style.opacity
 const player={pos:new THREE.Vector3(),face:0};
 let camYaw=0,camPitch=.18;
 let rig=null,model=null,mixer=null,bones={},walkW=0,idleA=null,walkA=null,shoeMeshes=[],mirrorPairs=[];
-const WALK_SPEED=2.4; // m/s
+const WALK_SPEED=2.7; // m/s
 const WALK_FOOT_SPEED=2.35; // m/s the walk clip's feet travel at timeScale 1
 function loopBlend(clip,B){const d=clip.duration,q0=new THREE.Quaternion(),q=new THREE.Quaternion();
   clip.tracks.forEach(tr=>{const n=tr.getValueSize(),v=tr.values,t=tr.times;const first=Array.from(v.slice(0,n));const quat=tr.ValueTypeName==='quaternion';
@@ -821,14 +821,14 @@ function progSave(i){try{if(!localStorage.getItem('sb-srdwkfjterotzjwzoauj-auth-
   supa().then(c=>c.auth.updateUser({data:{[PROG_KEY]:{level:i,songs:[...COLL._m],at:new Date().toISOString()}}})).then(r=>{if(r&&r.error)console.warn('[progress]',r.error.message)}).catch(()=>{})}
 let RESUME=null;
 function titleGo(){holdPlayback();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume();begin()}
-function progTitle(){const st=$('start'),box=st.firstElementChild;let row=document.getElementById('titlePills');
+function progTitle(){const st=$('start'),box=st.firstElementChild;let row=document.getElementById('titlePills');if(row&&(gating||state.mode!=='title'))return;   // once Begin / Continue / New Game is pressed the buttons stay as they are until the title has faded
   const on=!!(RESUME&&RESUME.level>0),want=on?'resume':'begin';
   if(row&&row.dataset.k!==want){row.remove();row=null}
   if(!row){row=document.createElement('div');row.id='titlePills';row.dataset.k=want;
     row.innerHTML=on?'<button type="button" class="go">Continue</button><button type="button" class="new">New Game</button>':'<button type="button" class="begin">Begin</button>';
     box.querySelector('p').after(row);row.addEventListener('click',e=>e.stopPropagation());
     if(on){row.querySelector('.go').onclick=()=>{if(state.mode==='title')gateThen(titleGo)};
-      row.querySelector('.new').onclick=()=>{if(state.mode!=='title')return;gateThen(()=>{RESUME=null;START=0;COLL._m=[];progTitle();preloadFirst();titleGo()})}}
+      row.querySelector('.new').onclick=()=>{if(state.mode!=='title')return;gateThen(()=>{RESUME=null;START=0;COLL._m=[];preloadFirst();titleGo()})}}
     else row.querySelector('.begin').onclick=()=>{if(state.mode==='title')gateThen(titleGo)}}}
 function progInit(){const p=progLocal();if(p&&p.level>0&&p.level<LEVELS.length){RESUME=p;START=p.level;COLL._m=[...(p.songs||[])]}progTitle();
   // check the account itself (progress may have moved on from another device, or the player may have signed out elsewhere)
