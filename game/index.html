@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796419705";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796420409";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -153,11 +153,12 @@ const wakeAudio=()=>{const c=AU.ctx;if(!c)return;
 // iPhone: a video with sound may only start from a tap. The first intro now starts several seconds after the last tap (the loading
 // image holds 4 s), so the video player is unlocked on the player's taps beforehand: a silent play-and-pause, once. After that
 // Safari lets it play with sound whenever the game asks (as it already did for every intro after the first).
-let vidOK=false;
+let vidOK=false,cutN=0;
+const VID_UNLOCK='data:video/mp4;base64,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ZWRfcmVmPTAgbWVfcmFuZ2U9MTYgY2hyb21hX21lPTEgdHJlbGxpcz0wIDh4OGRjdD0wIGNxbT0wIGRlYWR6b25lPTIxLDExIGZhc3RfcHNraXA9MSBjaHJvbWFfcXBfb2Zmc2V0PTAgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBzdGl0Y2hhYmxlPTEgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTAgd2VpZ2h0cD0wIGtleWludD0yNTAga2V5aW50X21pbj0xMCBzY2VuZWN1dD00MCBpbnRyYV9yZWZyZXNoPTAgcmNfbG9va2FoZWFkPTEwIHJjPWNyZiBtYnRyZWU9MSBjcmY9MjMuMCBxY29tcD0wLjYwIHFwbWluPTAgcXBtYXg9NjkgcXBzdGVwPTQgaXBfcmF0aW89MS40MCBhcT0xOjEuMDAAgAAAAA5liIQEv///D0UAASBfgAEYIAcBGCAHARggBwAAAAVBmiAS9QEYIAcBGCAHAAAABUGaQBL1ARggBwEYIAcAAAAFQZpgEfUBGCAHARggBwAAAAVBmoAQ9QEYIAcBGCAH';   // half a second of black, silent (2 KB)
 function vidUnlock(){if(vidOK||state.mode==='cut'||cut.style.display==='block'||!vid.paused)return;
-  const lv=LEVELS[Math.max(0,START)],src=(lv&&lv.intro)||'shared/loading.mp4';
-  vid.muted=true;vid.src=V(src);const p=vid.play();
-  if(p)p.then(()=>{if(state.mode!=='cut'){vid.pause();vid.currentTime=0}vid.muted=false;vidOK=true}).catch(()=>{vid.muted=false})}
+  const n0=cutN;vid.muted=true;vid.src=VID_UNLOCK;const p=vid.play();
+  const clear=()=>{if(cutN!==n0)return;vid.pause();vid.removeAttribute('src');vid.load();vid.muted=false};   // nothing left loaded or playing in the player
+  if(p)p.then(()=>{vidOK=true;clear()}).catch(clear);else clear()}
 ['touchend','click','keydown'].forEach(t=>addEventListener(t,vidUnlock,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audioAway=true;else wakeAudio()});
 addEventListener('pagehide',()=>{audioAway=true});addEventListener('pageshow',wakeAudio);addEventListener('focus',wakeAudio);
@@ -186,7 +187,7 @@ function toast(text,secs=4.5){const t=document.createElement('div');t.className=
 // a level's intro video downloads along with the level (into memory), so it can start the moment the level is ready; if that fails it streams as before
 const PREV={};
 function prefetchVid(src){if(PREV[src])return Promise.resolve();return fetch(V(src)).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>{PREV[src]=URL.createObjectURL(b)}).catch(e=>console.warn('[intro]',src,e))}
-function playCut(src,onEnd,{skippable=true,hold=false}={}){ // hold: stay on black when it ends (the end of a level)
+function playCut(src,onEnd,{skippable=true,hold=false}={}){cutN++; // hold: stay on black when it ends (the end of a level)
 if(typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src])COLL.add(SONG_CUTS[src]);state.mode='cut';cut.style.display='block';$('subs').textContent='';$('skip').style.display=skippable?'':'none';vid.src=PREV[src]||V(src);vid.currentTime=0;MIX.cut=src;if(MIX.vidGain)MIX.vidGain.gain.value=mixG(src);else vid.volume=Math.min(1,mixG(src));amb.pause();if(wall)wall.pause();
   const done=()=>{vid.onended=null;$('skip').onclick=null;vid.pause();if(PREV[src]){const u=PREV[src];delete PREV[src];setTimeout(()=>URL.revokeObjectURL(u),1000)}
     [0,250,800,1600].forEach(ms=>setTimeout(wakeAudio,ms));fade.style.transition='none';fade.style.opacity=1;const song=typeof SONG_CUTS!=='undefined'&&SONG_CUTS[src];if(song&&!hold)songGot();
