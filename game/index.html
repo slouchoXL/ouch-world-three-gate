@@ -83,7 +83,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="1796412507";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
+{const _f=window.fetch.bind(window),V="1796414420";window.fetch=(u,o)=>_f(typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?u+(u.includes("?")?"&":"?")+"v="+V:u,o);window.__ver=V}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -761,12 +761,16 @@ function openAccount(){if(document.getElementById('acct'))return;uiSound('open')
 const FS=(()=>{const ua=navigator.userAgent,ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),ios=/iP(hone|od)/.test(ua)||ipad,and=/Android/.test(ua);
   return {ios,ipad,and,inst:()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}})();
 function fsEligible(){return (FS.ios||FS.and)&&!FS.inst()}
-function fsText(){const A='Add Broken Spirit to your Home Screen for an immersive landscape view.';
+function fsText(){const A='Add Broken Spirit to your Home Screen for an immersive view.';
   if(FS.and)return A+(window.__bip?'':' Open your browser’s menu, then Add to Home Screen.');
   return A+(FS.ipad||innerWidth>innerHeight?' Tap Share at the top, then Add to Home Screen.':' Tap the ••• button, then Share, then Add to Home Screen.')}
 function fsCard(){try{localStorage.setItem('bs_fs_seen','1')}catch(e){}
   return new Promise(res=>showGuide(res,{pages:[{t1:'Play fullscreen',t2fn:fsText,img:'shared/cover_1024.jpg',install:FS.and}],last:'Continue in browser',handoff:true}))}
 function fsSeen(){try{return !!localStorage.getItem('bs_fs_seen')}catch(e){return false}}
+// a phone in a browser tab turned on its side while playing (not in a cutscene, mini-game or menu): the Play fullscreen card, once per session
+setInterval(()=>{if(!fsEligible()||!LAND()||typeof state==='undefined'||state.mode!=='play'||document.querySelector('#ptz,#guide,#songsMenu,#acct'))return;
+  try{if(sessionStorage.getItem('bs_fs_land'))return;sessionStorage.setItem('bs_fs_land','1')}catch(e){return}
+  state.mode='guide';fsCard().then(()=>{if(state.mode==='guide')state.mode='play'})},500);
 // ============================================================================
 // SIGN IN WITH A CODE — the email has a code to type in (a link would open Safari, never the Home Screen app)
 // ============================================================================
@@ -3032,10 +3036,10 @@ function introPlaying(){return new Promise(res=>{const t0=performance.now(),tx=$
 // a level with an intro: the intro plays as soon as it can (the loading image holds until it's actually playing), and the level
 // downloads behind it, starting a few seconds in so the video has a head start on the connection. If the level isn't ready when
 // the intro ends, the loading image comes back until it is.
-async function introFirst(i,getL){let L=null;
+async function introFirst(i,getL,now){let L=null;
   const ended=new Promise(res=>playCut(LEVELS[i].intro,res,{hold:true}));
   await introPlaying();holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none';
-  let failed=null;const lp=Promise.race([ended,wait(2500)]).then(()=>getL()).then(x=>L=x,e=>{failed=e});
+  let failed=null;const lp=(now?Promise.resolve():Promise.race([ended,wait(2500)])).then(()=>getL()).then(x=>L=x,e=>{failed=e});
   await ended;
   if(!L&&!failed){loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;await lp}
   if(failed||!L){console.error(failed);loadEl.style.display='block';holdEl.style.display='grid';holdEl.style.opacity=1;$('holdTxt').hidden=false;$('holdTxt').textContent='Could not load the next part';return}
@@ -3049,13 +3053,14 @@ async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').c
   if(i>=LEVELS.length){finale();return}
   unloadLevel();
   loadEl.style.display='block';holdEl.style.transition='none';holdEl.style.opacity=0;holdEl.style.display='grid';await wait(30);holdEl.style.transition='opacity .8s';holdEl.style.opacity=1;
-  if(LEVELS[i].intro){await introFirst(i,()=>loadLevel(i));return}
+  const held=wait(800+4000);   // the loading image stays up at least 4 s between levels, to build anticipation
+  if(LEVELS[i].intro){const lp=loadLevel(i);lp.catch(()=>{});await held;await introFirst(i,()=>lp,true);return}
   let L=null;try{L=await loadLevel(i)}catch(e){console.error(e);$('holdTxt').hidden=false;$('holdTxt').textContent='Could not load the next part';return}
   // compile the new level's shaders now, so its first frame doesn't stall
   try{renderer.compile(L.sc,camera)}catch(e){}
   // start the next part's intro behind the image; take the image away once the video is actually playing
   const playing=LEVELS[i].intro?introPlaying():wait(300);
-  startLevel(i,L);await playing;
+  await held;startLevel(i,L);await playing;
   holdEl.style.opacity=0;await wait(850);holdEl.style.display='none';loadEl.style.display='none'}
 // after the last level: hold on black (no "complete" screen); Restart stays in the corner
 function finale(){unloadLevel();state.mode='end'}
