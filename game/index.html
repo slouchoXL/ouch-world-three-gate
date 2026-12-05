@@ -2436,18 +2436,21 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
       // what you actually see: the baked picture, with Sloucho's live reflection drawn over it
       // what you see: a real live mirror of the room (depth, and Sloucho)
       const mr=new Reflector(geo,{textureWidth:mw,textureHeight:mh,clipBias:.003,color:new THREE.Color(Number(Q.get('mirc'))||0xb8b8b8)});mr.camera.layers.set(1);
-      const ob=mr.onBeforeRender;mr.onBeforeRender=function(...a){if(MOBILE&&(mframe&1))return;ob.apply(this,a)}; // phones: refresh every other frame
-      const door=x>177.35,fixed=door&&Q.has('mirbaked'); // the strips right round the exit door: live mirrors once you're in the room; from the corridor they show the baked picture
-      // (seen from outside, they reflect the dark corridor behind you and look black). ?mirbaked: always the baked picture, for comparison
+      const ob=mr.onBeforeRender;mr.onBeforeRender=function(...a){if(MOBILE&&(mframe&1))return;   // phones: refresh every other frame
+        const c=a[2];if(!(x>177.35)||!c||c.position.x>=165.9){ob.apply(this,a);return}
+        const sv=c.position.clone();c.position.set(165.9,sv.y,Math.max(1.3,Math.min(3.8,sv.z)));c.updateMatrixWorld();ob.apply(this,a);c.position.copy(sv);c.updateMatrixWorld()};
+      const door=x>177.35,fixed=door&&Q.has('mirbaked'); // the strips right round the exit door: live mirrors. From the corridor a true reflection would show the dark corridor
+      // behind you (black), so out there they reflect as if your eye were just inside the doorway: the room, still shifting as you move, and exactly
+      // the real mirror once you step in (no swap). ?mirbaked: the old fixed picture, for comparison
       mr.position.copy(pos);mr.rotation.y=ry;mr.visible=false;scene.add(mr);if(!fixed)(door?(R.doorMirrors=R.doorMirrors||[]):R.mirrors).push(mr);
       // inside a reflection, this wall shows its baked picture instead of black glass (only reflections can see it, and it sits just behind the mirror)
       const pm=new THREE.ShaderMaterial({uniforms:{tStatic:{value:bake.getRenderTarget().texture},staticMatrix:{value:new THREE.Matrix4()},tint:{value:Number(Q.get('snap'))||.8}},
         vertexShader:'uniform mat4 staticMatrix;varying vec4 vS;void main(){vS=staticMatrix*vec4(position,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader:'uniform sampler2D tStatic;uniform float tint;varying vec4 vS;void main(){gl_FragColor=vec4(texture2DProj(tStatic,vS).rgb*tint,1.);}',toneMapped:false});
       const px=new THREE.Mesh(geo,pm);px.position.copy(pos).addScaledVector(new THREE.Vector3(nx,0,nz),-.6);px.rotation.y=ry;px.layers.set(1);px.visible=false;scene.add(px);
-      if(door){const dm=new THREE.ShaderMaterial({uniforms:pm.uniforms,vertexShader:pm.vertexShader,
+      if(fixed){const dm=new THREE.ShaderMaterial({uniforms:pm.uniforms,vertexShader:pm.vertexShader,
           fragmentShader:'uniform sampler2D tStatic;uniform float tint;varying vec4 vS;void main(){gl_FragColor=vec4(texture2DProj(tStatic,vS).rgb*tint,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
-        const dp=new THREE.Mesh(geo,dm);dp.position.copy(pos);dp.rotation.y=ry;scene.add(dp);if(!fixed)(R.doorBaked=R.doorBaked||[]).push(dp)}  // always shown, from any distance
+        const dp=new THREE.Mesh(geo,dm);dp.position.copy(pos);dp.rotation.y=ry;scene.add(dp)}  // always shown, from any distance
       R.mirBake.push([bake,mr,px,bake2])}
     R.mirTick=()=>{mframe++};
     // light for Sloucho only (everything else is baked)
@@ -2544,7 +2547,7 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
     R.mirTick&&R.mirTick();
     R.eye&&R.eye.value.copy(camera.position);const inMirror=!Q.has('nomir')&&p.x>128; /* on from well back in the maze, so the glass is never seen without its reflection */
     for(const m of R.mirrors||[])m.visible=inMirror;
-    {const c=camera.position,inside=c.x>165.6&&c.x<177.3&&c.z>-1.9&&c.z<7;for(const m of R.doorMirrors||[])m.visible=inMirror&&inside;for(const m of R.doorBaked||[])m.visible=!inside}   // door strips: live inside the room, baked picture from outside
+    for(const m of R.doorMirrors||[])m.visible=inMirror;
     for(const m of R.crackMats||[])m.color.copy(m.userData.base).multiplyScalar(1.6+.5*Math.sin(t*1.7));
     if(state.mode!=='play')return;
     for(const [k,x,z,ex,ez,lines] of this.triggers)if(!R.said[k]&&Math.abs(p.x-x)<ex&&Math.abs(p.z-z)<ez){R.said[k]=true;playBuf(k,VO_GAIN);R.sub(lines)}
