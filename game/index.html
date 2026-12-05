@@ -214,7 +214,7 @@ const fadeTo=(o,s=.9)=>{fade.style.transition=`opacity ${s}s`;fade.style.opacity
 const player={pos:new THREE.Vector3(),face:0};
 let camYaw=0,camPitch=.18;
 let rig=null,model=null,mixer=null,bones={},walkW=0,idleA=null,walkA=null,shoeMeshes=[],mirrorPairs=[];
-const WALK_SPEED=2.7*3; // m/s  TESTING ONLY: x3 for quick test runs (the live build is 2.7, set by mkprod)
+const WALK_SPEED=2.7; // m/s
 const WALK_FOOT_SPEED=2.35; // m/s the walk clip's feet travel at timeScale 1
 function loopBlend(clip,B){const d=clip.duration,q0=new THREE.Quaternion(),q=new THREE.Quaternion();
   clip.tracks.forEach(tr=>{const n=tr.getValueSize(),v=tr.values,t=tr.times;const first=Array.from(v.slice(0,n));const quat=tr.ValueTypeName==='quaternion';
@@ -1126,7 +1126,7 @@ function packOrder({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS(
   let ball,streak=0,wind=0,done=false,flash=0,msg='',shut=0,shutGo=false;
   const newWind=()=>{wind=streak===0&&!tier?0:(Math.random()<.5?-1:1)*(.7+streak*.35)*(.55+Math.random()*.45)*WK;   // stronger, and never close to calm once it's blowing
     windEl.textContent=wind===0?'No wind':`Wind ${wind<0?'←':'→'} ${Math.abs(wind).toFixed(1)}`};
-  const reset=()=>{ball={x:0,y:.95,z:0,vx:0,vy:0,vz:0,fly:false,rest:false,inBox:false,t:0,spin:0,thud:false}};reset();newWind();if(Q.get('autowin')){streak=need-1;wind=0;windEl.textContent='No wind'} // testing only: ?autowin starts one throw from the win
+  const reset=()=>{ball={x:0,y:.95,z:0,vx:0,vy:0,vz:0,fly:false,rest:false,inBox:false,t:0,spin:0,thud:false}};reset();newWind();
   // flick: how fast and how far you swipe up sets the throw; sideways drift aims it
   let st=null;
   cv.addEventListener('pointerdown',e=>{e.stopPropagation();if(ball.fly||done)return;cv.setPointerCapture(e.pointerId);st={x:e.clientX,y:e.clientY,t:performance.now(),pts:[]}});
@@ -2440,13 +2440,14 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
       const bake2=new Reflector(geo,{textureWidth:tw,textureHeight:th,clipBias:.003});bake2.camera.layers.set(1);bake2.position.copy(pos);bake2.rotation.y=ry;bake2.visible=false;scene.add(bake2); // for the extra passes
       // what you actually see: the baked picture, with Sloucho's live reflection drawn over it
       // what you see: a real live mirror of the room (depth, and Sloucho)
+      const door=x>177.35,fixed=door&&Q.has('mirbaked');
       const mr=new Reflector(geo,{textureWidth:door?mw>>1:mw,textureHeight:door?mh>>1:mh,clipBias:.003,color:new THREE.Color(Number(Q.get('mirc'))||0xb8b8b8)});mr.camera.layers.set(1);
       const ob=mr.onBeforeRender;mr.onBeforeRender=function(...a){if(door?(mframe&(MOBILE?3:1)):(MOBILE&&(mframe&1)))return;   // phones: refresh every other frame; the door strips every 4th (every 2nd on computers)
         const c=a[2];if(!(x>177.35)||!c||c.position.x>=165.5){ob.apply(this,a);return}
         // the stand-in eye: on the doorway line, sliding over to your real position as you reach it, so the reflection never jumps
         const sv=c.position.clone(),k=Math.min(1,Math.max(0,(sv.x-164.3)/1.2)),e=k*k*(3-2*k),zc=Math.max(1.15,Math.min(3.95,sv.z));
         c.position.set(165.5,sv.y,zc+(sv.z-zc)*e);c.updateMatrixWorld();ob.apply(this,a);c.position.copy(sv);c.updateMatrixWorld()};
-      const door=x>177.35,fixed=door&&Q.has('mirbaked'); // the strips right round the exit door: live mirrors. From the corridor a true reflection would show the dark corridor
+       // the strips right round the exit door: live mirrors. From the corridor a true reflection would show the dark corridor
       // behind you (black), so out there they reflect as if your eye were just inside the doorway: the room, still shifting as you move, and exactly
       // the real mirror once you step in (no swap). ?mirbaked: the old fixed picture, for comparison
       mr.position.copy(pos);mr.rotation.y=ry;mr.visible=false;scene.add(mr);if(!fixed)(door?(R.doorMirrors=R.doorMirrors||[]):R.mirrors).push(mr);
@@ -3210,17 +3211,7 @@ async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').c
 // after the last level: hold on black (no "complete" screen); Restart stays in the corner
 function finale(){unloadLevel();state.mode='end'}
 // the first part loads while the title screen shows; the tap starts it
-let START=location.hash==='#done'||location.hash==='#part9'?8:location.hash==='#part8'?7:location.hash==='#part7'?6:location.hash==='#part6'?5:location.hash==='#part5'?4:location.hash==='#part4'?3:location.hash==='#part3'?2:location.hash==='#part2'?1:0; // #part2-#part7 in the address start at that level (for testing)
-if(/done$/.test(location.hash)){window.__DONE=true;for(const t of SONGS)COLL.add(t.title);try{localStorage.removeItem('ouch_stars')}catch(e){}}   // TESTING ONLY: the whole game played (every song, no Kibo stars yet), from the final room
-// TESTING ONLY - jump straight to a level from the title screen: keys 1-6, 8 (level 7) and 9 (level 8) on a computer, 7 = the mirror room; or tap the top-left corner three times on a phone (cycles through them)
-let JUMP=null; // testing only: 7 starts the server maze outside the mirror room
-function pickLevel(i){if(state.mode!=='title')return;const j=i===6?'mirror':null;if(i===6)i=4;else if(i===7)i=6;else if(i===8)i=7;else if(i===9)i=8;if((i===START&&j===JUMP)||i<0||i>=LEVELS.length)return;const same=i===START;START=i;JUMP=j;$('lvlTxt').textContent=j?'Level 5 · mirror room':i?'Level '+(i+1):'';if(!same)preloadFirst()}
-{const t=document.createElement('p');t.id='lvlTxt';t.className='load';$('start').firstElementChild.appendChild(t);
- const c=document.createElement('div');c.style.cssText='position:absolute;left:0;top:0;width:70px;height:70px;z-index:5';$('start').appendChild(c);
- let n=0,last=0;c.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const now=performance.now();n=now-last<600?n+1:1;last=now;if(n>=3){n=0;const cur=JUMP?6:START===6?7:START===7?8:START===8?9:START;pickLevel((cur+1)%10)}});
- c.addEventListener('click',e=>{e.stopPropagation();e.preventDefault()});
- addEventListener('keydown',e=>{if(/^Digit[1-9]$/.test(e.code))pickLevel(+e.code.slice(5)-1);if(e.code==='Digit0')pickLevel(9)});}
-
+let START=0,JUMP=null;
 let preload=null,preLv=-1;
 function preloadFirst(){preLv=START;$('load').textContent='Loading…';$('load').classList.remove('err');$('start').classList.add('busy');const me=preload=loadLevel(START).then(L=>{if(preload===me){$('load').textContent='';$('start').classList.remove('busy')}return L}).catch(e=>{console.error(e);if(preload===me){$('load').textContent='Could not load';$('load').classList.add('err');$('start').classList.remove('busy')}throw e});me.catch(()=>{});}   // (dealt with where it's awaited: Retry)
 async function begin(){state.mode='loading';const st=$('start');fade.style.transition='none';fade.style.opacity=1;
