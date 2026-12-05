@@ -2988,7 +2988,7 @@ const L8={doneSong:'Love is Fear',   // its song cutscene ends the level: Contin
     if(R.rain){const a=R.rain.geometry.attributes.position.array,n=R.rainSp.length;R.rain.position.set(camera.position.x,camera.position.y-6,camera.position.z);
       for(let i=0;i<n;i++){const k=i*6,dy=R.rainSp[i]*dt;a[k+1]-=dy;a[k+4]-=dy;if(a[k+1]<0){const y=12+Math.random()*2;a[k+1]=y;a[k+4]=y-.45}}R.rain.geometry.attributes.position.needsUpdate=true}
     // lightning now and then
-    R.nextFlash-=dt;if(R.nextFlash<0){R.nextFlash=9+Math.random()*16;R.flash=.55;const close=Math.random()<.35;R.timers.push(setTimeout(()=>playBuf(close?'thunder1':Math.random()<.5?'thunder2':'thunder3',1),close?150:900+Math.random()*1500))} // Unreal's weather thunder: close cracks right away, distant rumbles a beat later
+    if(state.mode!=='cut'){R.nextFlash-=dt;if(R.nextFlash<0){R.nextFlash=9+Math.random()*16;R.flash=.55;const close=Math.random()<.35;R.timers.push(setTimeout(()=>{if(state.mode!=='cut')playBuf(close?'thunder1':Math.random()<.5?'thunder2':'thunder3',1)},close?150:900+Math.random()*1500))}}   // no thunder (or lightning) during cutscenes, including one already on its way // Unreal's weather thunder: close cracks right away, distant rumbles a beat later
     if(R.flash>0){R.flash=Math.max(0,R.flash-dt);const f=R.flash>.4?1.8:R.flash>.3?.4:R.flash>.18?1.2:R.flash*2;for(const m of R.lmMats)m.lightMapIntensity=R.baseLM*(1+f)}
     // the LostForms bob where they wait; once taken they trail behind you
     for(const G of R.ghosts){G.ph+=dt*2;if(G.gone)continue;
