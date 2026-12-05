@@ -3154,7 +3154,11 @@ function startLevel(i,L,introDone,mid){window.songsBtnKeep=Infinity;LV=L.lv;R=L.
   fitStart();
   if(mid&&RESUME&&RESUME.level===i){try{if(LV.restore)LV.restore(R,RESUME.st||{})}catch(e){console.warn('[restore]',e)}
     if(R.said&&Array.isArray(RESUME.said))for(const k of RESUME.said)R.said[k]=true;   // lines already heard aren't said again
-    const q=RESUME.pos;if(q&&isFinite(q.x)&&isFinite(q.z)){player.pos.set(q.x,q.y,q.z);player.face=q.face||0;camYaw=q.yaw||0;camPitch=.18;fitStart()}}
+    const q=RESUME.pos;if(q&&isFinite(q.x)&&isFinite(q.z)){let x=q.x,z=q.z,ok=true;
+      // never put Sloucho somewhere he can't stand: off the walkable floor, the nearest spot that is (within ~3 m), otherwise the level's start
+      if(LV.cellOf&&R.walk&&R.grid){const G=R.grid,w=k=>k>=0&&R.walk[k]===1;if(!w(LV.cellOf(R,x,z))){ok=false;
+        for(let r=1;r<=Math.ceil(3/G.c)&&!ok;r++)for(let dj=-r;dj<=r&&!ok;dj++)for(let di=-r;di<=r&&!ok;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const nx=x+di*G.c,nz=z+dj*G.c;if(w(LV.cellOf(R,nx,nz))){x=nx;z=nz;ok=true}}}}
+      if(ok){player.pos.set(x,q.y,z);player.face=q.face||0;camYaw=q.yaw||0;camPitch=.18;fitStart()}}}
   if(LV.intro&&introDone){if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play';amb.play();fade.style.transition='opacity .9s';fade.style.opacity=0}
   else if(LV.intro&&!mid)playCut(LV.intro,()=>{player.pos.set(s.x,s.y,s.z);player.face=s.face;camYaw=s.yaw;fitStart();if(i===0){state.mode='guide';showGuide(()=>{state.mode='play'})}else state.mode='play'});
   else{state.mode='play';amb.play();fade.style.transition='none';fade.style.opacity=0}
