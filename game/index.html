@@ -214,7 +214,7 @@ const fadeTo=(o,s=.9)=>{fade.style.transition=`opacity ${s}s`;fade.style.opacity
 const player={pos:new THREE.Vector3(),face:0};
 let camYaw=0,camPitch=.18;
 let rig=null,model=null,mixer=null,bones={},walkW=0,idleA=null,walkA=null,shoeMeshes=[],mirrorPairs=[];
-const WALK_SPEED=2.7; // m/s
+const WALK_SPEED=2.7*3; // m/s  TESTING ONLY: x3 for quick test runs (the live build is 2.7, set by mkprod)
 const WALK_FOOT_SPEED=2.35; // m/s the walk clip's feet travel at timeScale 1
 function loopBlend(clip,B){const d=clip.duration,q0=new THREE.Quaternion(),q=new THREE.Quaternion();
   clip.tracks.forEach(tr=>{const n=tr.getValueSize(),v=tr.values,t=tr.times;const first=Array.from(v.slice(0,n));const quat=tr.ValueTypeName==='quaternion';
@@ -490,10 +490,14 @@ const COLL={key:'ouch_songs',_m:[],get(){return this._m},
 #guide .pic{grid-column:1;grid-row:1/3;margin:16px 0 16px 16px!important;align-self:center}#guide .ft{grid-column:2;grid-row:2}}
 @media (orientation:landscape) and (max-height:560px){html.fixh #ptz canvas{height:calc(var(--apph) - 78px)!important}html.fixh #songsMenu .panel{height:calc(var(--apph) - 76px)}}`;document.head.appendChild(st)})();
 function LAND(){return innerWidth>innerHeight&&innerHeight<=560}
+// the iPhone's Share symbol (a box with an arrow up) and Add to Home Screen symbol (a plus in a rounded square), sized to the text
+const STEP_ICON={share:'<svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16"/><path d="M12 3v11M8.5 6.5 12 3l3.5 3.5"/></svg>',
+  add:'<svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>'};
 function fitLines(el,max=.03){
   if(el.dataset.src==null)el.dataset.src=el.textContent;
   const words=el.dataset.src.trim().split(/ +/);if(words.length>2&&!/\u00a0/.test(words[words.length-1]))words.splice(-2,2,words[words.length-2]+' '+words[words.length-1]);
-  el.textContent='';const sp=words.map((w,i)=>{const s=document.createElement('span');s.textContent=w+(i<words.length-1?' ':'');el.appendChild(s);return s});
+  el.textContent='';const sp=words.map((w,i)=>{const s=document.createElement('span'),t=w+(i<words.length-1?' ':'');
+    if(/\[(share|add)\]/.test(t))s.innerHTML=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\[(share|add)\]/g,(m,k)=>STEP_ICON[k]);else s.textContent=t;el.appendChild(s);return s});
   const fs=parseFloat(getComputedStyle(el).fontSize),W=el.clientWidth;if(!W)return;
   for(let guard=0;guard<20;guard++){let changed=false;const lines=[];let top=null;
     sp.forEach(s=>{if(s.offsetTop!==top){lines.push([]);top=s.offsetTop}lines[lines.length-1].push(s)});
@@ -680,7 +684,7 @@ function openSongs({reveal,grow,popAt,mode,medal}={}){if(document.getElementById
 {ouchCSS();if(document.fonts)['400 22px PPMori','500 22px PPMori','600 22px PPMori'].forEach(f=>document.fonts.load(f).catch(()=>{}));const b=document.createElement('button');b.id='songsBtn';b.type='button';b.setAttribute('aria-label','Songs');b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';b.onclick=e=>{e.stopPropagation();const now=performance.now();if(now-(b._t||0)<450)return;b._t=now;   // one press, one action: a phone's tap can arrive twice, which used to open and close it at once
     if(!document.getElementById('songsMenu'))openSongs()};b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('touchstart',e=>e.stopPropagation());document.body.appendChild(b);setInterval(()=>{if(typeof uiPre==='function')uiPre();const fin=typeof LV!=='undefined'&&LV&&LV.name==='final'&&performance.now()>(window.songsBtnKeep||0);
     if(fin&&b.style.display!=='none'&&!b.dataset.fading){b.dataset.fading=1;b.animate([{opacity:1},{opacity:0}],{duration:400,easing:'ease-in'}).finished.then(()=>{b.style.display='none';delete b.dataset.fading})}   // the final room: gone once Love is Fear's arrival chime and shake are over
-    else if(!b.dataset.fading)b.style.display=(typeof state!=='undefined'&&(state.mode==='title'||state.mode==='cut'||fin))?'none':''},250);siteNav()}
+    else if(!b.dataset.fading)b.style.display=(typeof state!=='undefined'&&(state.mode==='title'||fin))?'none':'';document.documentElement.classList.toggle('ontitle',typeof state==='undefined'||state.mode==='title')},250);siteNav()}
 
 // ============================================================================
 // THE SITE'S TOP NAV — the same ••• menu (top left) and account button (top right) as the rest of ouch.world,
@@ -699,6 +703,7 @@ function siteNav(){
   .snav:hover{border-color:rgba(0,0,0,.3);background:#fff}
   #navMenu{left:max(28px,env(safe-area-inset-left))}#navAcct{right:max(28px,env(safe-area-inset-right))}
   @media (max-width:768px){#navMenu{left:max(16px,env(safe-area-inset-left))}#navAcct{right:max(16px,env(safe-area-inset-right))}}
+  html:not(.ontitle) #navMenu,html:not(.ontitle) #navAcct{z-index:4!important}   /* in the game: under the fades, cutscenes and loading image, like the Songs button, so all three fade together */
   #navMenu .d{display:flex;gap:4px}#navMenu .d i{width:3px;height:3px;background:#000;border-radius:50%}#navAcct svg{width:16px;height:16px;fill:currentColor}
   #navTray{position:fixed;top:calc(max(20px,env(safe-area-inset-top)) + 40px);left:max(20px,env(safe-area-inset-left));width:155px;background:rgba(255,255,255,.97);backdrop-filter:blur(20px);border:1px solid rgba(0,0,0,.12);border-radius:12px;z-index:9;transform:translateY(-20px);opacity:0;visibility:hidden;transition:all .3s ease;padding:10px 0;box-shadow:0 4px 24px rgba(0,0,0,.10);font-family:'PPMori',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
   #navTray.open{transform:none;opacity:1;visibility:visible}
@@ -734,7 +739,7 @@ function siteNav(){
   menu.addEventListener('click',()=>tray.classList.toggle('open'));addEventListener('pointerdown',()=>tray.classList.remove('open'));
   acct.addEventListener('click',()=>{tray.classList.remove('open');openAccount()});
   // hidden during cutscenes and loading, like the songs button
-  setInterval(()=>{const hide=typeof state!=='undefined'&&(state.mode==='cut'||state.mode==='loading');menu.style.display=acct.style.display=hide?'none':'';if(hide)tray.classList.remove('open')},250)}
+  setInterval(()=>{const hide=typeof state!=='undefined'&&(state.mode==='cut'||state.mode==='loading');if(hide)tray.classList.remove('open')},250)}   // (they're covered by the cutscene / loading image / black fades along with the Songs button, so all three fade together)
 // if the phone zoomed in anyway, re-applying the page's viewport setting snaps it back to 100%
 function unzoom(){const m=document.querySelector('meta[name=viewport]');if(!m)return;const c=m.content;m.content=c+',x=1';requestAnimationFrame(()=>m.content=c)}
 function openAccount(){if(document.getElementById('acct'))return;uiSound('open');
@@ -789,7 +794,7 @@ const FS=(()=>{const ua=navigator.userAgent,ipad=/iPad/.test(ua)||(/Macintosh/.t
 function fsEligible(){return (FS.ios||FS.and)&&!FS.inst()}
 function fsText(){const A='Add Broken Spirit to your Home Screen for an immersive view.';
   if(FS.and)return A+(window.__bip?'':' Open your browser’s menu, then Add to Home Screen.');
-  return A+(FS.ipad||innerWidth>innerHeight?' Tap Share at the top, then Add to Home Screen.':' Tap the ••• button, then Share, then Add to Home Screen.')}
+  return A+(FS.ipad||innerWidth>innerHeight?' Tap Share [share] at the top, then Add to Home Screen [add].':' Tap the ••• button, then Share [share], then Add to Home Screen [add].')}
 function fsCard(){try{localStorage.setItem('bs_fs_seen','1')}catch(e){}
   return new Promise(res=>showGuide(res,{pages:[{t1:'Play fullscreen',t2fn:fsText,img:'shared/cover_1024.jpg',install:FS.and}],last:'Continue in browser',handoff:true}))}
 function fsSeen(){try{return !!localStorage.getItem('bs_fs_seen')}catch(e){return false}}
@@ -1016,7 +1021,7 @@ function showGuide(onDone,opt={}){ouchCSS();
   @keyframes ptzIn{from{opacity:0}to{opacity:1}}
   #guide .card{width:min(92vw,460px);background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.10)}
   #guide .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px}
-  #guide .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:30px}#guide .t2{font-size:13px;color:rgba(0,0,0,.45);margin-top:2px;line-height:17px;display:grid;text-wrap:pretty}#guide .t2 span{grid-area:1/1}#guide .t2 span.off{visibility:hidden}
+  #guide .t1{font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:30px}#guide .si{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}#guide .t2{font-size:13px;color:rgba(0,0,0,.45);margin-top:2px;line-height:17px;display:grid;text-wrap:pretty}#guide .t2 span{grid-area:1/1}#guide .t2 span.off{visibility:hidden}
   #guide .x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#000;flex:none}#guide .x svg{width:14px;height:14px}
   #guide .pic{margin:0 16px;border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:#f2f2f2;display:flex;align-items:center;justify-content:center}
   #guide .pic{position:relative}#guide .pic img,#guide .pic canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -1049,7 +1054,7 @@ function showGuide(onDone,opt={}){ouchCSS();
     <div class="pic"></div><div class="ft"><div class="dots">${'<i></i>'.repeat(P.length)}</div><div class="btns"><button class="pill back">Back</button><button class="pill go">Next</button></div></div></div>`;
   document.body.appendChild(root);
   const q=c=>root.querySelector(c),dots=[...root.querySelectorAll('.dots i')];let k=0;
-  q('.t2').innerHTML=P.map(p=>'<span></span>').join('');[...q('.t2').children].forEach((e,i)=>e.textContent=P[i].t2fn?P[i].t2fn():P[i].t2);
+  q('.t2').innerHTML=P.map(p=>'<span></span>').join('');[...q('.t2').children].forEach((e,i)=>{e.dataset.src=P[i].t2fn?P[i].t2fn():P[i].t2;fitLines(e)});
   // text that depends on how the phone is held (the Home Screen steps): rewritten and refitted when it turns
   const reT=()=>[...q('.t2').children].forEach((e,i)=>{if(P[i].t2fn){e.dataset.src=P[i].t2fn();fitLines(e)}});addEventListener('resize',reT);
   const pic=q('.pic');pic.appendChild(gl.domElement);const im=new Image();im.alt='';pic.appendChild(im);loop();
@@ -1121,7 +1126,7 @@ function packOrder({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS(
   let ball,streak=0,wind=0,done=false,flash=0,msg='',shut=0,shutGo=false;
   const newWind=()=>{wind=streak===0&&!tier?0:(Math.random()<.5?-1:1)*(.7+streak*.35)*(.55+Math.random()*.45)*WK;   // stronger, and never close to calm once it's blowing
     windEl.textContent=wind===0?'No wind':`Wind ${wind<0?'←':'→'} ${Math.abs(wind).toFixed(1)}`};
-  const reset=()=>{ball={x:0,y:.95,z:0,vx:0,vy:0,vz:0,fly:false,rest:false,inBox:false,t:0,spin:0,thud:false}};reset();newWind();
+  const reset=()=>{ball={x:0,y:.95,z:0,vx:0,vy:0,vz:0,fly:false,rest:false,inBox:false,t:0,spin:0,thud:false}};reset();newWind();if(Q.get('autowin')){streak=need-1;wind=0;windEl.textContent='No wind'} // testing only: ?autowin starts one throw from the win
   // flick: how fast and how far you swipe up sets the throw; sideways drift aims it
   let st=null;
   cv.addEventListener('pointerdown',e=>{e.stopPropagation();if(ball.fly||done)return;cv.setPointerCapture(e.pointerId);st={x:e.clientX,y:e.clientY,t:performance.now(),pts:[]}});
@@ -2435,8 +2440,8 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
       const bake2=new Reflector(geo,{textureWidth:tw,textureHeight:th,clipBias:.003});bake2.camera.layers.set(1);bake2.position.copy(pos);bake2.rotation.y=ry;bake2.visible=false;scene.add(bake2); // for the extra passes
       // what you actually see: the baked picture, with Sloucho's live reflection drawn over it
       // what you see: a real live mirror of the room (depth, and Sloucho)
-      const mr=new Reflector(geo,{textureWidth:mw,textureHeight:mh,clipBias:.003,color:new THREE.Color(Number(Q.get('mirc'))||0xb8b8b8)});mr.camera.layers.set(1);
-      const ob=mr.onBeforeRender;mr.onBeforeRender=function(...a){if(MOBILE&&(mframe&1))return;   // phones: refresh every other frame
+      const mr=new Reflector(geo,{textureWidth:door?mw>>1:mw,textureHeight:door?mh>>1:mh,clipBias:.003,color:new THREE.Color(Number(Q.get('mirc'))||0xb8b8b8)});mr.camera.layers.set(1);
+      const ob=mr.onBeforeRender;mr.onBeforeRender=function(...a){if(door?(mframe&(MOBILE?3:1)):(MOBILE&&(mframe&1)))return;   // phones: refresh every other frame; the door strips every 4th (every 2nd on computers)
         const c=a[2];if(!(x>177.35)||!c||c.position.x>=165.5){ob.apply(this,a);return}
         // the stand-in eye: on the doorway line, sliding over to your real position as you reach it, so the reflection never jumps
         const sv=c.position.clone(),k=Math.min(1,Math.max(0,(sv.x-164.3)/1.2)),e=k*k*(3-2*k),zc=Math.max(1.15,Math.min(3.95,sv.z));
@@ -2547,7 +2552,7 @@ normal=normalize(normal-(viewMatrix*vec4(rg,0.)).xyz*.22);`)};
       // warm up the live Sloucho reflections too, so walking in doesn't stutter
       const wc=camera.clone();wc.position.copy(CAP4);const AM=[...R.mirrors,...(R.doorMirrors||[])];for(const m of AM){m.visible=true;wc.lookAt(m.position);wc.updateMatrixWorld();m.onBeforeRender(renderer,scene,wc)}renderer.compile(scene,wc);for(const m of AM)m.visible=false}
     R.mirTick&&R.mirTick();
-    R.eye&&R.eye.value.copy(camera.position);const inMirror=!Q.has('nomir')&&p.x>128; /* on from well back in the maze, so the glass is never seen without its reflection */
+    R.eye&&R.eye.value.copy(camera.position);const cp=camera.position,inMirror=!Q.has('nomir')&&p.x>128&&(cp.x>165||(Math.abs(cp.z-2.55)<4&&-Math.sin(camYaw)>.2)); /* only when the room can be seen: inside it, or in the corridor that lines up with its doorway, facing it. Elsewhere in the maze the mirrors aren't drawn */
     for(const m of R.mirrors||[])m.visible=inMirror;
     for(const m of R.doorMirrors||[])m.visible=inMirror;
     for(const m of R.crackMats||[])m.color.copy(m.userData.base).multiplyScalar(1.6+.5*Math.sin(t*1.7));
@@ -3205,7 +3210,17 @@ async function nextLevel(){const i=state.level+1;state.mode='loading';$('act').c
 // after the last level: hold on black (no "complete" screen); Restart stays in the corner
 function finale(){unloadLevel();state.mode='end'}
 // the first part loads while the title screen shows; the tap starts it
-let START=0,JUMP=null;
+let START=location.hash==='#done'||location.hash==='#part9'?8:location.hash==='#part8'?7:location.hash==='#part7'?6:location.hash==='#part6'?5:location.hash==='#part5'?4:location.hash==='#part4'?3:location.hash==='#part3'?2:location.hash==='#part2'?1:0; // #part2-#part7 in the address start at that level (for testing)
+if(/done$/.test(location.hash)){window.__DONE=true;for(const t of SONGS)COLL.add(t.title);try{localStorage.removeItem('ouch_stars')}catch(e){}}   // TESTING ONLY: the whole game played (every song, no Kibo stars yet), from the final room
+// TESTING ONLY - jump straight to a level from the title screen: keys 1-6, 8 (level 7) and 9 (level 8) on a computer, 7 = the mirror room; or tap the top-left corner three times on a phone (cycles through them)
+let JUMP=null; // testing only: 7 starts the server maze outside the mirror room
+function pickLevel(i){if(state.mode!=='title')return;const j=i===6?'mirror':null;if(i===6)i=4;else if(i===7)i=6;else if(i===8)i=7;else if(i===9)i=8;if((i===START&&j===JUMP)||i<0||i>=LEVELS.length)return;const same=i===START;START=i;JUMP=j;$('lvlTxt').textContent=j?'Level 5 · mirror room':i?'Level '+(i+1):'';if(!same)preloadFirst()}
+{const t=document.createElement('p');t.id='lvlTxt';t.className='load';$('start').firstElementChild.appendChild(t);
+ const c=document.createElement('div');c.style.cssText='position:absolute;left:0;top:0;width:70px;height:70px;z-index:5';$('start').appendChild(c);
+ let n=0,last=0;c.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const now=performance.now();n=now-last<600?n+1:1;last=now;if(n>=3){n=0;const cur=JUMP?6:START===6?7:START===7?8:START===8?9:START;pickLevel((cur+1)%10)}});
+ c.addEventListener('click',e=>{e.stopPropagation();e.preventDefault()});
+ addEventListener('keydown',e=>{if(/^Digit[1-9]$/.test(e.code))pickLevel(+e.code.slice(5)-1);if(e.code==='Digit0')pickLevel(9)});}
+
 let preload=null,preLv=-1;
 function preloadFirst(){preLv=START;$('load').textContent='Loading…';$('load').classList.remove('err');$('start').classList.add('busy');const me=preload=loadLevel(START).then(L=>{if(preload===me){$('load').textContent='';$('start').classList.remove('busy')}return L}).catch(e=>{console.error(e);if(preload===me){$('load').textContent='Could not load';$('load').classList.add('err');$('start').classList.remove('busy')}throw e});me.catch(()=>{});}   // (dealt with where it's awaited: Retry)
 async function begin(){state.mode='loading';const st=$('start');fade.style.transition='none';fade.style.opacity=1;
