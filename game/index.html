@@ -649,7 +649,7 @@ function medalWin(root,close){const r=MGRUN,k=MG_LEVEL+1,isNew=!((starsGet()[r.g
 function openSongs({reveal,grow,popAt,mode,medal}={}){if(document.getElementById('songsMenu'))return;duckGame(true);ouchCSS();if(!grow)uiSound('open');const got=COLL.get();
   const m=document.createElement('div');m.id='songsMenu';m.className='ow';m.dataset.mode=mode||'songs';const demos=mode==='demos';
   const games=mode==='games';
-  m.innerHTML=`<div class="panel"><div class="hd"><div><div class="a">Sloucho</div><div class="b">${games?'Mini-games':'Broken Spirit'+(demos?' [Demos]':'')}</div>${games||demos?`<div class="c">${games?GAMES.length+' mini-games':DEMOS.length+' demos'}</div>`:''}</div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="list"></div><div class="np"><button class="circ-btn np-play" aria-label="Play"><span class="play-icon"></span><span class="pause-icon"></span></button><div class="np-info"><div class="np-t"></div><div class="np-a"></div></div><div class="np-wave"><canvas></canvas></div><div class="np-time">0:00 / 0:00</div></div></div>`;
+  m.innerHTML=`<div class="panel"><div class="hd"><div><div class="a">Sloucho</div><div class="b">${games?'Mini-games':'Broken Spirit'+(demos?' [Demos]':'')}</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="list"></div><div class="np"><button class="circ-btn np-play" aria-label="Play"><span class="play-icon"></span><span class="pause-icon"></span></button><div class="np-info"><div class="np-t"></div><div class="np-a"></div></div><div class="np-wave"><canvas></canvas></div><div class="np-time">0:00 / 0:00</div></div></div>`;
   const list=m.querySelector('.list');
   if(demos)DEMOS.forEach(t=>list.appendChild(songPill(t,false)));
   if(games)GAMES.forEach(g=>{const fresh=medal&&medal.n===g.n;const p=gamePill(g,fresh?medal.i:-1);list.appendChild(p);
@@ -2868,7 +2868,7 @@ tokens:[[.6,1.7,-14.65]], // Concrete Jungle: the middle of the upper floor
 const L8={doneSong:'Love is Fear',   // its song cutscene ends the level: Continue after it goes on to the final room
   st:R=>({forms:R.ghosts.map((G,i)=>G.got?i:-1).filter(i=>i>=0),open:!!R.open}),
   restore(R,t){for(const i of t.forms||[]){const G=R.ghosts[i];if(!G||G.got)continue;G.got=true;R.found++;G.slot=L8.slots[R.found-1];G.g.position.copy(player.pos)}
-    if(t.open){R.open=true;for(const G of R.ghosts){G.gone=true;G.g.visible=false}for(const o of [...(R.prot||[]),...(R.doorway||[])])o.visible=false}},
+    if(t.open){R.open=true;R.showZone&&R.showZone(true);for(const G of R.ghosts){G.gone=true;G.g.visible=false}for(const o of [...(R.prot||[]),...(R.doorway||[])])o.visible=false}},
   name:'ruins',char:'sloucho',dir:'l8/',
   spawn:{x:17.2,y:1.08,z:-14.5,face:0,yaw:Math.PI}, // just in through the door from the Unfinished Building, facing into the ruins
   entryCentred:true,
@@ -2900,7 +2900,7 @@ const L8={doneSong:'Love is Fear',   // its song cutscene ends the level: Contin
       const mk=m=>/Material_007/.test(m.name)?new THREE.MeshBasicMaterial({color:new THREE.Color(1,.15,1).multiplyScalar(1.6),name:m.name,transparent:true,fog:false}):unbaked(m,{transparent:true});
       o.material=Array.isArray(o.material)?src.map(mk):mk(src[0]);(/PROTECTOR_/.test(o.name)||/PROTECTOR_/.test(o.parent&&o.parent.name)?R.prot:R.doorway).push(o)});
     stat.scene.traverse(o=>{if(!o.isMesh)return;const src=[].concat(o.material);src.forEach(m=>half(m.map));const f=o.geometry.attributes.uv1?basic:m=>/CubeCollission|PrototypeGrid/.test(m.name)?HIDE:unbaked(m);o.material=Array.isArray(o.material)?src.map(f):f(src[0])});
-    scene.add(stat.scene);camera.near=.1;camera.far=400;camera.updateProjectionMatrix();
+    scene.add(stat.scene);camera.near=.1;camera.far=Number(Q.get('far'))||55;camera.updateProjectionMatrix();   // nothing is drawn past the fog line (the fog hides everything beyond ~45 m)
     {const A=renderer.capabilities.getMaxAnisotropy();stat.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.map&&m.map.anisotropy!==A){m.map.anisotropy=Math.min(A,MOBILE?4:8);m.map.needsUpdate=true}})}
     scene.add(dyn.scene);
     // Super Maramu 2000, waiting at the far end of the hall (glowing where Unreal's material glows)
@@ -2916,8 +2916,19 @@ const L8={doneSong:'Love is Fear',   // its song cutscene ends the level: Contin
     const M4=new THREE.Matrix4();
     for(const [k,list] of Object.entries(inst)){const parts=meshes[k];if(!parts)continue;
       let L=list.filter(m=>m[12]>-14&&m[12]<52&&m[14]>-28&&m[14]<92);if(/Grass/.test(k)&&MOBILE)L=L.filter((m,i)=>i%2===0);
+      // in 12 m patches: a patch off screen or past the fog isn't drawn at all (no visual change)
+      const T=12,tiles=new Map();for(const m of L){const key=Math.floor(m[12]/T)+','+Math.floor(m[14]/T);if(!tiles.has(key))tiles.set(key,[]);tiles.get(key).push(m)}
       for(const p of parts){const src=[].concat(p.material);src.forEach(m=>half(m.map));const mat=Array.isArray(p.material)?src.map(m=>unbaked(m)):unbaked(src[0]);
-        const im=new THREE.InstancedMesh(p.geometry,mat,L.length);L.forEach((m,i)=>{M4.fromArray(m);im.setMatrixAt(i,M4)});im.frustumCulled=false;scene.add(im)}}
+        for(const TL of tiles.values()){const im=new THREE.InstancedMesh(p.geometry,mat,TL.length);TL.forEach((m,i)=>{M4.fromArray(m);im.setMatrixAt(i,M4)});im.computeBoundingSphere();scene.add(im)}}}
+    // Co's map: the area past the Protector (Maramu's side) can't be seen until his cutscene opens the way, so it isn't drawn until then
+    {const P=[[16.5,29],[56,29],[56,87],[-9.7,87],[-9.7,43],[10.6,44],[9.7,36.8],[16.8,36.8]],inP=(x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if(((zi>z)!=(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))c=!c}return c};
+      const keep=new Set();for(const G of R.ghosts||[])G.g.traverse(o=>keep.add(o));
+      R.zone=[mar.scene];const C=new THREE.Vector3(),B=new THREE.Box3();scene.updateMatrixWorld(true);
+      scene.traverse(o=>{if(!o.isMesh||keep.has(o)||o.isSkinnedMesh)return;let a=o;while(a){if(a===mar.scene)return;a=a.parent}
+        if(o.isInstancedMesh){if(!o.boundingSphere)o.computeBoundingSphere();C.copy(o.boundingSphere.center).applyMatrix4(o.matrixWorld)}
+        else{if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();B.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);const sz=B.getSize(C);if(sz.x>40||sz.z>40)return;B.getCenter(C)}
+        if(inP(C.x,C.z))R.zone.push(o)});
+      R.showZone=on=>{for(const o of R.zone)o.visible=on};R.showZone(false)}
     // rain: streaks falling in a box that follows the camera
     {const N=MOBILE?900:1800,pos=new Float32Array(N*6),sp=new Float32Array(N);for(let i=0;i<N;i++){const x=(Math.random()-.5)*24,y=Math.random()*14,z=(Math.random()-.5)*24;pos.set([x,y,z,x+.04,y-.45,z],i*6);sp[i]=11+Math.random()*5}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -2966,7 +2977,7 @@ const L8={doneSong:'Love is Fear',   // its song cutscene ends the level: Contin
       {id:'prot',p:new THREE.Vector3(17.1,FY(17.1,17.6),17.6),zone:{x:[15.6,18.6],z:[16.6,18.5]},label:'Talk',ok:()=>!R.open&&!R.inCut&&performance.now()>(R.cool.prot||0),
         run(){if(R.found<3){R.cool.prot=performance.now()+3000;R.vo('notfound');return}
           R.inCut=true;state.mode='scripted';R.swing=0;shoulderOn=false;   // first the camera swings round behind Sloucho, facing the Protector, and holds there; then his cutscene
-          R.afterSwing=()=>{playCut('l8/protector.mp4',()=>{R.open=true;state.mode='play';progSave(state.level,true);});
+          R.afterSwing=()=>{playCut('l8/protector.mp4',()=>{R.open=true;R.showZone&&R.showZone(true);state.mode='play';progSave(state.level,true);});
           setTimeout(()=>{for(const G of R.ghosts){G.gone=true;G.g.visible=false}for(const o of [...R.prot,...R.doorway])o.visible=false},400)}}}]},
   // where the LostForms wait beside the Protector (as at the start of his cutscene): two on his left, one on his right
   slots:[[18.4,3.0,19.5],[19.0,2.3,19.7],[15.6,2.4,19.5]],
@@ -3292,6 +3303,8 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   R.blob.position.set(player.pos.x,player.pos.y+.012,player.pos.z);
   // while a mini-game card is up, the level behind it holds its last frame (it's blurred out anyway): only one 3D scene draws at a time, which phones need
   if(state.mode==='menu'&&document.getElementById('ptz'))return;
+  // a cutscene covering the screen: the level isn't drawn behind it (it's hidden anyway, and that's when phones run out of memory). It's back on the next frame, under the fade
+  if(cut.style.display==='block')return;
   renderer.render(scene,camera)}
 function lerpAng(a,b,k){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*k}
 setTimeout(()=>{fade.style.opacity=0},50);
