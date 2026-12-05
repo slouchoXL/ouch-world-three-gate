@@ -2921,7 +2921,7 @@ const L8={doneSong:'Love is Fear',   // its song cutscene ends the level: Contin
       for(const p of parts){const src=[].concat(p.material);src.forEach(m=>half(m.map));const mat=Array.isArray(p.material)?src.map(m=>unbaked(m)):unbaked(src[0]);
         for(const TL of tiles.values()){const im=new THREE.InstancedMesh(p.geometry,mat,TL.length);TL.forEach((m,i)=>{M4.fromArray(m);im.setMatrixAt(i,M4)});im.computeBoundingSphere();scene.add(im)}}}
     // Co's map: the area past the Protector (Maramu's side) can't be seen until his cutscene opens the way, so it isn't drawn until then
-    {const P=[[16.5,29],[56,29],[56,87],[-9.7,87],[-9.7,43],[10.6,44],[9.7,36.8],[16.8,36.8]],inP=(x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if(((zi>z)!=(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))c=!c}return c};
+    {const P=[[11.5,35.5],[56,35.5],[56,87],[-9.7,87],[-9.7,51],[11.5,51]],inP=(x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if(((zi>z)!=(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))c=!c}return c};
       const keep=new Set();for(const G of R.ghosts||[])G.g.traverse(o=>keep.add(o));
       R.zone=[mar.scene];const C=new THREE.Vector3(),B=new THREE.Box3();scene.updateMatrixWorld(true);
       scene.traverse(o=>{if(!o.isMesh||keep.has(o)||o.isSkinnedMesh)return;let a=o;while(a){if(a===mar.scene)return;a=a.parent}
