@@ -525,5 +525,23 @@
       }
     });
   </script>
+<script id="ouch-visit">
+/* Logs ?r= tracking codes from pitch emails, then removes the code from the address bar */
+(function(){
+  try{
+    var u=new URL(location.href), r=(u.searchParams.get('r')||'').toLowerCase();
+    if(!/^[a-z0-9]{4}$/.test(r)) return;
+    fetch('https://srdwkfjterotzjwzoauj.supabase.co/rest/v1/pitch_visits',{
+      method:'POST', keepalive:true,
+      headers:{'apikey':'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyZHdrZmp0ZXJvdHpqd3pvYXVqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU4NjU5NTksImV4cCI6MjA3MTQ0MTk1OX0.c0mJbQsfJMmqLiulXdZfWscd7J507buzRXkd700ymAQ',
+        'Authorization':'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyZHdrZmp0ZXJvdHpqd3pvYXVqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU4NjU5NTksImV4cCI6MjA3MTQ0MTk1OX0.c0mJbQsfJMmqLiulXdZfWscd7J507buzRXkd700ymAQ',
+        'Content-Type':'application/json','Prefer':'return=minimal'},
+      body:JSON.stringify({code:r,page:'epk'})
+    }).catch(function(){});
+    u.searchParams.delete('r');
+    history.replaceState(history.state,'',u.pathname+(u.search||'')+u.hash);
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
