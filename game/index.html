@@ -85,7 +85,7 @@ html.fixh,html.fixh body{height:var(--apph)!important}html.fixh #c,html.fixh #cu
 </script>
 <script type="module">
 // cache-bust: every publish gets a new version so browsers never reuse old files
-{const _f=window.fetch.bind(window),V="2",W=[1000,3000,6000];   // V: the asset version, changed only when the game's files need refetching (the host re-checks each file anyway)
+{const _f=window.fetch.bind(window),V="3",W=[1000,3000,6000];   // V: the asset version, changed only when the game's files need refetching (the host re-checks each file anyway)
  const go=async(u,o)=>{for(let i=0;;i++){try{const r=await _f(u,o);if(r.status>=500&&i<W.length)throw new Error('HTTP '+r.status);return r}catch(e){if(i>=W.length||(o&&o.signal&&o.signal.aborted))throw e;await new Promise(z=>setTimeout(z,W[i]))}}};   // a dropped connection or a server hiccup: try again
  window.fetch=(u,o)=>typeof u==="string"&&!/^(https?:|blob:|data:)/.test(u)?go(u+(u.includes("?")?"&":"?")+"v="+V,o):_f(u,o);window.__ver=V}
 import * as THREE from 'three';
@@ -633,8 +633,10 @@ const GAMES=[{n:'Daily Affirmations',song:'fall4me',par:20,f:o=>affirmations(o)}
   {n:'Server Farming',song:'Nothing Like Me',par:50,f:o=>overheat(o)},{n:'The Escape Room',song:'Wiggidy Woo',par:120,f:o=>floorroof(o)},
   {n:'Concrete Jungle',song:'Weightless',par:120,f:o=>sitework(o)}];
 let MG_LEVEL=0;   // which star a replay is for: 0, 1, 2 (stars already earned, capped at 2); it's played at difficulty tier MG_LEVEL+1 (tier 0 is the game's own) and winning earns star MG_LEVEL+1
-const starsGet=()=>{let m={};try{m=JSON.parse(localStorage.getItem('ouch_stars')||'{}')}catch(e){}for(const k in m)if(typeof m[k]==='string')m[k]=['bronze','silver','gold'].indexOf(m[k])+1;return m};
-function starsSave(n,k){const m=starsGet();if(!(m[n]>=k)){m[n]=k;try{localStorage.setItem('ouch_stars',JSON.stringify(m))}catch(e){}if(state.level>=0)progSave(state.level,CUR_MID)}}
+// stars live on the account only: held here in memory while playing, loaded from the account at sign-in, never kept on the device
+let STARS={};try{localStorage.removeItem('ouch_stars');localStorage.removeItem('ouch_stars_uid')}catch(e){}   // (clears what older builds left on the device)
+const starsGet=()=>({...STARS});
+function starsSave(n,k){if(!(STARS[n]>=k)){STARS[n]=k;if(state.level>=0)progSave(state.level,CUR_MID)}}
 const PINK='#ff2d9b',STAR_SVG=on=>`<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill="${on?PINK:'none'}" stroke="${on?PINK:'rgba(0,0,0,.28)'}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 let MGRUN=null;   // the mini-game started from Kibo's list: {g, t0, had (the song was already collected)}
 // a row: the game's name, and three stars (one per difficulty, pink once won) if its song is collected; none while the song is still to win
@@ -768,7 +770,7 @@ function openAccount(){if(document.getElementById('acct'))return;uiSound('open')
     if(c==='account'){pg.innerHTML='<p>Loading…</p>';
       const signedOut=()=>codeLogin(pg,u=>{signedIn(u.email||'');if(state.mode==='title')refreshTitle()},'Sign in to save your progress and carry on where you left off.');
       const signedIn=email=>{pg.innerHTML='<p>You’re signed in as<br><b></b></p><div class="bot"><button class="wide soft out">Log out</button></div>';pg.querySelector('b').textContent=email;
-        pg.querySelector('.out').onclick=async()=>{loggingOut=true;try{await (await supa()).auth.signOut({scope:'local'})}catch(e){}loggingOut=false;UID=null;
+        pg.querySelector('.out').onclick=async()=>{loggingOut=true;try{await (await supa()).auth.signOut({scope:'local'})}catch(e){}loggingOut=false;UID=null;STARS={};   // nothing of this player's stars stays behind
           if(state.mode!=='title'){NOSAVE=true;close();backToTitle()}else{signedOut();refreshTitle()}}};
       supa().then(c=>c.auth.getUser()).then(({data})=>data&&data.user?signedIn(data.user.email||''):signedOut()).catch(()=>{pg.innerHTML='<p>Can’t reach sign-in right now.</p>'})}};
   // the bottom gap: the distance from the card's top to the top of the title's capitals
@@ -861,7 +863,8 @@ function newRun(){return Date.now().toString(36)+Math.random().toString(36).slic
 const progMeta=u=>u?(u.user_metadata||{})[PROG_KEY]||null:null;
 function progLocal(){try{const t=JSON.parse(localStorage.getItem(TOKEN_KEY)||'null');return t&&t.user?progMeta(t.user):null}catch(e){return null}}
 function starsMerge(a,b){const m={...(a||{})};for(const k in (b||{}))if(!(m[k]>=b[k]))m[k]=b[k];return m}
-function starsFromAcct(q){if(!q||!q.stars)return;try{localStorage.setItem('ouch_stars',JSON.stringify(starsMerge(starsGet(),q.stars)))}catch(e){}}
+// the signed-in account's stars (plus any of this same account's saves still waiting to be sent); signed out: none
+function starsFromAcct(q){STARS={};if(!UID)return;const p=pendGet();STARS=starsMerge(q&&q.stars,p&&p.uid===UID&&p.data?p.data.stars:null)}
 let RUN=null,FORCE=false,UID=null,CUR_MID=false,NOSAVE=false,RESUME=null;
 // the signed-in player, read from the server: a user, null (signed out), or an error (can't reach it)
 async function acctUser(){const c=await supa();const {data,error}=await c.auth.getUser();if(data&&data.user)return data.user;
@@ -1429,112 +1432,6 @@ function overheat({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
   const close=()=>{stopSongs();cancelAnimationFrame(raf);removeEventListener('resize',onR);removeEventListener('orientationchange',onR);removeEventListener('keydown',key,true);
     sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{for(const k in m){const v=m[k];if(v&&v.isTexture)v.dispose()}m.dispose()})}});
     gl.dispose();gl.forceContextLoss();root.remove();onClose&&onClose(won)};
-  root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
-  return {close}}
-// ============================================================================
-// PHOTO ID — Snowbell's corridor mini-game. A passport-photo shot, elbows up: Sloucho, then Super Maramu 2000, then Ras.
-// A white sheet comes at them from behind with their outline cut out of it, at some turn. Drag left/right to spin them on
-// the spot (with a little momentum) so they fit through the hole before it reaches them. Three sheets per character, each
-// set faster and tighter. A clip knocks them back and restarts that character's three. The busts are each character's own
-// model frozen in its idle, cut at the elbows and reduced (l6/pp_*.b64.txt).
-// ============================================================================
-function photoid({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
-  const CH=[{name:'Sloucho',f:'l6/pp_sloucho.b64.txt',yaw0:Math.PI},{name:'Super Maramu 2000',f:'l6/pp_maramu.b64.txt',yaw0:0},{name:'Ras',f:'l6/pp_ras.b64.txt',yaw0:0}];
-  const PER=3,need=CH.length*PER,touch=matchMedia('(pointer:coarse)').matches;
-  const root=document.createElement('div');root.id='ptz';root.className='ow';
-  root.innerHTML=`<div class="card"><div class="hd"><div><div class="t1">Photo ID</div><div class="t2">${touch?'Swipe':'Drag (or use the arrows)'} to turn them so they fit through the hole</div></div><button class="x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <canvas></canvas><div class="ft aff"><span class="pp-n" style="font-size:14px"></span><button class="affirm" type="button">Start</button><div class="dots">${'<i></i>'.repeat(need)}</div></div></div>`;
-  document.body.appendChild(root);
-  const cv=root.querySelector('canvas'),pill=root.querySelector('.affirm'),nEl=root.querySelector('.pp-n'),dots=[...root.querySelectorAll('.dots i')];cv.style.touchAction='none';
-  const gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});gl.setPixelRatio(Math.min(MOBILE?1.5:2,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;
-  const BG=new THREE.Color(0xfafaf9),sc=new THREE.Scene();sc.background=BG;
-  sc.add(new THREE.HemisphereLight(0xffffff,0xa8a49c,2));const key=new THREE.DirectionalLight(0xffffff,1.3);key.position.set(1.5,2.5,4);sc.add(key);
-  const turn=new THREE.Group();sc.add(turn);   // spins about the vertical axis
-  // ---- the characters: loaded once; each sized to the same height, the frame fitted to their widest turn
-  const busts=[];let ready=0;
-  CH.forEach((c,i)=>glb(V(c.f)).then(g=>{const o=g.scene;o.rotation.y=c.yaw0;const w=new THREE.Group();w.add(o);w.updateMatrixWorld(true);
-    let h=0,r=0;const v=new THREE.Vector3();o.traverse(m=>{if(!m.isMesh)return;const p=m.geometry.attributes.position;for(let k=0;k<p.count;k++){v.fromBufferAttribute(p,k).applyMatrix4(m.matrixWorld);h=Math.max(h,v.y);r=Math.max(r,Math.hypot(v.x,v.z))}
-      for(const mt of [].concat(m.material)){mt.side=THREE.FrontSide;if(mt.map)mt.map.anisotropy=8}});
-    const s=1/h;w.scale.setScalar(s);busts[i]={g:w,h:1,r:r*s};ready++;if(i===ci&&!shown)show(ci)}).catch(e=>console.warn(e)));
-  // ---- cameras: the shot (in front and above, looking past them down the space the sheet comes through, so you can see
-  // it coming from far off), and an offscreen straight-on one that draws outlines for the holes
-  const cam=new THREE.PerspectiveCamera(34,1,.05,80),AZ=0,EL=19*Math.PI/180;
-  let FW=1,FH=1,FY0=0;   // the frame: width, height, bottom (world units at the character)
-  let W=0,H=0;const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;gl.setSize(W,H,false);
-    const TOP=LAND()?14:34,HC=Math.max(1,H-(LAND()?58:78)-TOP);cam.aspect=W/H;
-    // far enough back that the character fills about half the picture's height (or width, on a narrow screen)
-    const need=Math.max(FH*3.4,FW*1.6*HC/W),d=need/(2*Math.tan(cam.fov*Math.PI/360))*(H/HC),tgt=new THREE.Vector3(0,FY0+FH*.05,-2.6);
-    cam.position.set(tgt.x+Math.sin(AZ)*Math.cos(EL)*d,tgt.y+Math.sin(EL)*d,tgt.z+Math.cos(AZ)*Math.cos(EL)*d);cam.lookAt(tgt);
-    const shift=(TOP+H-78)/2-H/2;cam.setViewOffset(W,H,0,-shift,W,H);cam.updateProjectionMatrix()};
-  const MW=200;let MH=200;const rt=new THREE.WebGLRenderTarget(MW,MW),mCam=new THREE.OrthographicCamera(-1,1,1,-1,.1,50);mCam.position.set(0,0,10);
-  const black=new THREE.MeshBasicMaterial({color:0x000000}),maskScene=new THREE.Scene();maskScene.background=new THREE.Color(0xffffff);
-  // the outline of the current character at a given turn, as a MW×MH 0/1 array (row 0 at the top)
-  const outline=yaw=>{const b=busts[ci];const g=b.g;const prev=g.parent;maskScene.add(g);const y0=g.rotation.y;g.rotation.y=yaw;maskScene.overrideMaterial=black;
-    if(rt.height!==MH)rt.setSize(MW,MH);mCam.left=-FW/2;mCam.right=FW/2;mCam.bottom=FY0;mCam.top=FY0+FH;mCam.updateProjectionMatrix();
-    gl.setRenderTarget(rt);gl.render(maskScene,mCam);gl.setRenderTarget(null);const px=new Uint8Array(MW*MH*4);gl.readRenderTargetPixels(rt,0,0,MW,MH,px);
-    maskScene.overrideMaterial=null;g.rotation.y=y0;prev.add(g);const m=new Uint8Array(MW*MH);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)m[(MH-1-y)*MW+x]=px[(y*MW+x)*4]<128?1:0;return m};
-  const dilate=(m,r)=>{const t=new Uint8Array(m.length),o=new Uint8Array(m.length);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){let v=0;for(let d=-r;d<=r&&!v;d++){const xx=x+d;if(xx>=0&&xx<MW&&m[y*MW+xx])v=1}t[y*MW+x]=v}
-    for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){let v=0;for(let d=-r;d<=r&&!v;d++){const yy=y+d;if(yy>=0&&yy<MH&&t[yy*MW+x])v=1}o[y*MW+x]=v}return o};
-  // ---- the sheet: a white panel the size of the frame, with the hole cut out
-  const sheetC=document.createElement('canvas'),sheetT=new THREE.CanvasTexture(sheetC);sheetT.colorSpace=THREE.SRGBColorSpace;
-  const sheetM=new THREE.MeshBasicMaterial({map:sheetT,transparent:true,depthWrite:false,side:THREE.DoubleSide}),sheet=new THREE.Mesh(new THREE.PlaneGeometry(1,1),sheetM);sheet.visible=false;sc.add(sheet);
-  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1,1)),new THREE.LineBasicMaterial({color:0x8f8b83,transparent:true}));sheet.add(edge);
-  const MX=1.7,MY=1.35;   // the sheet is bigger than the frame (a wall, not a card); the hole sits in the middle of it
-  // (a new character's frame is a different shape, so the sheet's GPU copy has to be remade, not written over)
-  const drawSheet=hole=>{const S=3,cw=Math.round(MW*MX*S),chh=Math.round(MH*MY*S);
-    if(sheetC.width!==cw||sheetC.height!==chh){sheetC.width=cw;sheetC.height=chh;sheetT.dispose()}
-    const k=sheetC.getContext('2d'),img=k.createImageData(MW,MH);
-    for(let i=0;i<MW*MH;i++){const e=hole[i]&&(!hole[i-1]||!hole[i+1]||!hole[i-MW]||!hole[i+MW]);const p=i*4;
-      if(hole[i]&&!e){img.data[p+3]=0}else if(e){img.data[p]=img.data[p+1]=img.data[p+2]=70;img.data[p+3]=255}else{img.data[p]=226;img.data[p+1]=224;img.data[p+2]=218;img.data[p+3]=255}}
-    const tmp=document.createElement('canvas');tmp.width=MW;tmp.height=MH;tmp.getContext('2d').putImageData(img,0,0);k.imageSmoothingEnabled=true;k.fillStyle='rgb(226,224,218)';k.fillRect(0,0,sheetC.width,sheetC.height);const ox=(sheetC.width-MW*S)/2,oy=(sheetC.height-MH*S)/2;k.clearRect(ox,oy,MW*S,MH*S);k.drawImage(tmp,ox,oy,MW*S,MH*S);sheetT.needsUpdate=true};
-  // ---- state
-  let ci=0,shown=false,cur=null,yaw=0,vel=0,run=false,over=false,done=false,n=0,sh=null,fade=0,fadeTo=null,knock=0;
-  const tone=(f,dur,type='sine',gain=.16)=>{const c=AU.ctx;if(!c||c.state!=='running')return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect((AU.mg||AU.world)||c.destination);o.start(t);o.stop(t+dur+.05)};
-  const show=i=>{const b=busts[i];if(!b)return;if(cur)turn.remove(cur);cur=b.g;turn.add(cur);shown=true;yaw=Math.random()*Math.PI*2;vel=0;knock=0;
-    FW=b.r*2*1.12+.08;FH=b.h*1.12;FY0=-.04;MH=Math.max(40,Math.round(MW*FH/FW));size();nEl.textContent=CH[i].name};
-  const setDots=()=>dots.forEach((d,i)=>d.classList.toggle('on',i<ci*PER+n));
-  // a new sheet: a turn well away from where they're facing now; faster and tighter for each character
-  const newSheet=()=>{let ty;do{ty=Math.random()*Math.PI*2}while(Math.abs(((ty-yaw)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI)<1.1);
-    const tol=[.045,.034,.026][ci]-n*.003,T=[5,4.2,3.5][ci]-n*.25;const tgt=outline(ty),r=Math.max(2,Math.round(tol*MW)),hole=dilate(tgt,r);drawSheet(hole);
-    sh={hole,tgt,r,ty,t:0,T,state:'come'};sheet.visible=true;sheet.scale.set(FW*MX,FH*MY,1);sheet.position.set(0,FY0+FH/2,-14);tone(300,.25,'triangle',.06)};
-  // does it fit? both ways: nothing of them sticks out past the hole, and they fill the hole (a narrower pose that merely
-  // slips through doesn't count) — each within the sheet's tolerance
-  const fits=()=>{const m=outline(turn.rotation.y),dm=dilate(m,sh.r);let a=0,out=0,miss=0;for(let i=0;i<m.length;i++){if(sh.tgt[i])a++;if(m[i]&&!sh.hole[i])out++;if(sh.tgt[i]&&!dm[i])miss++}return (out+miss)/Math.max(1,a)<[.05,.035,.025][ci]};
-  const begin=()=>{run=true;over=false;n=0;setDots();pill.style.visibility='hidden';tone(660,.15,'square',.08);setTimeout(()=>{if(run)newSheet()},400)};
-  pill.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!run&&!over&&!done&&busts[ci])begin()});
-  root._st=()=>({ci,n,run,over,done,yaw:+(((turn.rotation.y%(2*Math.PI))+2*Math.PI)%(2*Math.PI)).toFixed(2),ty:sh&&+sh.ty.toFixed(2),t:sh&&+(sh.t/sh.T).toFixed(2),state:sh&&sh.state,ready});
-  root._yaw=v=>{yaw=v;vel=0}; // for automated tests
-  // drag to spin (a flick keeps it turning a little)
-  let drag=null,lastX=0,lastT=0;
-  cv.addEventListener('pointerdown',e=>{e.preventDefault();drag=e.pointerId;lastX=e.clientX;lastT=performance.now();vel=0;cv.setPointerCapture&&cv.setPointerCapture(e.pointerId)});
-  cv.addEventListener('pointermove',e=>{if(e.pointerId!==drag)return;const dx=e.clientX-lastX,now=performance.now(),dt=Math.max(1,now-lastT)/1000;const k=4.2/Math.max(200,W);yaw+=dx*k;vel=vel*.5+(dx*k/dt)*.5;lastX=e.clientX;lastT=now});
-  const up=e=>{if(e.pointerId===drag){drag=null;if(performance.now()-lastT>80)vel=0}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  const held={};
-  const step=dt=>{
-    if(drag===null){yaw+=vel*dt;vel*=Math.pow(.06,dt)}if(held.L)yaw-=2.4*dt;if(held.R)yaw+=2.4*dt;
-    turn.rotation.y=yaw;turn.rotation.x=knock>0?Math.min(.5,knock*2):0;turn.position.y=knock>0?-knock*.6:0;
-    if(sh){sh.t+=dt;const k=Math.min(1,sh.t/sh.T);
-      if(sh.state==='come'){const e=k*(.55+.45*k);sheet.position.z=-14+14.2*e;sheet.scale.set(FW*MX,FH*MY,1);sheet.position.y=FY0+FH/2;sheetM.opacity=Math.min(1,k*5);edge.material.opacity=sheetM.opacity;
-        if(k>=1){if(fits()){sh.state='through';sh.t=0;n++;setDots();tone(880,.18,'sine',.12);tone(1320,.12,'sine',.06)}else{sh.state='hit';sh.t=0;knock=.001;tone(110,.4,'sawtooth',.14);tone(70,.4,'sine',.3)}}}
-      else if(sh.state==='through'){const e=Math.min(1,sh.t/.45);sheet.position.z=.2+3*e;sheetM.opacity=edge.material.opacity=1-e;
-        if(e>=1){sheet.visible=false;sh=null;if(n>=PER){run=false;nextChar()}else setTimeout(()=>{if(run)newSheet()},350)}}
-      else if(sh.state==='hit'){knock+=dt;if(sh.t>1.3){sheet.visible=false;sh=null;knock=0;run=false;over=true;n=0;setDots();setTimeout(()=>{over=false;pill.textContent='Try again';pill.style.visibility=''},150)}}}
-    // fade between characters
-    if(fadeTo!==null){fade=Math.min(1,fade+dt*3);if(fade>=1){const i=fadeTo;fadeTo=null;show(i);fadeIn=true}}else if(fade>0&&fadeIn){fade=Math.max(0,fade-dt*3);if(!fade){fadeIn=false;if(!done){run=true;n=0;setTimeout(()=>{if(run)newSheet()},300)}}}
-    cv.style.opacity=String(1-fade)};
-  let fadeIn=false;
-  const nextChar=()=>{if(ci+1>=CH.length){done=true;tone(880,.5,'sine',.16);setTimeout(()=>tone(1320,.6,'sine',.1),90);COLL.add(song);onSolve&&onSolve();setTimeout(()=>songWin(root,song,close),900);return}
-    ci++;if(busts[ci]){fadeTo=ci}else{const w=setInterval(()=>{if(busts[ci]){clearInterval(w);fadeTo=ci}},100)}};
-  let last=performance.now(),raf=0;const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);gl.render(sc,cam);raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
-  const onR=()=>{size();[60,250,600].forEach(t=>setTimeout(size,t))};addEventListener('resize',onR);addEventListener('orientationchange',onR);
-  const keyD=e=>{if(e.code==='Escape'){e.stopPropagation();close();return}if(/^(Arrow|Key[WASDE]|Space|Enter)/.test(e.code)){e.stopPropagation();e.preventDefault();
-    if(e.code==='ArrowLeft'||e.code==='KeyA')held.L=1;else if(e.code==='ArrowRight'||e.code==='KeyD')held.R=1;else if((e.code==='Space'||e.code==='Enter')&&!run&&!over&&!done&&busts[ci])begin()}};
-  const keyU=e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')held.L=0;if(e.code==='ArrowRight'||e.code==='KeyD')held.R=0};
-  addEventListener('keydown',keyD,true);addEventListener('keyup',keyU,true);
-  const close=()=>{stopSongs();cancelAnimationFrame(raf);removeEventListener('resize',onR);removeEventListener('orientationchange',onR);removeEventListener('keydown',keyD,true);removeEventListener('keyup',keyU,true);
-    sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{for(const k in m){const v=m[k];if(v&&v.isTexture)v.dispose()}m.dispose()})}});
-    rt.dispose();gl.dispose();gl.forceContextLoss();root.remove();onClose&&onClose(done)};
   root.querySelector('.x').onclick=close;['pointerdown','touchstart','wheel'].forEach(t=>root.addEventListener(t,e=>e.stopPropagation()));
   return {close}}
 // ============================================================================
@@ -2159,7 +2056,7 @@ tokens:[[.4,1.6,14.45]], // Load-out: in the storage room, over the keyboard on 
   intro:'l5/intro.mp4',
   async load(scene,R){const d=this.dir;
     const LM_INT=Number(Q.get('lm'))||1.8,PLM=Number(Q.get('plm'))||2.6,FLM=Number(Q.get('flm'))||2.6,EMI=Number(Q.get('em'))||1.3;
-    const [arch,near,far,leaves,lm,plm,flm,grid]=await Promise.all([glb(d+'studio_arch.b64.txt'),(Promise.all([d+'studio_near.b64.txt',d+'studio_near_2.b64.txt'].map(f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.text()}))).then(([a,b])=>new Promise((res,rej)=>gltf.parse(b64buf(a.trim()+b.trim()),'',res,rej)))) /* in two halves (file size limit) */,glb(d+'studio_far.b64.txt'),glb(d+'studio_door.b64.txt'),
+    const [arch,near,far,leaves,lm,plm,flm,grid]=await Promise.all([glb(d+'studio_arch.b64.txt'),(MOBILE?glb(d+'studio_near_m.b64.txt'):Promise.all([d+'studio_near.b64.txt',d+'studio_near_2.b64.txt'].map(f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.text()}))).then(([a,b])=>new Promise((res,rej)=>gltf.parse(b64buf(a.trim()+b.trim()),'',res,rej)))) /* in two halves (file size limit) */,glb(d+'studio_far.b64.txt'),glb(d+'studio_door.b64.txt'),
       tex(d+(MOBILE?'studio_lm_m.jpg':'studio_lm.jpg')),tex(d+(MOBILE?'studio_plm_m.jpg':'studio_plm.jpg')),tex(d+'studio_flm.jpg'),json(d+'studio_grid.json')]);
     for(const t of [lm,plm,flm]){t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.channel=1}
     // everything is baked (base colour x lightmap), like the other levels; the gear's meters and screens glow on top
@@ -2171,8 +2068,6 @@ tokens:[[.4,1.6,14.45]], // Load-out: in the storage room, over the keyboard on 
     const dress=(root,L,I)=>{const add=[];root.traverse(o=>{if(!o.isMesh)return;const src=[].concat(o.material);o.material=Array.isArray(o.material)?src.map(m=>basic(m,L,I)):basic(src[0],L,I);
       const g=src.map(glow);if(g.some(Boolean)){const e=new THREE.Mesh(o.geometry,Array.isArray(o.material)?g.map(x=>x||HIDE):g[0]);e.renderOrder=2;add.push([o,e])}});for(const [o,e] of add)o.add(e)};
     // phones: the same file as computers, with every texture of the gear and props redrawn at half size before it goes to the GPU
-    if(MOBILE){const seen=new Set();near.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const t of [m.map,m.emissiveMap]){if(!t||seen.has(t)||!t.image||!t.image.width||t.image.width<=64)continue;seen.add(t);
-      const c=document.createElement('canvas');c.width=t.image.width>>1;c.height=t.image.height>>1;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);if(t.image.close)t.image.close();t.image=c;t.needsUpdate=true}})}
     dress(arch.scene,lm,LM_INT);dress(near.scene,plm,PLM);dress(far.scene,flm,FLM);
     near.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(/MI_Console/.test(m.name))m.lightMapIntensity*=1.8}); // the mixing desks bake darker than they read in Unreal
     // the storage-room door: closed until the engineer opens it at the end of the cutscene (the open leaf is the same door, swung in)
@@ -2595,8 +2490,8 @@ tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof): halfway d
   async load(scene,R){const d=this.dir;
     const LM=Number(Q.get('lm'))||2.6,DLM=Number(Q.get('dlm'))||3.0,EMI=Number(Q.get('em'))||1.3,FAR=Number(Q.get('far'))||.12;
     const gz=f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.text()}).then(t=>new Response(new Blob([b64buf(t)]).stream().pipeThrough(new DecompressionStream('gzip'))).json());
-    const [stat,corr,clm,d1,d2,d3,d4,lm,l1,l2,l3,l4,grid]=await Promise.all([glb(d+'snow_static.b64.txt'),glb(d+'snow_corr.b64.txt'),tex(d+'snow_clm.jpg'),...[1,2,3,4].map(i=>glb(d+`snow_d${i}.b64.txt`)),
-      tex(d+'snow_lm.jpg'),...[1,2,3,4].map(i=>tex(d+`snow_dlm${i}.jpg`)),gz(d+'snow_grid.b64.txt')]);
+    const [stat,corr,clm,d1,d2,d3,d4,lm,l1,l2,l3,l4,grid]=await Promise.all([glb(d+'snow_static'+(MOBILE?'_m':'')+'.b64.txt'),glb(d+'snow_corr'+(MOBILE?'_m':'')+'.b64.txt'),tex(d+'snow_clm.jpg'),...[1,2,3,4].map(i=>glb(d+`snow_d${i}`+(MOBILE?'_m':'')+'.b64.txt')),
+      tex(d+(MOBILE?'snow_lm_m.jpg':'snow_lm.jpg')),...[1,2,3,4].map(i=>tex(d+`snow_dlm${i}.jpg`)),gz(d+'snow_grid.b64.txt')]);
     for(const t of [lm,clm,l1,l2,l3,l4]){t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.channel=1}
     const HIDE=new THREE.MeshBasicMaterial({visible:false});
     const magenta=c=>c.r>.9&&c.g<.1&&c.b>.9;
@@ -2613,8 +2508,6 @@ tokens:[[.27,1.7,41.5]], // OUCH™ Escape Room (Floor's on the Roof): halfway d
       const g=src.map(glow);if(g.some(Boolean)){const e=new THREE.Mesh(o.geometry,Array.isArray(o.material)?g.map(x=>x||HIDE):g[0]);e.renderOrder=2;add.push([o,e])}});for(const [o,e] of add)o.add(e)};
     {let door=null;corr.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.name==='MI_DoorParts'&&m.map)door=m.map});
       if(door){door.userData.keep=true;stat.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.name==='MI_DoorParts')m.map=door})}}
-    if(MOBILE){const seen=new Set();for(const g of [stat,corr,d1,d2,d3,d4])g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const t of [m.map,m.emissiveMap]){if(!t||seen.has(t)||t.userData.keep||!t.image||!t.image.width||t.image.width<=64)continue;seen.add(t);
-      const c=document.createElement('canvas');c.width=t.image.width>>1;c.height=t.image.height>>1;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);if(t.image.close)t.image.close();t.image=c;t.needsUpdate=true}})}
     // drums 2-4 left out the textures drum 1 already has (same materials): take them from there by name
     const maps=new Map();for(const g of [d1,d2,d3,d4])g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(m.map&&!maps.has(m.name))maps.set(m.name,m.map);else if(!m.map&&m.userData.shareTex&&maps.has(m.name))m.map=maps.get(m.name)}});
     // the wall round the door out to the Unfinished Building: that panel was exported back to front, so its light was baked black;
@@ -2793,7 +2686,7 @@ tokens:[[.6,1.7,-14.65]], // Concrete Jungle: the middle of the upper floor
   async load(scene,R){const d=this.dir;
     const LM=Number(Q.get('lm'))||L7.LMS,SAT=Number(Q.get('sat'))||1.15;
     const gz=f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.text()}).then(t=>new Response(new Blob([b64buf(t)]).stream().pipeThrough(new DecompressionStream('gzip'))).json());
-    const [stat,lm,grid]=await Promise.all([glb(d+'unf_static.b64.txt'),tex(d+'unf_lm.jpg'),gz(d+'unf_grid.b64.txt')]);
+    const [stat,lm,grid]=await Promise.all([glb(d+'unf_static'+(MOBILE?'_m':'')+'.b64.txt'),tex(d+(MOBILE?'unf_lm_m.jpg':'unf_lm.jpg')),gz(d+'unf_grid.b64.txt')]);
     lm.flipY=false;lm.colorSpace=THREE.SRGBColorSpace;lm.channel=1;
     const HIDE=new THREE.MeshBasicMaterial({visible:false});
     const basic=m=>/Emissive_Window/.test(m.name)?new THREE.MeshBasicMaterial({color:0x1d1f78,name:m.name})          // the windows: flat night blue, as in Unreal
@@ -2804,8 +2697,6 @@ tokens:[[.6,1.7,-14.65]], // Concrete Jungle: the middle of the upper floor
     const glow=m=>m.emissiveMap&&m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>.05&&!/Keylock/.test(m.name)?new THREE.MeshBasicMaterial({map:m.emissiveMap,color:new THREE.Color(1,.92,.8).multiplyScalar(2),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,name:m.name+'_glow'}):null;
     const grade=m=>{if(!m.isMeshBasicMaterial||m.blending===THREE.AdditiveBlending||m.transparent||!m.lightMap)return m;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>',`{vec3 c=gl_FragColor.rgb;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,${SAT.toFixed(3)});gl_FragColor.rgb=max(c,0.);}
 #include <tonemapping_fragment>`)};m.customProgramCacheKey=()=>'l7grade';return m};
-    if(MOBILE){const seen=new Set();stat.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const t of [m.map,m.emissiveMap]){if(!t||seen.has(t)||!t.image||!t.image.width||t.image.width<=64)continue;seen.add(t);
-      const c=document.createElement('canvas');c.width=t.image.width>>1;c.height=t.image.height>>1;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);if(t.image.close)t.image.close();t.image=c;t.needsUpdate=true}})}
     const add=[];stat.scene.traverse(o=>{if(!o.isMesh)return;const src=[].concat(o.material);o.material=Array.isArray(o.material)?src.map(m=>grade(basic(m))):grade(basic(src[0]));
       const g=src.map(glow);if(g.some(Boolean)){const e=new THREE.Mesh(o.geometry,Array.isArray(o.material)?g.map(x=>x||HIDE):g[0]);e.renderOrder=2;add.push([o,e])}});for(const [o,e] of add)o.add(e);
     scene.add(stat.scene);camera.near=.1;camera.updateProjectionMatrix();
@@ -2887,7 +2778,7 @@ const L8={doneSong:'Love is Fear',   // its song cutscene ends the level: Contin
   async load(scene,R){const d=this.dir;
     const LM=Number(Q.get('lm'))||L8.LMS,SAT=Number(Q.get('sat'))||1.05,TINT=(Q.get('tint')||'.8,.93,1.25').split(',').map(Number).map(x=>x.toFixed(3)).join(',');   // TINT: the blue grade of Unreal's playthrough
     const gz=f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.text()}).then(t=>new Response(new Blob([b64buf(t)]).stream().pipeThrough(new DecompressionStream('gzip'))).json());
-    const [stat,dyn,mar,lfm,fol,inst,lm,grid]=await Promise.all([glb(d+'ruins_static.b64.txt'),glb(d+'ruins_dyn.b64.txt'),glb(d+'ruins_maramu.b64.txt'),glb(d+'ruins_lostform.b64.txt'),glb(d+'ruins_fol.b64.txt'),fetch(V(d+'ruins_fol.json')).then(r=>r.json()),tex(d+'ruins_lm.jpg'),gz(d+'ruins_grid.b64.txt')]);
+    const [stat,dyn,mar,lfm,fol,inst,lm,grid]=await Promise.all([glb(d+'ruins_static'+(MOBILE?'_m':'')+'.b64.txt'),glb(d+'ruins_dyn'+(MOBILE?'_m':'')+'.b64.txt'),glb(d+'ruins_maramu'+(MOBILE?'_m':'')+'.b64.txt'),glb(d+'ruins_lostform.b64.txt'),glb(d+'ruins_fol'+(MOBILE?'_m':'')+'.b64.txt'),fetch(V(d+'ruins_fol.json')).then(r=>r.json()),tex(d+(MOBILE?'ruins_lm_m.jpg':'ruins_lm.jpg')),gz(d+'ruins_grid.b64.txt')]);
     lm.flipY=false;lm.colorSpace=THREE.SRGBColorSpace;lm.channel=1;
     // fog and sky: the Unreal weather's blue night haze
     const FOGC=new THREE.Color(Number(Q.get('fogc'))||0x24345c);scene.fog=new THREE.FogExp2(FOGC,Number(Q.get('fog'))||.052);scene.background=FOGC.clone().multiplyScalar(.85);
@@ -2896,7 +2787,7 @@ const L8={doneSong:'Love is Fear',   // its song cutscene ends the level: Contin
     const HIDE=new THREE.MeshBasicMaterial({visible:false});
     const basic=m=>/CubeCollission|PrototypeGrid/.test(m.name)?HIDE
       :grade(new THREE.MeshBasicMaterial({map:m.map||null,color:m.color,lightMap:lm,lightMapIntensity:LM,alphaTest:m.alphaTest||(m.transparent?.5:0),side:m.alphaTest||m.transparent?THREE.DoubleSide:m.side,name:m.name}));
-    const half=t=>{if(!MOBILE||!t||!t.image||!t.image.width||t.image.width<=128||t.userData.half)return;const c=document.createElement('canvas');c.width=t.image.width>>1;c.height=t.image.height>>1;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);if(t.image.close)t.image.close();t.image=c;t.userData.half=true;t.needsUpdate=true};
+    const half=t=>{};   // phones load their own files (_m) with these textures already at half size, so nothing is shrunk here any more
     // the things that aren't baked are lit with one cool moonlight tint
     const MOON=new THREE.Color(Number(Q.get('moon'))||0x6f7fa6);
     const unbaked=(m,extra={})=>grade(new THREE.MeshBasicMaterial({map:m.map||null,color:(m.color||new THREE.Color(1,1,1)).clone().multiply(MOON),alphaTest:m.alphaTest||(m.transparent?.5:0),side:m.alphaTest||m.transparent?THREE.DoubleSide:THREE.FrontSide,name:m.name,...extra}));
@@ -3048,14 +2939,12 @@ const L9={st:R=>({seen:!!R.seen}),restore(R,t){if(t.seen)R.seen=true},   // Cont
     const grade=m=>{if(!m.lightMap)return m;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>',`{vec3 c=gl_FragColor.rgb*vec3(${TINT});float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor.rgb=max(mix(vec3(l),c,${SAT.toFixed(3)}),0.);}
 #include <tonemapping_fragment>`)};m.customProgramCacheKey=()=>'l9grade';return m};
     const gz=f=>fetch(V(f)).then(r=>{if(!r.ok)throw new Error(f);return r.text()}).then(t=>new Response(new Blob([b64buf(t)]).stream().pipeThrough(new DecompressionStream('gzip'))).json());
-    const [stat,lm,grid]=await Promise.all([glb(d+'fin_static.b64.txt'),tex(d+'fin_lm.jpg'),gz(d+'fin_grid.b64.txt')]);
+    const [stat,lm,grid]=await Promise.all([glb(d+'fin_static'+(MOBILE?'_m':'')+'.b64.txt'),tex(d+(MOBILE?'fin_lm_m.jpg':'fin_lm.jpg')),gz(d+'fin_grid.b64.txt')]);
     lm.flipY=false;lm.colorSpace=THREE.SRGBColorSpace;lm.channel=1;
     const basic=m=>/EmissiveSnow/.test(m.name)?new THREE.MeshBasicMaterial({color:new THREE.Color(.97,1,.9).multiplyScalar(1.4),name:m.name})   // the ceiling light panels
       :new THREE.MeshBasicMaterial({map:m.map||null,color:m.color,lightMap:lm,lightMapIntensity:LM,alphaTest:m.alphaTest||(m.transparent?.5:0),side:m.side,name:m.name});
     // the glows: the monitors' and speakers' LEDs, and the terminal's screen
     const glow=m=>m.emissiveMap?new THREE.MeshBasicMaterial({map:m.emissiveMap,color:new THREE.Color(1,1,1).multiplyScalar(/HoldingFinale/.test(m.name)?1:1.6),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,name:m.name+'_glow'}):null;
-    if(MOBILE){const seen=new Set();stat.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const t of [m.map,m.emissiveMap]){if(!t||seen.has(t)||!t.image||!t.image.width||t.image.width<=64)continue;seen.add(t);
-      const c=document.createElement('canvas');c.width=t.image.width>>1;c.height=t.image.height>>1;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);if(t.image.close)t.image.close();t.image=c;t.needsUpdate=true}})}
     const meshes=[];stat.scene.traverse(o=>{if(o.isMesh)meshes.push(o)});
     for(const o of meshes){const src=[].concat(o.material);o.material=Array.isArray(o.material)?src.map(m=>grade(basic(m))):grade(basic(src[0]));
       const g=src.map(glow);if(g.some(Boolean)){const e=new THREE.Mesh(o.geometry,Array.isArray(o.material)?g.map(x=>x||new THREE.MeshBasicMaterial({visible:false})):g[0]);e.renderOrder=2;o.add(e)}}
@@ -3320,12 +3209,6 @@ function lerpAng(a,b,k){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 setTimeout(()=>{fade.style.opacity=0},50);
 initAudio();progInit();preloadFirst();
 loop();
-window.__g={glb:f=>glb(f),pack:o=>packOrder(o),fr:o=>floorroof(o),bp:o=>sitework(o),sf:o=>overheat(o),figs:()=>figList(R).map(f=>{if(f.box)return {box:[f.box.min.x,f.box.max.x,f.box.min.z,f.box.max.z]};const v=new THREE.Vector3();f.o.getWorldPosition(v);return {x:v.x,y:v.y,z:v.z,r:f.r}}),figPush:p=>figPush(R,p),camTest(guard=true){const out={n:0,bad:0,pulled:0,minD:9,ms:0,pts:[]},pts=[[player.pos.x,player.pos.y,player.pos.z],...INTERACT.map(i=>[i.p.x,i.p.y,i.p.z])],ms=cgMeshes(scene),rc=new THREE.Raycaster();
-  for(const [x,y,z] of pts)for(const pitch of [.25,-.2])for(let a=0;a<16;a++){const yaw=a/16*Math.PI*2,t=new THREE.Vector3(x,y+1.45,z),dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
-    const c=t.clone().addScaledVector(dir,LV.camera(R,t,dir));R.camK=undefined;R.cgK=undefined;if(LV.clampCam)LV.clampCam(c);if(LV.camFix)LV.camFix(R,t,c,1);const L0=c.distanceTo(t);const t0=performance.now();if(guard)camGuard(R,t,c,1);out.ms+=performance.now()-t0;
-    const L=c.distanceTo(t);if(L<L0-.01){out.pulled++;out.minD=Math.min(out.minD,+L.toFixed(2));(out.Ls=out.Ls||[]).push(+L.toFixed(1)+(pitch<0?'u':''))}out.n++;
-    const d=c.clone().sub(t).divideScalar(L||1);rc.set(t,d);rc.far=L+.1;const h=rc.intersectObjects(ms,false)[0];if(h&&h.distance<L+.1){out.bad++;if(out.pts.length<4)out.pts.push([x.toFixed(1),z.toFixed(1),a,pitch,+(L-h.distance).toFixed(2)])}}
-  out.ms=+(out.ms/out.n).toFixed(3);return out},guide:()=>showGuide(()=>{}),affirm:o=>affirmations(o),doom:o=>doomscroll(o),load:o=>loadout(o),THREE,levelMove:(p,dx,dz)=>LV.move(R,p,dx,dz),AU,amb,state,player,get INTERACT(){return INTERACT},act,setCam:(y,p)=>{camYaw=y;camPitch=p},get camYaw(){return camYaw},keys,cam:camera,R:renderer,get S(){return scene},get lvl(){return R},nextLevel,begin,MIX,mixG,mixKey,playBuf,vid,get level(){return LV&&LV.name},get LV(){return LV},get rig(){return rig},get levelIndex(){return state.level}};
 </script>
 </body>
 </html>
