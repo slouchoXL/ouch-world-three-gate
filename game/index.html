@@ -1141,6 +1141,10 @@ function packOrder({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS(
     // forgiving power: any proper flick carries exactly to the box (a lazy push falls short, a wild one goes long); aiming left/right against the wind is the skill
     const K=1.0,need=Math.sqrt(G/2*BOX.z*BOX.z/(.95-BOX.h+K*BOX.z));if(ok)vz=need;else if(sp>12)vz=9.5;
     ball.vz=Math.min(9.5,vz);ball.vy=ball.vz*K;ball.vx=dx/dt/SW()*1.2;ball.fly=true});
+  // controller: the left stick aims left and right, Cross throws (always the right strength, like a proper flick). While a controller is connected a marker on the floor
+  // shows where the throw would come down with no wind: the wind still has to be allowed for
+  let aim=0;const AIMV=2.4,VZN=Math.sqrt(G/2*BOX.z*BOX.z/(.95-BOX.h+BOX.z));
+  root._pad={stick(x){aim=x},dir(){},cross(){if(ball.fly||ball.rest||done)return;ball.vz=VZN;ball.vy=VZN;ball.vx=aim*AIMV;ball.fly=true}};root._aim=()=>aim;
   const step=dt=>{const b=ball;if(!b.fly)return;b.t+=dt;b.spin+=dt*(b.inBox?3:11);b.vx+=wind*dt;b.vy-=G*dt;const px=b.x,py=b.y,pz=b.z;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
     const inX=Math.abs(b.x-BOX.x)<BOX.hw-R0*.5,inZ=Math.abs(b.z-BOX.z)<BOX.hd-R0*.5;
     if(!b.inBox&&py>BOX.h&&b.y<=BOX.h&&inX&&inZ){b.inBox=true}                                       // through the opening
@@ -1176,6 +1180,8 @@ function packOrder({need=5,song,onSolve,onClose,tier=0}){ouchCSS();packOrderCSS(
     {const a=P(X-.03,h*.15,z0),b2=P(X+.03,h,z0);cx.fillStyle='rgba(0,0,0,.07)';cx.fillRect(a[0],b2[1],b2[0]-a[0],a[1]-b2[1])} // tape
     if(sb>=1)poly([[x0,h,z1],[x1,h,z1],[x1,h,Z],[x0,h,Z]],'#b98f5f','rgba(0,0,0,.15)');                 // back flap, shut
     poly([[x0,h,z0],[x1,h,z0],L([x1+.05,h+.16,z0-.2],[x1,h,Z],e(sf)),L([x0-.05,h+.16,z0-.2],[x0,h,Z],e(sf))],'#d4ad80','rgba(0,0,0,.15)');  // front flap
+    if(PAD.on&&!ball.fly&&!ball.rest&&!done){const a=P(ball.x,ball.y,ball.z),b2=P(aim*AIMV*BOX.z/VZN,0,z0-.12);cx.save();cx.strokeStyle='rgba(0,0,0,.28)';cx.lineWidth=1.5;cx.setLineDash([4,5]);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b2[0],b2[1]);cx.stroke();   // the aim marker (controller only)
+      cx.setLineDash([]);cx.strokeStyle='rgba(0,0,0,.55)';cx.beginPath();cx.ellipse(b2[0],b2[1],9,3.5,0,0,7);cx.stroke();cx.restore()}
     if(!ball.inBox&&ball.z<=z0)drawBall(ball);
     if(msg){cx.fillStyle='rgba(0,0,0,.45)';cx.font=`500 15px ${getComputedStyle(root).fontFamily}`;cx.textAlign='center';cx.fillText(msg,W/2,H*.2)}
   };
@@ -1402,6 +1408,13 @@ function overheat({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
     if(q.kind==='red'){score++;q.state='smashed';q.smash=0;smashS()}else{lose();badS();q.state='sink';q.shake=.35}};
   root._st=()=>({run,over,won,t,score,up:cells.map(q=>q.state==='down'?null:q.kind+':'+q.state+':'+q.h.toFixed(2))});root._whack=whack;root._proj=i=>{const q=cells[i],v=new THREE.Vector3(0,.95,0);q.body.localToWorld(v);v.project(cam);const r=cv.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}; // for automated tests
   const begin=()=>{run=true;over=false;t=TIME;score=0;el=0;spawnT=.3;for(const q of cells){q.state='down';q.h=0}pill.style.visibility='hidden';tone(660,.15,'square',.08)};
+  // controller: a pink frame marks one server (only while a controller is connected). The d-pad steps it, the left stick points straight at a server, Cross smashes (or starts)
+  let sel=5;const selM=(()=>{const o=SP*.46,i=SP*.415,sh=new THREE.Shape([new THREE.Vector2(-o,-o),new THREE.Vector2(o,-o),new THREE.Vector2(o,o),new THREE.Vector2(-o,o)]);sh.holes.push(new THREE.Path([new THREE.Vector2(-i,-i),new THREE.Vector2(-i,i),new THREE.Vector2(i,i),new THREE.Vector2(i,-i)]));
+    const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:0xff2d9b}));m.rotation.x=-Math.PI/2;m.visible=false;world.add(m);return m})();
+  const selAt=i=>{sel=i;selM.position.set((i%COLS+.5)*SP,.008,((i/COLS|0)+.5)*SP)};selAt(sel);
+  root._pad={cross(){if(run)whack(sel);else if(!over&&!won)begin()},
+    dir(d){const c=sel%COLS,r=sel/COLS|0;selAt(d==='Left'?r*COLS+Math.max(0,c-1):d==='Right'?r*COLS+Math.min(COLS-1,c+1):d==='Up'?Math.max(0,r-1)*COLS+c:Math.min(ROWS-1,r+1)*COLS+c)},
+    stick(x,y){if(Math.hypot(x,y)<.25)return;const bin=(v,n)=>Math.max(0,Math.min(n-1,Math.floor((v+1)/2*n)));selAt(bin(y,ROWS)*COLS+bin(x,COLS))}};root._sel=()=>sel;
   pill.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!run&&!over&&!won)begin()});
   const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
   cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(ndc,cam);
@@ -1427,7 +1440,7 @@ function overheat({song,onSolve,onClose}){ouchCSS();packOrderCSS();affCSS();
     else if(run&&t<=0){run=false;over=true;t=0;tone(150,.4,'triangle',.2);setTimeout(()=>{if(!run&&!won){over=false;pill.textContent='Try again';pill.style.visibility=''}},1500)}
     flashN=Math.max(0,flashN-dt);tEl.textContent=fmt(t);nEl.textContent=score+'/'+NEED;nEl.style.color=flashN>0?'#9a9a97':''};
   let last=performance.now(),raf=0;
-  const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);gl.render(sc,cam);raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+  const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);selM.visible=PAD.on;gl.render(sc,cam);raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
   const onR=()=>{size();[60,250,600].forEach(t=>setTimeout(size,t))};addEventListener('resize',onR);addEventListener('orientationchange',onR);
   const key=e=>{if(e.code==='Escape'){e.stopPropagation();close()}else if(e.code==='Space'||e.code==='Enter'){e.stopPropagation();e.preventDefault();if(!run&&!over&&!won)begin()}else if(/^(Key[WASDE]|Arrow)/.test(e.code))e.stopPropagation()};addEventListener('keydown',key,true);
   const close=()=>{stopSongs();cancelAnimationFrame(raf);removeEventListener('resize',onR);removeEventListener('orientationchange',onR);removeEventListener('keydown',key,true);
@@ -3137,16 +3150,40 @@ function hideHint(){}
 let near=null;
 function act(){if(state.mode!=='play'||!near)return;near.run()}
 // PS5 controller (or any standard gamepad) on a computer: left stick walks, right stick looks, Cross interacts
-const PAD={mx:0,my:0,cx:0,cy:0,was:false,wasO:false,on:false};
+const PAD={mx:0,my:0,cx:0,cy:0,on:false,b:{},hold:null};
 // Circle is Back: it presses the X of whatever is open on top (a mini-game, the Songs menu, a guide card, the Menu and its cards, sign-in, a notice), or shuts the ••• tray
 function padBack(){const open=[...document.querySelectorAll('#acct,#guide,#ptz,#songsMenu')].filter(e=>e.isConnected&&getComputedStyle(e).display!=='none');
   if(open.length){let top=open[0],tz=-1;for(const e of open){const z=parseInt(getComputedStyle(e).zIndex)||0;if(z>=tz){tz=z;top=e}}const x=top.querySelector('.x');if(x)x.click();return}
   const tray=document.getElementById('navTray');if(tray&&tray.classList.contains('open'))tray.classList.remove('open')}
 // the interact prompt shows Cross while a controller is connected, E otherwise
 function padIcon(on){if(PAD.on===on)return;PAD.on=on;const k=document.querySelector('#act .key');if(!k)return;if(on)k.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-label="Cross"><path d="M5 5l14 14M19 5L5 19"/></svg>';else k.textContent='E'}
+// ---- the controller in the mini-games ----
+// Cross does the game's main action, the d-pad (or a push of the left stick) is the arrow keys, Triangle is the reset button, Circle closes.
+// Games that already had keys get those same keys pressed for them; Server Farming and Pack an Order have their own hooks (root._pad).
+function padKey(code,rep){const o={code,key:code==='Space'?' ':code,bubbles:true,cancelable:true,repeat:!!rep};document.body.dispatchEvent(new KeyboardEvent('keydown',o));document.body.dispatchEvent(new KeyboardEvent('keyup',o))}
+// the instructions on a mini-game's card, reworded while a controller is connected (and put back when it isn't)
+const PADTXT={'Daily Affirmations':[/^(Click Affirm or press Space|Tap Affirm)/,'Press Cross'],'Doomscroll':[/^(Click Stop or press Space|Tap Stop)/,'Press Cross'],
+  'Pack an Order':[/^Swipe up to throw/,'Aim with the left stick and press Cross to throw'],'Server Farming':[/^Race against the clock and smash the servers\./,'Race against the clock and smash the servers: pick one with the d-pad or left stick, smash it with Cross.'],
+  'The Escape Room':[/Use the arrows to rotate the room/,'Use the d-pad to rotate the room'],'Concrete Jungle':[/^(Swipe or use the arrows|Use the arrows)/,'Use the d-pad'],'Load-out':[/^(Swipe or use the arrows|Use the arrows)/,'Use the d-pad']};
+function padText(mg,on){if(mg._padTxt===on)return;const t2=mg.querySelector('.hd .t2'),t1=mg.querySelector('.hd .t1'),rule=t1&&PADTXT[t1.textContent];if(!t2||!rule)return;if(mg._padTxt===undefined&&!on){mg._padTxt=false;return}mg._padTxt=on;
+  if(t2.dataset.kb==null)t2.dataset.kb=t2.dataset.src!=null?t2.dataset.src:t2.textContent;t2.dataset.src=on?t2.dataset.kb.replace(rule[0],rule[1]):t2.dataset.kb;fitLines(t2)}
 function padRead(){PAD.mx=PAD.my=PAD.cx=PAD.cy=0;if(MOBILE||!navigator.getGamepads)return;let g=null;try{for(const p of navigator.getGamepads())if(p&&p.connected&&p.mapping==='standard'&&p.axes.length>=4){g=p;break}}catch(e){}
-  if(!g){PAD.was=PAD.wasO=false;padIcon(false);return}padIcon(true);const dz=v=>{const a=Math.abs(v);return a<.18?0:Math.sign(v)*(a-.18)/.82};   // (a small dead zone, so a resting stick doesn't drift)
-  PAD.mx=dz(g.axes[0]);PAD.my=dz(g.axes[1]);PAD.cx=dz(g.axes[2]);PAD.cy=dz(g.axes[3]);const b=!!(g.buttons[0]&&g.buttons[0].pressed);if(b&&!PAD.was)act();PAD.was=b;const o=!!(g.buttons[1]&&g.buttons[1].pressed);if(o&&!PAD.wasO)padBack();PAD.wasO=o}
+  const mg=document.getElementById('ptz');
+  if(!g){PAD.b={};PAD.hold=null;padIcon(false);if(mg)padText(mg,false);return}padIcon(true);if(mg)padText(mg,true);
+  const dz=v=>{const a=Math.abs(v);return a<.18?0:Math.sign(v)*(a-.18)/.82};   // (a small dead zone, so a resting stick doesn't drift)
+  PAD.mx=dz(g.axes[0]);PAD.my=dz(g.axes[1]);PAD.cx=dz(g.axes[2]);PAD.cy=dz(g.axes[3]);
+  const B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),edge=(k,v)=>{const e=v&&!PAD.b[k];PAD.b[k]=v;return e},hook=mg&&mg._pad||null;
+  // Cross: Next on a guide card; the main action in a mini-game; otherwise interact
+  if(edge('x',B(0))){const go=document.querySelector('#guide .pill.go');if(go)go.click();else if(mg){if(hook&&hook.cross)hook.cross();else padKey('Space')}else act()}
+  if(edge('o',B(1)))padBack();
+  const tri=edge('t',B(3));
+  if(!mg){PAD.hold=null;return}
+  if(tri){const rs=mg.querySelector('.affirm.soft');if(rs)rs.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))}   // Triangle: the reset button
+  // a direction: the d-pad, or the left stick pushed over (one push, one move; held, it repeats like a held key)
+  const sx=g.axes[0],sy=g.axes[1],th=PAD.hold&&PAD.hold.s?.4:.6,st=hook&&hook.stick?null:(Math.abs(sx)>th||Math.abs(sy)>th)?(Math.abs(sx)>Math.abs(sy)?(sx>0?'Right':'Left'):(sy>0?'Down':'Up')):null;
+  const dp=B(12)?'Up':B(13)?'Down':B(14)?'Left':B(15)?'Right':null,d=dp||st,now=performance.now(),go=rep=>{if(hook&&hook.dir)hook.dir(d);else padKey('Arrow'+d,rep)};
+  if(d){if(!PAD.hold||PAD.hold.d!==d){PAD.hold={d,t:now+380,s:!dp};go(false)}else if(now>=PAD.hold.t){PAD.hold.t=now+130;go(true)}}else PAD.hold=null;
+  if(hook&&hook.stick)hook.stick(PAD.mx,PAD.my)}
 $('act').addEventListener('click',act);
 // footsteps: the level's samples, triggered when a foot lands
 const SFX={prev:{}};const _fp=new THREE.Vector3();
