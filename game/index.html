@@ -3137,12 +3137,16 @@ function hideHint(){}
 let near=null;
 function act(){if(state.mode!=='play'||!near)return;near.run()}
 // PS5 controller (or any standard gamepad) on a computer: left stick walks, right stick looks, Cross interacts
-const PAD={mx:0,my:0,cx:0,cy:0,was:false,on:false};
+const PAD={mx:0,my:0,cx:0,cy:0,was:false,wasO:false,on:false};
+// Circle is Back: it presses the X of whatever is open on top (a mini-game, the Songs menu, a guide card, the Menu and its cards, sign-in, a notice), or shuts the ••• tray
+function padBack(){const open=[...document.querySelectorAll('#acct,#guide,#ptz,#songsMenu')].filter(e=>e.isConnected&&getComputedStyle(e).display!=='none');
+  if(open.length){let top=open[0],tz=-1;for(const e of open){const z=parseInt(getComputedStyle(e).zIndex)||0;if(z>=tz){tz=z;top=e}}const x=top.querySelector('.x');if(x)x.click();return}
+  const tray=document.getElementById('navTray');if(tray&&tray.classList.contains('open'))tray.classList.remove('open')}
 // the interact prompt shows Cross while a controller is connected, E otherwise
 function padIcon(on){if(PAD.on===on)return;PAD.on=on;const k=document.querySelector('#act .key');if(!k)return;if(on)k.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-label="Cross"><path d="M5 5l14 14M19 5L5 19"/></svg>';else k.textContent='E'}
 function padRead(){PAD.mx=PAD.my=PAD.cx=PAD.cy=0;if(MOBILE||!navigator.getGamepads)return;let g=null;try{for(const p of navigator.getGamepads())if(p&&p.connected&&p.mapping==='standard'&&p.axes.length>=4){g=p;break}}catch(e){}
-  if(!g){PAD.was=false;padIcon(false);return}padIcon(true);const dz=v=>{const a=Math.abs(v);return a<.18?0:Math.sign(v)*(a-.18)/.82};   // (a small dead zone, so a resting stick doesn't drift)
-  PAD.mx=dz(g.axes[0]);PAD.my=dz(g.axes[1]);PAD.cx=dz(g.axes[2]);PAD.cy=dz(g.axes[3]);const b=!!(g.buttons[0]&&g.buttons[0].pressed);if(b&&!PAD.was)act();PAD.was=b}
+  if(!g){PAD.was=PAD.wasO=false;padIcon(false);return}padIcon(true);const dz=v=>{const a=Math.abs(v);return a<.18?0:Math.sign(v)*(a-.18)/.82};   // (a small dead zone, so a resting stick doesn't drift)
+  PAD.mx=dz(g.axes[0]);PAD.my=dz(g.axes[1]);PAD.cx=dz(g.axes[2]);PAD.cy=dz(g.axes[3]);const b=!!(g.buttons[0]&&g.buttons[0].pressed);if(b&&!PAD.was)act();PAD.was=b;const o=!!(g.buttons[1]&&g.buttons[1].pressed);if(o&&!PAD.wasO)padBack();PAD.wasO=o}
 $('act').addEventListener('click',act);
 // footsteps: the level's samples, triggered when a foot lands
 const SFX={prev:{}};const _fp=new THREE.Vector3();
@@ -3175,8 +3179,9 @@ const clock=new THREE.Clock();const tgt=new THREE.Vector3(),cpos=new THREE.Vecto
 let moveLock=null;   // a level can hold the walk direction (a yaw) while the stick stays held, e.g. as a booth's camera swings round
 let snapFeet=0,camDist=2.9,shoulder=.35,shoulderOn=true,exitK=0,exitFrom=null;const lookAt=new THREE.Vector3(),lastLook=new THREE.Vector3(),_ev=new THREE.Vector3();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
+  padRead();   // (before the level check, so Circle also works on the title screen's cards)
   if(!scene||!LV){return}
-  padRead();const cvx=camStick.v.x+PAD.cx,cvy=camStick.v.y+PAD.cy;
+  const cvx=camStick.v.x+PAD.cx,cvy=camStick.v.y+PAD.cy;
   if(state.mode==='play'&&(cvx||cvy)){camYaw-=cvx*dt*2.4*LOOK;camPitch=Math.max(-.25,Math.min(.9,camPitch+cvy*dt*1.6*LOOK))}
   let mx=0,mz=0,free=false;
   if(state.mode==='play'){const jv=moveStick.v;const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jv.y-PAD.my,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jv.x+PAD.mx;
