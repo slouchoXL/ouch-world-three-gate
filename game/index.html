@@ -3137,9 +3137,11 @@ function hideHint(){}
 let near=null;
 function act(){if(state.mode!=='play'||!near)return;near.run()}
 // PS5 controller (or any standard gamepad) on a computer: left stick walks, right stick looks, Cross interacts
-const PAD={mx:0,my:0,cx:0,cy:0,was:false};
+const PAD={mx:0,my:0,cx:0,cy:0,was:false,on:false};
+// the interact prompt shows Cross while a controller is connected, E otherwise
+function padIcon(on){if(PAD.on===on)return;PAD.on=on;const k=document.querySelector('#act .key');if(!k)return;if(on)k.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-label="Cross"><path d="M5 5l14 14M19 5L5 19"/></svg>';else k.textContent='E'}
 function padRead(){PAD.mx=PAD.my=PAD.cx=PAD.cy=0;if(MOBILE||!navigator.getGamepads)return;let g=null;try{for(const p of navigator.getGamepads())if(p&&p.connected&&p.mapping==='standard'&&p.axes.length>=4){g=p;break}}catch(e){}
-  if(!g){PAD.was=false;return}const dz=v=>{const a=Math.abs(v);return a<.18?0:Math.sign(v)*(a-.18)/.82};   // (a small dead zone, so a resting stick doesn't drift)
+  if(!g){PAD.was=false;padIcon(false);return}padIcon(true);const dz=v=>{const a=Math.abs(v);return a<.18?0:Math.sign(v)*(a-.18)/.82};   // (a small dead zone, so a resting stick doesn't drift)
   PAD.mx=dz(g.axes[0]);PAD.my=dz(g.axes[1]);PAD.cx=dz(g.axes[2]);PAD.cy=dz(g.axes[3]);const b=!!(g.buttons[0]&&g.buttons[0].pressed);if(b&&!PAD.was)act();PAD.was=b}
 $('act').addEventListener('click',act);
 // footsteps: the level's samples, triggered when a foot lands
