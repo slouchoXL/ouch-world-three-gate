@@ -28,6 +28,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{height:100%;b
 #act{position:fixed;left:50%;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 150px);transform:translateX(-50%);display:grid;place-items:center;width:64px;height:64px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(15,12,10,.55);backdrop-filter:blur(6px);color:#fff;font:600 15px Inter,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}
 #act.on{opacity:1;pointer-events:auto}
 #act .tap{width:32px;height:32px}#act .key{display:none;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:6px;border:1px solid rgba(255,255,255,.7);font:600 13px Inter,sans-serif}@media (hover:hover) and (pointer:fine){#act .key{display:inline-grid;min-width:0;height:auto;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font-size:20px;line-height:1}#act .tap{display:none}}
+#skip{display:none!important}   /* live game: cutscenes can't be skipped (the test page keeps its Skip button) */
 #act:focus-visible,#skip:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #joy,#joy2{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));width:var(--stick);height:var(--stick);}#joy{left:max(20px,env(safe-area-inset-left))}#joy2{right:max(20px,env(safe-area-inset-right))}#joy,#joy2{border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.2);touch-action:none;z-index:3}
 #knob,#knob2{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(255,255,255,.78)}
@@ -3135,6 +3136,11 @@ const moveStick=stick($('joy'),$('knob')),camStick=stick($('joy2'),$('knob2'));
 function hideHint(){}
 let near=null;
 function act(){if(state.mode!=='play'||!near)return;near.run()}
+// PS5 controller (or any standard gamepad) on a computer: left stick walks, right stick looks, Cross interacts
+const PAD={mx:0,my:0,cx:0,cy:0,was:false};
+function padRead(){PAD.mx=PAD.my=PAD.cx=PAD.cy=0;if(MOBILE||!navigator.getGamepads)return;let g=null;try{for(const p of navigator.getGamepads())if(p&&p.connected&&p.mapping==='standard'&&p.axes.length>=4){g=p;break}}catch(e){}
+  if(!g){PAD.was=false;return}const dz=v=>{const a=Math.abs(v);return a<.18?0:Math.sign(v)*(a-.18)/.82};   // (a small dead zone, so a resting stick doesn't drift)
+  PAD.mx=dz(g.axes[0]);PAD.my=dz(g.axes[1]);PAD.cx=dz(g.axes[2]);PAD.cy=dz(g.axes[3]);const b=!!(g.buttons[0]&&g.buttons[0].pressed);if(b&&!PAD.was)act();PAD.was=b}
 $('act').addEventListener('click',act);
 // footsteps: the level's samples, triggered when a foot lands
 const SFX={prev:{}};const _fp=new THREE.Vector3();
@@ -3168,14 +3174,15 @@ let moveLock=null;   // a level can hold the walk direction (a yaw) while the st
 let snapFeet=0,camDist=2.9,shoulder=.35,shoulderOn=true,exitK=0,exitFrom=null;const lookAt=new THREE.Vector3(),lastLook=new THREE.Vector3(),_ev=new THREE.Vector3();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
   if(!scene||!LV){return}
-  if(state.mode==='play'&&(camStick.v.x||camStick.v.y)){camYaw-=camStick.v.x*dt*2.4*LOOK;camPitch=Math.max(-.25,Math.min(.9,camPitch+camStick.v.y*dt*1.6*LOOK))}
+  padRead();const cvx=camStick.v.x+PAD.cx,cvy=camStick.v.y+PAD.cy;
+  if(state.mode==='play'&&(cvx||cvy)){camYaw-=cvx*dt*2.4*LOOK;camPitch=Math.max(-.25,Math.min(.9,camPitch+cvy*dt*1.6*LOOK))}
   let mx=0,mz=0,free=false;
-  if(state.mode==='play'){const jv=moveStick.v;const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jv.y,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jv.x;
+  if(state.mode==='play'){const jv=moveStick.v;const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jv.y-PAD.my,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jv.x+PAD.mx;
     if(!f&&!s)moveLock=null;const yw=moveLock===null?camYaw:moveLock;
     const fx=-Math.sin(yw),fz=-Math.cos(yw);mx=fx*f-fz*s;mz=fz*f+fx*s;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}}
   if(state.mode==='scripted'&&LV.scripted){[mx,mz,free]=LV.scripted(R,dt)}
   const sp=Math.hypot(mx,mz);
-  if(!shoulderOn&&state.mode==='play'&&(sp>.05||camStick.v.x||camStick.v.y||drag))shoulderOn=true;
+  if(!shoulderOn&&state.mode==='play'&&(sp>.05||cvx||cvy||drag))shoulderOn=true;
   if(sp>.05){const v=WALK_SPEED*sp*dt;if(free){player.pos.x+=mx/sp*v;player.pos.z+=mz/sp*v}else{LV.move(R,player.pos,mx/sp*v,mz/sp*v);figPush(R,player.pos)}player.face=lerpAng(player.face,Math.atan2(mx,mz),Math.min(1,dt*9))}
   walkW+=((sp>.05?1:0)-walkW)*Math.min(1,dt*7);
   if(rig){rig.position.copy(player.pos);rig.rotation.y=player.face}
